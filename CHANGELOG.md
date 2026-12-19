@@ -43,7 +43,7 @@ Entries before 2.0.0 are kept as written, in Thai; they are records, not instruc
 
 ## [2.0.0] — 2026-12-19
 
-> The repo is renamed from `nohell-skill` to `senior-engineer-skills` (GitHub redirects the old URLs), and the whole
+> The repo is renamed from `nohell-skill` to `senior-engineer-skills` (the old `nohell-skill` URLs no longer resolve), and the whole
 > pack is now written in **English** as its single source. Breaking for anyone who edits or greps the Thai text;
 > installs keep working.
 
@@ -1145,9 +1145,9 @@ validator ข้อ 8 ให้จับซ้ำไม่ได้ — แก�
   ตารางสรุปท้ายไฟล์เคยไม่มีหมวด `SSOT` (18 ข้อ) — ทั้งหมดถูกตรวจโดย validator แล้ว
 - คำอ้าง "โหลดตลอด ~1k token" ต่ำไป 3–4 เท่า วัดได้ ~3–4k (validator ข้อ 10 เฝ้าอยู่)
 
-[Unreleased]: https://github.com/fonewspyy/nohell-skill/compare/v0.11.0...HEAD
-[0.11.0]: https://github.com/fonewspyy/nohell-skill/releases/tag/v0.11.0
-[0.10.2]: https://github.com/fonewspyy/nohell-skill/releases/tag/v0.10.2
-[0.10.1]: https://github.com/fonewspyy/nohell-skill/releases/tag/v0.10.1
-[0.10.0]: https://github.com/fonewspyy/nohell-skill/releases/tag/v0.10.0
-[0.9.0]: https://github.com/fonewspyy/nohell-skill/releases/tag/v0.9.0
+[Unreleased]: https://github.com/fonewspyy/senior-engineer-skills/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/fonewspyy/senior-engineer-skills/releases/tag/v0.11.0
+[0.10.2]: https://github.com/fonewspyy/senior-engineer-skills/releases/tag/v0.10.2
+[0.10.1]: https://github.com/fonewspyy/senior-engineer-skills/releases/tag/v0.10.1
+[0.10.0]: https://github.com/fonewspyy/senior-engineer-skills/releases/tag/v0.10.0
+[0.9.0]: https://github.com/fonewspyy/senior-engineer-skills/releases/tag/v0.9.0
