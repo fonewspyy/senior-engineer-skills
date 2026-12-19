@@ -1,139 +1,166 @@
 ---
 name: business-rules
 description: >
-  วิธีทำงานกับกฎธุรกิจให้ไม่เพี้ยน — ใครเป็นเจ้าของความจริง, กฎมีผลตั้งแต่เมื่อไหร่,
-  ฝั่งอ่านกับฝั่งเขียนต้องใช้นิยามเดียวกัน, workflow/สถานะ, เงินและการปัดเศษ,
-  และการแปลงกฎเป็นเทสที่เฝ้ามันได้จริง
-  ใช้ทุกครั้งที่งานแตะเงิน สต็อก สิทธิ์ สถานะเอกสาร หรือข้อมูลย้อนหลัง
+  Keep business rules undistorted: who owns the truth, effective dates, one definition for reads and
+  writes, workflow states, money and rounding, rules as guarding tests. Load whenever work touches
+  money, stock, permissions, document status or historical data.
 license: MIT
 ---
 
-# business-rules — ความจริงเรื่องนี้ ใครเป็นเจ้าของ
+# business-rules — who owns the truth about this?
 
-โค้ดผิด แก้แล้วจบ **กฎธุรกิจที่เข้าใจผิด กลายเป็นข้อมูลผิดที่ค้างในฐานข้อมูลตลอดไป** และมักถูกพบตอนปิดงบ ไม่ใช่ตอน deploy
+See principal-engineer § Overrides.
 
-หมวดนี้จึงมาก่อนเรื่องโครงสร้างโค้ดเสมอ
+Wrong code is fixed and done. **A misunderstood business rule becomes wrong data that stays in the
+database for good**, and it is usually found at the period close, not at deploy.
 
----
-
-## 1. ทุกกฎต้องมีเจ้าของหนึ่งเดียว
-
-ก่อนแก้กฎใดๆ ตอบให้ได้ว่า **นิยามของกฎนี้อยู่ที่ไหน** — ไม่ใช่ "อยู่ที่ไหนบ้าง"
-
-```
-fact:      "ราคาขายสุทธิของรายการสินค้า"
-owner:     dbo.Sales_CalculatePrice          ← ที่เดียวที่มีสิทธิ์ตัดสิน
-readers:   หน้าจอขาย, ใบเสนอราคา, รายงานยอดขาย, API ให้ Flutter
-writers:   SP ข้างต้นเท่านั้น
-evidence:  DB — ตรวจ call graph แล้วเมื่อ 2026-08-22
-```
-
-ถ้ายังไม่มีเจ้าของ = ยังไม่ถึงเวลาแก้ ให้ทำ [archaeology](../archaeology/SKILL.md) ก่อน แล้วเปิดวง C ใน `CONSOLIDATIONS.yaml`
+That is why this comes before code structure.
 
 ---
 
-## 2. Effective date — กฎมีอายุ ไม่ใช่มีแค่ "ตอนนี้" (TIME-15)
+## 1. Every rule has exactly one owner
 
-**อาการ:** พิมพ์ใบกำกับของเดือนที่แล้วซ้ำ แล้วตัวเลขไม่เท่าเดิม เพราะโค้ดไปหยิบแถวที่ `IsActive = 1` ณ วันนี้
+Before changing any rule, answer **where this rule is defined**, not "where all it appears".
 
-**กฎ:** ทุกอย่างที่เป็น "ค่าที่เปลี่ยนได้ตามเวลา" ต้องเก็บเป็นช่วงเวลา และเลือกด้วย **วันที่ของรายการ** ไม่ใช่ `GETDATE()`
+```
+fact:      "net selling price of a line item"
+owner:     dbo.Sales_CalculatePrice          ← the only place allowed to decide
+readers:   sales screen, quotation, sales report, API for the mobile app
+writers:   the SP above only
+evidence:  DB — call graph checked on 2026-08-22
+```
 
-สิ่งที่เข้าข่ายเกือบเสมอ: ราคา ต้นทุน อัตราภาษี ส่วนลด เงื่อนไขเครดิต ค่าขนส่ง สิทธิ์ผู้ใช้ โครงสร้างค่าคอมมิชชัน สูตรคำนวณ mapping รหัสกับระบบนอก
+If there is no owner yet, it is not time to change the rule. Do [archaeology](../archaeology/SKILL.md)
+first, then open a C cycle in `CONSOLIDATIONS.yaml`.
+
+---
+
+## 2. Effective dates — rules have a lifetime, not just "now" (TIME-15)
+
+**Symptom:** reprinting last month's invoice gives different numbers, because the code picks the row
+with `IsActive = 1` as of today.
+
+**Rule:** anything that is "a value that changes over time" is stored as a period and selected by the
+**transaction's date**, not `GETDATE()`.
+
+Almost always in scope: prices, costs, tax rates, discounts, credit terms, shipping fees, user
+permissions, commission structures, calculation formulas, code mappings to external systems.
 
 ```sql
--- ผิด: ได้ค่าปัจจุบันเสมอ ทำให้เอกสารเก่าเปลี่ยนตัวเลขเมื่อคำนวณใหม่
+-- Wrong: always returns the current value, so old documents change when recalculated
 SELECT rate FROM TaxRate WHERE IsActive = 1;
 
--- ถูก: ค่าที่มีผล ณ วันที่ของเอกสาร
+-- Right: the value in effect on the document's date
 SELECT rate FROM TaxRate
 WHERE valid_from <= @DocDate AND (valid_to IS NULL OR @DocDate < valid_to);
 ```
 
-**คำถามที่ต้องถามทุกครั้งที่เจอตาราง lookup:** ถ้าพรุ่งนี้ค่านี้เปลี่ยน เอกสารของเมื่อวานควรเปลี่ยนตามไหม — ถ้าคำตอบคือไม่ แปลว่าตารางนี้ต้องมีช่วงเวลา
+**Ask this of every lookup table:** if this value changes tomorrow, should yesterday's documents
+change with it? If not, the table needs periods.
 
-**คำถามคู่กัน:** ที่ต้องใช้คือ *วันที่ของเอกสาร* หรือ *วันที่เกิดรายการ* หรือ *วันที่มีผลทางบัญชี* สามอันนี้ไม่เหมือนกัน และมักเป็นต้นเหตุที่รายงานสองใบไม่ตรงกัน
+**The companion question:** do you need the *document date*, the *transaction date* or the
+*accounting effective date*? They differ, and they are a common reason two reports disagree.
 
-**สแนปช็อตกับการอ้างอิงสด:** ถ้าค่าที่ใช้แล้วต้องคงที่ตลอดไป (เช่นราคาที่ตกลงกับลูกค้า) ให้ **เก็บค่าที่ใช้จริงลงในเอกสาร** ไม่ใช่ join กลับไปที่ master ทุกครั้ง — แต่ต้องเก็บทั้งค่าและ id ของกฎที่ใช้ เพื่อให้ตามที่มาได้
-
----
-
-## 3. ฝั่งอ่านกับฝั่งเขียนต้องเป็นกฎเดียวกัน (ARCH-21)
-
-**อาการสองแบบที่มาจากสาเหตุเดียว:** ปุ่มกดได้แล้วขึ้น error / ปุ่มเทาทั้งที่ควรกดได้
-
-เกิดจาก `CanConfirm()` ที่ฝั่งอ่าน กับเงื่อนไขจริงในฝั่ง command ถูกเขียนคนละที่ แล้วเดินจากกันทีละนิด
-
-```
-ตัวตัดสินหนึ่งเดียว:  CanConfirmShipment(doc) → { allowed, reason }
-   ฝั่งเขียน:        command เรียกก่อนทำงานเสมอ ปฏิเสธด้วย reason เดียวกัน
-   ฝั่งอ่าน:         ปุ่ม/เมนู เรียกตัวเดียวกัน เอา reason ไปแสดงเป็น tooltip
-   ฝั่ง query:       รายการ "รอยืนยัน" ต้อง derive จากเงื่อนไขชุดเดียวกัน
-                     ห้ามเขียน WHERE ซ้ำในรายงาน
-```
-
-**เกณฑ์ตรวจ:** ถ้าเปลี่ยนเงื่อนไขที่เดียวแล้วปุ่ม รายการ และ command เปลี่ยนตามพร้อมกัน = ถูก ถ้าต้องไปแก้สามที่ = ยังไม่ผ่าน และนี่คือผู้สมัคร SSOT ทันที
-
-ข้อนี้ใช้กับ "จำนวนที่แสดง" ด้วย: ตัวเลขคงเหลือบนหน้าจอ กับตัวเลขที่ระบบใช้ตัดสินว่าเบิกได้ ต้องมาจากนิยามเดียวกัน
+**Snapshot vs live reference:** if a value, once used, must stay fixed forever (for example a price
+agreed with a customer), **store the value actually used in the document** instead of joining back to
+master data every time. Store both the value and the id of the rule used, so its origin can be traced.
 
 ---
 
-## 4. Workflow ต้องเป็นสถานะที่ประกาศไว้ ไม่ใช่ if กระจาย
+## 3. Read and write paths use the same rule (ARCH-21)
 
-เขียนตารางสถานะออกมาก่อนเขียนโค้ด:
+**Two symptoms, one cause:** a button is clickable and then errors / a button is greyed out when it
+should work.
 
-| จาก | เหตุการณ์ | ไป | ใครทำได้ | ผลข้างเคียง | ย้อนได้ไหม |
+The cause is a read-side `CanConfirm()` and the real condition on the command side written in
+different places, drifting apart over time.
+
+```
+One decider:       CanConfirmShipment(doc) → { allowed, reason }
+   write side:     the command always calls it first and rejects with the same reason
+   read side:      buttons/menus call the same function and show reason as a tooltip
+   query side:     the "awaiting confirmation" list is derived from the same condition;
+                   do not rewrite the WHERE clause in reports
+```
+
+**Check:** if changing the condition in one place changes the button, the list and the command
+together, it is right. If you must edit three places, it fails, and it is an immediate SSOT candidate.
+
+This applies to displayed quantities too: the on-hand number on screen and the number the system uses
+to decide whether stock can be issued must come from the same definition.
+
+---
+
+## 4. Workflow is declared states, not scattered ifs
+
+Write the state table before writing code:
+
+| From | Event | To | Who may | Side effects | Reversible? |
 |---|---|---|---|---|---|
-| draft | confirm | confirmed | หัวหน้าคลัง | จองสต็อก | ได้ ภายในวันเดียวกัน |
-| confirmed | ship | shipped | พนักงานคลัง | ตัดสต็อกจริง | ไม่ได้ ต้องออกเอกสารกลับรายการ |
+| draft | confirm | confirmed | warehouse lead | reserve stock | yes, same day |
+| confirmed | ship | shipped | warehouse staff | deduct stock | no, needs a reversing document |
 
-คำถามที่ต้องถามคนที่รู้กระบวนการ และมักไม่มีใครเขียนไว้:
-- ยกเลิกหลังจากสถานะนี้ได้ไหม แล้วสต็อก/บัญชีที่เกิดไปแล้วทำอย่างไร
-- ข้ามขั้นได้ไหม ใครข้ามได้
-- ถ้าเอกสารค้างอยู่สถานะกลางนานเกินไป ระบบควรทำอะไร
-- สองคนทำพร้อมกันคนละขั้น ใครชนะ
+Questions to ask someone who knows the process, which are rarely written down:
+- Can it be cancelled after this state? What happens to stock and accounting already posted?
+- Can steps be skipped? Who may skip them?
+- What should the system do if a document sits in an intermediate state too long?
+- Two people act on different steps at once: who wins?
 
-**ห้ามให้สถานะเป็นแค่ตัวเลขในคอลัมน์เดียวที่ปนความหมายหลายมิติ** (DATA-14) และห้ามให้การเปลี่ยนสถานะเกิดในหลาย SP โดยไม่มีตัวคุมกลาง
-
----
-
-## 5. เงิน การปัดเศษ และการคำนวณซ้ำ
-
-- ปัดเศษเป็น **นิยามทางธุรกิจ** ไม่ใช่รายละเอียดทางเทคนิค ต้องรู้ว่าปัดที่ระดับบรรทัด หรือระดับเอกสาร และปัดกี่ตำแหน่ง — ปัดคนละจุดได้ผลต่างกัน และผลต่างนี้จะไปโผล่ที่รายงานสรุป
-- การคำนวณต้อง **ทำซ้ำแล้วได้เท่าเดิม** จากข้อมูลเดียวกัน ถ้าคำนวณใหม่แล้วต่าง แปลว่ามีอะไรบางอย่างอ่านค่าปัจจุบันอยู่ (กลับไปข้อ 2)
-- ยอดรวมที่เก็บไว้ กับยอดที่คำนวณจากรายการ ต้องมีตัวเทียบเป็นรอบ (reconciliation) ไม่ใช่หวังว่าจะตรง
-- เงินที่คำนวณแล้วต้องบันทึกว่า **ใช้กฎเวอร์ชันไหน** เพื่อให้ตอบคำถาม "ทำไมใบนี้คิด 7% ใบนั้นคิด 10%" ได้โดยไม่ต้องเดา
+**Do not make status a single numeric column that mixes several dimensions** (DATA-14), and do not
+let status changes happen in several SPs without one central controller.
 
 ---
 
-## 6. Exception ทางธุรกิจ ไม่ใช่ error ของระบบ
+## 5. Money, rounding and recalculation
 
-"เครดิตเกินวงเงิน" ไม่ใช่บั๊ก แต่เป็นผลลัพธ์ที่ธุรกิจคาดไว้แล้ว
-
-- แยกให้ชัดระหว่าง *สิ่งที่ระบบปฏิเสธเพราะกฎ* กับ *สิ่งที่ระบบพัง* — คนละ HTTP code คนละช่องทาง alert (ERR-06, ERR-14)
-- ทุกการปฏิเสธต้องมี **รหัสคงที่ + เหตุผลที่ผู้ใช้ทำอะไรต่อได้** ไม่ใช่ "บันทึกไม่สำเร็จ"
-- ทางออกพิเศษ (ใครอนุมัติข้ามกฎได้) เป็นส่วนหนึ่งของกฎ ต้องออกแบบและบันทึก audit ไม่ใช่ปล่อยให้แก้ในฐานข้อมูลตรงๆ
-
----
-
-## 7. กฎเปลี่ยน = เทสต้องเปลี่ยน (TEST-16)
-
-เทสที่เขียนไว้ตอนกฎเก่า จะยังเขียวอยู่หลังธุรกิจกลับด้านไปแล้ว แล้วมันจะทำสองอย่างที่แย่พร้อมกัน: ขวางไม่ให้แก้ให้ถูก และเป็นหลักฐานปลอมว่าระบบยังถูกต้อง
-
-วิธีกัน:
-
-1. ผูกเทสกับ rule id — `test('BR-014 คิดภาษีตามอัตรา ณ วันที่เอกสาร')` เพื่อให้ค้นได้ว่ากฎข้อนี้มีเทสตัวไหนเฝ้าอยู่
-2. PR ที่เปลี่ยนพฤติกรรมธุรกิจ แต่ไม่มีไฟล์เทสถูกแตะเลย = ต้องอธิบายเหตุผล
-3. เก็บกฎเป็นตารางการตัดสินใจ (input → expected) แล้ว generate เทสจากตาราง เวลากฎเปลี่ยนจะแก้ที่เดียว
-4. เทสที่ยืนยันพฤติกรรมเก่าเพื่อการรีแฟกเตอร์ (characterization) ต้องติดป้ายแยกจากเทสที่ยืนยันว่า "ธุรกิจต้องการแบบนี้" — สองอย่างนี้อายุไม่เท่ากัน อันแรกทิ้งได้เมื่อย้ายเสร็จ อันหลังห้ามทิ้ง
+- Rounding is a **business definition**, not a technical detail. Know whether you round per line or
+  per document and to how many places. Rounding at different points gives different results, and the
+  difference shows up in summary reports.
+- A calculation must be **repeatable**: the same data gives the same result. If recalculating gives a
+  different number, something is reading a current value (back to section 2).
+- Stored totals and totals computed from line items need a periodic reconciliation, not hope.
+- Computed money records **which rule version was used**, so "why does this one use 7% and that one
+  10%?" can be answered without guessing.
 
 ---
 
-## 8. ก่อนปิดงานที่แตะกฎธุรกิจ
+## 6. Business exceptions are not system errors
 
-- [ ] กฎที่ยึดเขียนเป็นข้อความ พร้อมระดับหลักฐานและชื่อคนที่ยืนยัน
-- [ ] เจ้าของกฎมีที่เดียว และผู้เรียกทั้งหมดใช้ที่นั้น
-- [ ] ถ้าเป็นค่าที่เปลี่ยนตามเวลา มีช่วงเวลาแล้ว และเลือกด้วยวันที่ของรายการ
-- [ ] ฝั่งอ่าน (ปุ่ม/รายการ/รายงาน) ใช้เงื่อนไขเดียวกับฝั่งเขียน
-- [ ] ข้อมูลย้อนหลังคำนวณใหม่แล้วได้ตัวเลขเดิม (มีเทสยืนยัน)
-- [ ] ทางปฏิเสธมีรหัสและข้อความที่ผู้ใช้ทำอะไรต่อได้
-- [ ] ข้อสมมติที่ยังไม่ได้คำตอบ ถูกบันทึกและมีเทสเฝ้า
+"Credit limit exceeded" is not a bug; it is an outcome the business expects.
+
+- Separate *what the system rejects because of a rule* from *what the system breaks on*: different
+  HTTP codes, different alert channels (ERR-06, ERR-14).
+- Every rejection carries **a stable code and a reason the user can act on**, not "Save failed".
+- Override paths (who may approve an exception to the rule) are part of the rule. Design them and
+  record them in the audit trail, rather than leaving people to edit the database directly.
+
+---
+
+## 7. A rule changes, so its tests change (TEST-16)
+
+Tests written for the old rule stay green after the business has reversed it. They then do two bad
+things at once: they block the correct fix, and they act as false evidence that the system is still
+right.
+
+How to prevent it:
+
+1. Tie tests to a rule id — `test('BR-014 tax uses the rate in effect on the document date')` — so you
+   can find which tests guard a rule.
+2. A PR that changes business behaviour but touches no test file needs a stated reason.
+3. Keep rules as decision tables (input → expected) and generate tests from the table, so a rule
+   change is edited in one place.
+4. Tests that pin old behaviour for a refactor (characterization) are labelled separately from tests
+   that assert "the business wants this". They have different lifetimes: the first can go once the
+   move is done; the second stays.
+
+---
+
+## 8. Before closing work that touches business rules
+
+- [ ] The rule you relied on is written down, with its evidence level and the name of who confirmed it
+- [ ] The rule has one owner, and every caller uses it
+- [ ] If the value changes over time, it has periods and is selected by the transaction's date
+- [ ] The read side (buttons/lists/reports) uses the same condition as the write side
+- [ ] Recalculating historical data gives the same numbers (with a test proving it)
+- [ ] Rejection paths have a code and a message the user can act on
+- [ ] Unanswered assumptions are recorded and have tests guarding them

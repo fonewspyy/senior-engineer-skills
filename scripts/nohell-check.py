@@ -1,55 +1,55 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""nohell-check — ตัวรันกฎ `kind: regex` ใน hell-rules.yaml
+"""nohell-check — runner for the `kind: regex` rules in hell-rules.yaml
 
-โหมดหลักคือ **diff-only**: อ่านเฉพาะบรรทัดที่ "เพิ่ม" จาก git diff แล้วรันกฎกับบรรทัดนั้น
-hit บนบรรทัดที่เพิ่มคือของใหม่โดยนิยาม ⇒ diff-only **คือ** ratchet ในตัวเอง
-(`gate.mode: ratchet` = ห้ามเพิ่ม ไม่ใช่ห้ามมี) จึงไม่ต้องมี baseline ในโหมดนี้
+The main mode is **diff-only**: read only the lines *added* by git diff and run the rules on them.
+A hit on an added line is new by definition => diff-only **is** a ratchet in itself
+(`gate.mode: ratchet` = forbid adding, not having), so this mode needs no baseline.
 
-    python scripts/nohell-check.py                    # diff-only เทียบ origin/main
-    python scripts/nohell-check.py --base HEAD~1      # เทียบ ref อื่น
-    python scripts/nohell-check.py --full             # สแกนทั้ง repo
-    python scripts/nohell-check.py --full --baseline  # เขียน .nohell-baseline.json
+    python scripts/nohell-check.py                    # diff-only against origin/main
+    python scripts/nohell-check.py --base HEAD~1      # against another ref
+    python scripts/nohell-check.py --full             # scan the whole repo
+    python scripts/nohell-check.py --full --baseline  # write .nohell-baseline.json
 
-exit code เป็นสัญญา
-    0  ผ่าน
-    1  เจอกฎระดับที่ gate.block_on บนบรรทัดที่เพิ่ม
-    2  **รันไม่ได้** — ไม่มี rg / ไม่มี PCRE2 / pattern compile ไม่ผ่าน / git ใช้ไม่ได้
-       ห้ามกลืนเป็น 0 เด็ดขาด เพราะ gate ที่เงียบแล้วผ่านทุกอย่างแย่กว่าไม่มี gate
+The exit code is a contract
+    0  pass
+    1  a rule at a gate.block_on level hit an added line
+    2  **could not run** — no rg / no PCRE2 / a pattern does not compile / git unusable
+       Never swallow this as 0: a gate that goes quiet and passes everything is worse than no gate.
 
-กฎที่ตัวนี้ **ไม่** รัน และจะขึ้นในรายงานทุกครั้ง (ไม่หายเงียบ)
-    kind: cmd                เรียกเครื่องมือนอก (eslint / gitleaks / pnpm audit / nohell CLI)
-                             การรันคำสั่งจากคอนฟิกเป็นทางเปิดให้ arbitrary execution
-    kind: sql                ต้องต่อฐานข้อมูล — ใช้ detect-sqlserver.sql เอง
-    kind: manual-checklist   ต้องคนอ่าน
+Rules this runner does **not** run; they appear in every report (never silently dropped)
+    kind: cmd                calls an outside tool (eslint / gitleaks / pnpm audit / nohell CLI);
+                             running commands from config opens the door to arbitrary execution
+    kind: sql                needs a database — use detect-sqlserver.sql yourself
+    kind: manual-checklist   needs a person to read
 """
 import argparse, json, os, re, subprocess, sys
 
 REL = os.path.join('skills', 'nohell', 'hell-rules.yaml')
-BASELINE = '.nohell-baseline.json'      # ของ repo ที่ถูกตรวจ — cwd-relative ถูกแล้ว
-IGNORE = '.nohellignore'                # เช่นกัน
+BASELINE = '.nohell-baseline.json'      # belongs to the repo being checked — cwd-relative is right
+IGNORE = '.nohellignore'                # likewise
 
 
 def find_rules(explicit):
-    """หา hell-rules.yaml ตามลำดับที่คนใช้จริงจะมีมัน
+    """Find hell-rules.yaml in the order real users would have it.
 
-    ตัวนี้มีหน้าที่ไป gate repo *คนอื่น* การหาไฟล์กฎจาก cwd อย่างเดียวจึงพังทันที
-    ที่ออกจาก repo ตัวเอง — วัดแล้ว: รันจาก repo อื่นได้ "ไม่พบ skills/nohell/hell-rules.yaml"
-    ทั้งที่ผู้ใช้ยืนอยู่ที่รากของ repo ตัวเองถูกต้องแล้ว
+    This runner exists to gate *other people's* repos, so looking for the rules file in cwd alone
+    breaks the moment it leaves this repo — measured: run from another repo it said
+    "skills/nohell/hell-rules.yaml not found" while the user stood correctly at their own repo root.
     """
     here = os.path.dirname(os.path.abspath(__file__))
     home = os.path.expanduser('~')
     for p in ([explicit] if explicit else []) + [
-        os.path.join(os.path.dirname(here), REL),        # เคลนรีโปมาไว้ข้าง ๆ สคริปต์
-        os.path.join(os.getcwd(), REL),                  # รันจากรากรีโปนี้เอง
+        os.path.join(os.path.dirname(here), REL),        # repo cloned next to the script
+        os.path.join(os.getcwd(), REL),                  # run from this repo's root
         os.path.join(home, '.claude', 'skills', 'nohell', 'hell-rules.yaml'),
         os.path.join(home, '.config', 'claude', 'skills', 'nohell', 'hell-rules.yaml'),
     ]:
         if p and os.path.exists(p):
             return p
-    die('หา hell-rules.yaml ไม่เจอ ลองแล้วทั้ง --rules · ข้างสคริปต์ · '
+    die('hell-rules.yaml not found; tried --rules · next to the script · '
         './skills/nohell/ · ~/.claude/skills/nohell/\n'
-        '  ระบุเองด้วย --rules /path/to/hell-rules.yaml')
+        '  pass it yourself with --rules /path/to/hell-rules.yaml')
 
 
 def die(msg):
@@ -61,9 +61,9 @@ def load_rules(explicit=None):
     try:
         import yaml
     except ImportError:
-        die('ต้องมี pyyaml — ติดตั้งด้วย `pip install pyyaml`\n'
-            '  (เขียน YAML parser เองคือ reinvent library และ parser ที่ผิดเงียบ '
-            'คือบั๊กที่ตัวนี้ตั้งใจกัน)')
+        die('pyyaml is required — install it with `pip install pyyaml`\n'
+            '  (a home-made YAML parser reinvents a library, and a parser that is silently wrong '
+            'is exactly the bug this tool exists to prevent)')
     path = find_rules(explicit)
     with open(path, encoding='utf-8') as fh:
         return yaml.safe_load(fh), path
@@ -73,24 +73,24 @@ def check_engine():
     try:
         out = subprocess.run(['rg', '--version'], capture_output=True, text=True)
     except FileNotFoundError:
-        die('ไม่พบ ripgrep (rg) — ตัวนี้ต้องใช้ rg ไม่มีทางเลี่ยง')
+        die('ripgrep (rg) not found — this tool needs rg, there is no way around it')
     if out.returncode != 0:
-        die('rg --version ล้ม: %s' % out.stderr.strip())
+        die('rg --version failed: %s' % out.stderr.strip())
     if '+pcre2' not in out.stdout:
-        die('ripgrep ตัวนี้ build มาโดยไม่มี PCRE2 (%s)\n'
-            '  กฎที่ประกาศ engine: pcre2 จะ parse error แล้วถ้ากลืนไว้ gate จะเงียบ '
-            'ผ่านทุกอย่าง จึงหยุดที่นี่' % out.stdout.splitlines()[0])
+        die('this ripgrep was built without PCRE2 (%s)\n'
+            '  rules that declare engine: pcre2 would fail to parse, and if that were swallowed '
+            'the gate would go quiet and pass everything, so it stops here' % out.stdout.splitlines()[0])
 
 
 def git(*args):
     out = subprocess.run(('git',) + args, capture_output=True, text=True)
     if out.returncode != 0:
-        die('git %s ล้ม: %s' % (' '.join(args), out.stderr.strip()))
+        die('git %s failed: %s' % (' '.join(args), out.stderr.strip()))
     return out.stdout
 
 
 def added_lines(base):
-    """{path: set(เลขบรรทัดที่เพิ่ม)} จาก git diff -U0"""
+    """{path: set(added line numbers)} from git diff -U0"""
     diff = git('diff', '-U0', '--no-color', '--diff-filter=d', base)
     out, path, ln = {}, None, 0
     for line in diff.split('\n'):
@@ -106,9 +106,9 @@ def added_lines(base):
 
 
 def glob_re(glob):
-    """glob แบบ ripgrep -> regex
+    """ripgrep-style glob -> regex
 
-    ทำเองเพราะ fnmatch ทำ `{a,b}` และแยก `**` กับ `*` ไม่ได้ และกฎในไฟล์นี้ใช้ทั้งสองอย่าง
+    Hand-made because fnmatch cannot do `{a,b}` or tell `**` from `*`, and the rules use both
     (`**/*.{test,spec}.{ts,tsx,js}` · `**/routes/**/*.ts` · `migrations/**/*.sql`)
     """
     out, i, n = [], 0, len(glob)
@@ -131,11 +131,12 @@ def glob_re(glob):
 
 
 def load_ignores():
-    """glob ระดับ repo จาก .nohellignore
+    """Repo-level globs from .nohellignore.
 
-    จำเป็นเพราะไฟล์ที่ *นิยาม* กฎย่อมตรงกับกฎของตัวเอง (`hell-rules.yaml` มี pattern
-    เป็นข้อความ · แคตตาล็อกบรรยายสิ่งที่ห้ามทำ) ถ้าไม่มีทางยกเว้น การกินยาตัวเองจะบล็อก
-    ทุก PR ที่แก้แคตตาล็อก — เก็บไว้ในไฟล์ไม่ฝังใน runner เพราะ runner ห้ามมีกฎของตัวเอง
+    Needed because the files that *define* the rules match their own rules (`hell-rules.yaml` holds
+    patterns as text · the catalog describes what not to do). Without an exemption, eating our own
+    dog food would block every PR that edits the catalog. Kept in a file, not in the runner, because
+    the runner must hold no rules of its own.
     """
     if not os.path.exists(IGNORE):
         return []
@@ -149,10 +150,11 @@ def load_ignores():
 
 
 def files_for(rule, candidates, ignores=()):
-    """กรองไฟล์ตาม glob ของกฎเอง
+    """Filter files by the rule's own glob.
 
-    ห้ามส่งงานนี้ให้ `rg -g` — วัดแล้วว่า rg **ไม่ใช้ glob กับ path ที่ระบุใน command line**
-    (`rg -g '**/*.sql' -- a.md` ยัง match a.md) ⇒ กฎจะรั่วไปจับไฟล์ผิดชนิดแบบเงียบ
+    Do not hand this to `rg -g` — measured: rg **does not apply globs to paths named on the command
+    line** (`rg -g '**/*.sql' -- a.md` still matches a.md) => rules would silently leak onto the
+    wrong file types.
     """
     det = rule['detect']
     inc = glob_re(det['glob']) if det.get('glob') else None
@@ -173,12 +175,12 @@ MARKS = {'.sql': '--', '.ts': '//', '.tsx': '//', '.js': '//', '.cs': '//',
 
 
 def in_comment(path, text, start):
-    """match นี้อยู่หลังเครื่องหมายคอมเมนต์บนบรรทัดเดียวกันหรือไม่
+    """Does this match sit after a comment marker on the same line?
 
-    สุ่มตรวจ 8 ตัวอย่างบน repo A พบว่าคอมเมนต์คือแหล่ง false positive ที่ใหญ่ที่สุด
-    (SQL-05 หกในแปด · SQL-31 สี่ในแปด เป็นโค้ดเก่าที่ถูก comment ทิ้ง)
-    เปิดต่อกฎด้วย `skip_comments: true` ไม่เปิดทั้งชุด เพราะการทิ้ง hit เงียบ ๆ
-    ขัดกับหลักของไฟล์กฎเองที่ว่า false positive ถูกกว่า false negative
+    Sampling 8 hits on repo A showed comments are the largest source of false positives
+    (SQL-05 six of eight · SQL-31 four of eight were old code commented out).
+    Enabled per rule with `skip_comments: true`, not for the whole set, because silently dropping
+    hits contradicts the rules file's own principle that a false positive is cheaper than a false negative.
     """
     mark = MARKS.get(os.path.splitext(path)[1].lower())
     if not mark:
@@ -197,20 +199,20 @@ def rg_flags(rule):
 
 
 def scan(rule, paths):
-    """คืน [(path, line, text, col)] — exit 2 ทันทีถ้า pattern compile ไม่ผ่าน
+    """Return [(path, line, text, col)] — exit 2 at once if the pattern does not compile.
 
-    `col` คือ offset ที่ match เริ่มบนบรรทัดนั้น ใช้ตัดสิน skip_comments
+    `col` is the offset where the match starts on its line, used to decide skip_comments.
     """
     hits, flags = [], rg_flags(rule)
-    # แบ่งเป็นก้อน — command line ของ Windows จำกัด 32k ไฟล์เยอะ ๆ จะยิงไม่ออก
+    # in chunks — the Windows command line is limited to 32k, so many files at once would not fit
     for k in range(0, len(paths), 200):
         cmd = (['rg', '--json', '--no-messages'] + flags
                + ['-e', rule['detect']['pattern'], '--'] + paths[k:k + 200])
         out = subprocess.run(cmd, capture_output=True, text=True,
                              encoding='utf-8', errors='replace')
         if out.returncode == 2:
-            die('กฎ %s รันไม่ผ่าน (flag ที่ประกาศ: %s)\n  %s'
-                % (rule['id'], ' '.join(flags) or 'ไม่มี',
+            die('rule %s failed to run (declared flags: %s)\n  %s'
+                % (rule['id'], ' '.join(flags) or 'none',
                    (out.stderr.strip().split('\n') or [''])[0]))
         for row in out.stdout.split('\n'):
             if not row.strip():
@@ -231,10 +233,10 @@ def scan(rule, paths):
 
 def main():
     ap = argparse.ArgumentParser(add_help=True)
-    ap.add_argument('--base', default='origin/main', help='ref ที่ใช้เทียบ (ค่าเริ่มต้น origin/main)')
-    ap.add_argument('--full', action='store_true', help='สแกนทั้ง repo ไม่ใช่แค่ diff')
-    ap.add_argument('--baseline', action='store_true', help='เขียน %s (ใช้กับ --full)' % BASELINE)
-    ap.add_argument('--rules', help='พาธของ hell-rules.yaml (ปกติหาเองได้)')
+    ap.add_argument('--base', default='origin/main', help='ref to compare against (default origin/main)')
+    ap.add_argument('--full', action='store_true', help='scan the whole repo, not just the diff')
+    ap.add_argument('--baseline', action='store_true', help='write %s (use with --full)' % BASELINE)
+    ap.add_argument('--rules', help='path to hell-rules.yaml (normally found automatically)')
     args = ap.parse_args()
 
     cfg, rules_path = load_rules(args.rules)
@@ -252,14 +254,14 @@ def main():
             skipped[k] = skipped.get(k, 0) + 1
 
     if args.full:
-        # ไฟล์ที่ git ติดตาม — ได้ผลของ .gitignore ฟรี และเป็นชุดเดียวกันทุกเครื่อง
+        # files git tracks — .gitignore applies for free and the set is the same on every machine
         added = None
         candidates = [p for p in git('ls-files').split('\n') if p and os.path.exists(p)]
     else:
         added = added_lines(args.base)
         candidates = sorted(p for p in added if os.path.exists(p))
         if not candidates:
-            print('ไม่มีไฟล์ที่เปลี่ยนเทียบกับ %s — ไม่มีอะไรต้องตรวจ' % args.base)
+            print('no files changed against %s — nothing to check' % args.base)
             print(report_skipped(skipped, len(runnable)))
             return 0
 
@@ -289,7 +291,7 @@ def main():
     if args.baseline:
         with open(BASELINE, 'w', encoding='utf-8') as fh:
             json.dump({'mode': 'full', 'counts': counts}, fh, ensure_ascii=False, indent=2)
-        print('เขียน %s แล้ว (%d กฎ)' % (BASELINE, len(counts)))
+        print('wrote %s (%d rules)' % (BASELINE, len(counts)))
 
     blocked = warned = 0
     for rule, keep in sorted(findings, key=lambda f: f[0].get('severity', 'P9')):
@@ -299,16 +301,16 @@ def main():
             blocked += len(keep)
         elif sev in warn_on:
             warned += len(keep)
-        print('%-6s %-9s %s  (%d จุด)' % (mark, rule['id'], rule.get('title', ''), len(keep)))
+        print('%-6s %-9s %s  (%d hits)' % (mark, rule['id'], rule.get('title', ''), len(keep)))
         for path, line, text, _col in keep[:5]:
             print('       %s:%s  %s' % (path, line, text.strip()[:90]))
         if len(keep) > 5:
-            print('       ... อีก %d จุด' % (len(keep) - 5))
+            print('       ... %d more' % (len(keep) - 5))
 
-    scope = 'ทั้ง repo' if args.full else 'บรรทัดที่เพิ่มเทียบ %s' % args.base
+    scope = 'whole repo' if args.full else 'lines added against %s' % args.base
     print()
-    print('กฎจาก: %s' % rules_path)
-    print('ขอบเขต: %s · กฎที่รัน %d ข้อ · block %d · warn %d'
+    print('rules from: %s' % rules_path)
+    print('scope: %s · rules run %d · block %d · warn %d'
           % (scope, len(runnable), blocked, warned))
     print(report_skipped(skipped, len(runnable)))
     return 1 if blocked else 0
@@ -318,7 +320,7 @@ def report_skipped(skipped, n_run):
     if not skipped:
         return ''
     parts = ' · '.join('%s %d' % (k, v) for k, v in sorted(skipped.items()))
-    return ('⚠️ ไม่ได้ตรวจ %d ข้อ (%s) — ต้องต่อเครื่องมือ/ฐานข้อมูล/คนอ่านเอง'
+    return ('NOT CHECKED: %d rules (%s) — they need an outside tool, a database or a person to read'
             % (sum(skipped.values()), parts))
 
 

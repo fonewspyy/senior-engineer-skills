@@ -1,45 +1,57 @@
 ---
 name: nohell-dig
-description: ขุดประวัติ repo ย้อนหลังเพื่อหา "นรกซ้ำซาก" ที่ทีมเจอจริง แล้วแมปกับ HELL-CATALOG พร้อมหลักฐานรายคอมมิต
+description: Mine git history for repeat pain, mapped to HELL-CATALOG IDs with commit evidence. Use to audit a repo.
 license: MIT
 compatibility: >
-  ต้องรันในไดเรกทอรีที่เป็น git repo และมีประวัติย้อนหลังพอ (อ้างอิงช่วง 8 เดือน) ต้องมีคำสั่ง git
+  Must run inside a git repository with enough history (the reference window is 8 months).
+  Requires the git command.
 ---
 
-# nohell-dig — โบราณคดีของ repo
+# nohell-dig — archaeology of a repo
 
-คุณคือนักสืบ ไม่ใช่ช่างซ่อม งานนี้ **ห้ามแก้โค้ดแม้แต่บรรทัดเดียว**
+See principal-engineer § Overrides.
 
-เป้าหมาย: หาว่าตลอด **8 เดือนที่ผ่านมา** อะไรที่ทำให้เสียเวลาซ้ำแล้วซ้ำอีก โดยดูจากสิ่งที่ *เกิดขึ้นจริง* ในประวัติ ไม่ใช่จากสิ่งที่โค้ดปัจจุบันดูไม่สวย
+You are a detective, not a repairer. By default this job **changes no code, not a single line**.
 
-หลักการเดียวที่ต้องจำ: **โค้ดปัจจุบันบอกว่าตอนนี้เป็นยังไง แต่ประวัติบอกว่าอะไรทำให้เจ็บ** ไฟล์ที่หน้าตาแย่ที่สุดมักไม่ใช่ไฟล์ที่กัดคุณบ่อยที่สุด ให้เชื่อข้อมูล ไม่ใช่ความรู้สึก
+Goal: find what wasted time again and again over **the past 8 months**, judged by what *actually
+happened* in the history, not by what looks ugly in today's code.
 
----
-
-## กฎเหล็ก
-
-1. **อ่านอย่างเดียว** ห้าม edit ห้าม commit ห้ามรัน migration ห้ามแตะฐานข้อมูลที่เขียนได้
-2. **ทุกข้อสรุปต้องมีหลักฐาน** — commit hash, ไฟล์:บรรทัด, หรือตัวเลขจากคำสั่งที่รันจริง ข้อไหนไม่มีหลักฐานให้เขียนว่า "ไม่พบหลักฐาน" ห้ามเติมให้ครบ ห้ามเดา
-3. **ข้อมูลก่อน อ่านทีหลัง** เฟส 1-2 ใช้ `git`/สคริปต์เท่านั้น ห้ามเปิดไฟล์ซอร์สเลย จนกว่าจะรู้ว่าไฟล์ไหนคุ้มที่จะเปิด
-4. **อย่าเปิดไฟล์ทั้งไฟล์** เมื่อถึงเฟส 3 ให้อ่าน **diff ของคอมมิตที่แก้บั๊ก** เป็นหลัก เพราะ diff บอกว่า *พังยังไง* ส่วนตัวไฟล์บอกแค่ว่าตอนนี้เป็นยังไง
-5. **เขียนผลลงไฟล์ทุกจบเฟส** ที่ `.nohell/` ถ้า context ถูกบีบ ให้กลับมาอ่านไฟล์ตัวเองต่อ ห้ามเริ่มใหม่
-6. **ห้ามเสนอ rewrite** ทุกข้อเสนอต้องเป็นการเปลี่ยนที่ทำได้ใน PR เดียว
-7. **แยกคนกับ agent** ถ้าประวัติมีคอมมิตที่ AI สร้าง ให้แยกสถิติสองชุด เพราะรูปแบบความพังต่างกัน
-8. **จำนวนไม่ใช่เป้า** รายงานที่มี 8 เรื่องที่มีหลักฐานแน่น ดีกว่า 40 เรื่องที่เดาครึ่งหนึ่ง
+The one principle to remember: **current code tells you how things are; history tells you what hurt.**
+The ugliest file is often not the one that bites you most. Trust the data, not your impression.
 
 ---
 
-## เฟส 0 — ถามหนึ่งคำถาม แล้วเริ่มเลย
+## Core rules
 
-ถามผู้ใช้ข้อเดียวนี้ แล้ว **ไม่ต้องรอคำตอบ** เริ่มเฟส 1 ทันที:
-
-> "ก่อนผมขุด ช่วยพิมพ์จากความทรงจำ 5 เรื่องที่คุณคิดว่ากินเวลาคุณมากที่สุดใน 8 เดือนนี้ ไม่ต้องเรียงลำดับ — ผมจะเอาไปเทียบกับสิ่งที่ข้อมูลบอกตอนจบ"
-
-ช่องว่างระหว่าง "สิ่งที่จำได้" กับ "สิ่งที่ข้อมูลบอก" คือผลลัพธ์ที่มีค่าที่สุดของงานนี้ เรื่องที่กัดบ่อยแต่เล็กจนไม่ติดความทรงจำ มักเป็นเรื่องที่คุ้มแก้ที่สุด
+1. **Read only.** By default: no edits, no commits, no migrations, no touching a writable database.
+2. **Every conclusion has evidence**: a commit hash, file:line, or a number from a command you really
+   ran. Where there is no evidence, write "no evidence found". Do not fill gaps or guess.
+3. **Data first, reading later.** Phases 1-2 use `git` and scripts only. Do not open source files
+   until you know which ones are worth opening.
+4. **Do not open whole files.** In phase 3, read mainly **the diffs of bug-fix commits**, because a
+   diff shows *how it broke*, while the file only shows how it is now.
+5. **Write results to a file at the end of every phase**, under `.nohell/`. If context gets
+   compressed, come back and read your own files to continue. Do not start over.
+6. **Do not propose a rewrite.** Every proposal is a change that fits in one PR.
+7. **Separate humans from agents.** If the history contains AI-authored commits, keep two sets of
+   statistics, because their failure patterns differ.
+8. **Count is not the goal.** A report with 8 well-evidenced themes beats 40 that are half guesses.
 
 ---
 
-## เฟส 1 — เก็บข้อมูลดิบ (git เท่านั้น)
+## Phase 0 — ask one question, then start
+
+Ask the user this one question and **do not wait for the answer**. Start phase 1 at once:
+
+> "Before I dig, please list from memory 5 things you think cost you the most time in the last
+> 8 months, in any order. I will compare them with what the data says at the end."
+
+The gap between "what you remember" and "what the data says" is the most valuable output of this job.
+Things that bite often but are too small to stick in memory are usually the most worth fixing.
+
+---
+
+## Phase 1 — collect raw data (git only)
 
 ```bash
 mkdir -p .nohell/raw .nohell/out
@@ -57,114 +69,132 @@ git log --since="$SINCE" --pretty=format:'%s' | sort | uniq -c | sort -rn \
     > .nohell/raw/subjects.txt
 ```
 
-จากนั้นเขียนสคริปต์วิเคราะห์ `.nohell/mine.py` ที่อ่าน `numstat.txt` แล้วออกตารางเหล่านี้ลง `.nohell/out/` (เขียนเองได้ตามสะดวก ขอแค่ผลลัพธ์ครบ):
+Then write an analysis script `.nohell/mine.py` that reads `numstat.txt` and writes these tables to
+`.nohell/out/` (write it however you like, as long as the output is complete):
 
-| ตาราง | คืออะไร | บอกอะไร |
+| Table | What it is | What it tells you |
 |---|---|---|
-| `churn.csv` | ไฟล์ + จำนวนคอมมิต + บรรทัดเพิ่ม/ลบ | ที่ที่งานกระจุก |
-| `fix-density.csv` | สัดส่วนคอมมิตที่เป็นการแก้ ต่อคอมมิตทั้งหมด ต่อไฟล์ | ที่ที่พังบ่อย — **ตัวชี้ที่สำคัญที่สุด** |
-| `refix.csv` | ไฟล์ที่ถูกแก้ซ้ำภายใน 14 วันหลังแก้ครั้งก่อน | แก้ไม่ตรงต้นเหตุ (ERR/AI-12) |
-| `cochange.csv` | คู่ไฟล์ที่เปลี่ยนพร้อมกัน ≥ 5 ครั้ง และอยู่คนละโฟลเดอร์ | coupling ที่ซ่อนอยู่ / logic ซ้ำ (ARCH-14, SQL-02, SSOT) |
-| `ownership.csv` | ผู้แก้ล่าสุด + จำนวนคนที่เคยแตะ + วันที่แตะล่าสุด | bus factor / ของกำพร้า (TEAM-01, LEG-10) |
-| `sprawl.csv` | จำนวนไฟล์ `.sql` และบรรทัดรวม แยกตามเดือน | เส้นโค้งการบวม (LEG-15) |
-| `firefight.csv` | คอมมิตที่เป็นการแก้ นอกเวลาทำการ / ศุกร์เย็น / เสาร์อาทิตย์ | ของที่พังตอนไม่มีคนเฝ้า (SHIP-12) |
+| `churn.csv` | file + commit count + lines added/removed | Where work concentrates |
+| `fix-density.csv` | share of fix commits among all commits, per file | Where things break often — **the most important indicator** |
+| `refix.csv` | files fixed again within 14 days of the previous fix | Fixes that miss the root cause (ERR/AI-12) |
+| `cochange.csv` | file pairs changed together ≥ 5 times and in different folders | Hidden coupling / duplicated logic (ARCH-14, SQL-02, SSOT) |
+| `ownership.csv` | last editor + number of people who touched it + last touched date | Bus factor / orphaned code (TEAM-01, LEG-10) |
+| `sprawl.csv` | count of `.sql` files and total lines, per month | The bloat curve (LEG-15) |
+| `firefight.csv` | fix commits outside working hours / Friday evening / weekends | What breaks when nobody is watching (SHIP-12) |
 
-คำที่ใช้จับคอมมิตประเภทแก้ (ทั้งไทยและอังกฤษ):
-`fix|bug|hotfix|patch|revert|urgent|temp|workaround|แก้|พัง|ด่วน|ผิด|ตกหล่น|ไม่ขึ้น|ค้าง`
+Words that mark a fix commit (add the team's equivalents in its commit language):
+`fix|bug|hotfix|patch|revert|urgent|temp|workaround|broken|wrong|missing|stuck`
 
-**เพิ่มเติมที่มักได้ผลดี**
+**Extras that usually pay off**
 
 ```bash
-# คอมเมนต์ที่บอกว่าเคยเจ็บมาก่อน
-grep -rn -i -E "ห้ามแก้|ห้ามลบ|อย่าแตะ|workaround|hack|temp fix|ชั่วคราว|TODO|FIXME" \
+# comments that say it hurt before (add local-language equivalents)
+grep -rn -i -E "do not (touch|change|delete)|don't touch|workaround|hack|temp fix|temporary|TODO|FIXME" \
     --include="*.sql" --include="*.ts" --include="*.tsx" --include="*.cs" . \
     > .nohell/raw/scars.txt
 
-# อายุของแผลเป็นแต่ละอัน (ใครใส่ไว้ เมื่อไหร่)
-git log -S "ห้ามแก้" --oneline --since="$SINCE"
+# age of each scar (who added it, when)
+git log -S "do not touch" -i --oneline --since="$SINCE"
 ```
 
-จบเฟส เขียน `.nohell/out/phase1.md` สรุปตัวเลขระดับบน: จำนวนคอมมิต, สัดส่วนคอมมิตที่เป็นการแก้, จำนวน revert, จำนวนไฟล์ที่แตะ
+At the end of the phase, write `.nohell/out/phase1.md` with the top-level numbers: commit count,
+share of fix commits, revert count, files touched.
 
 ---
 
-## เฟส 2 — จัดอันดับจุดร้อน แล้วหยุดรายงาน
+## Phase 2 — rank the hotspots, then stop and report
 
-ให้คะแนนแต่ละไฟล์:
+Score each file:
 
 ```
-hotspot = (จำนวนคอมมิตที่เป็นการแก้)
-        × (1 + จำนวนครั้งที่ถูกแก้ซ้ำใน 14 วัน)
-        × (น้ำหนักความใหม่: 90 วันล่าสุด = 2.0, 91-180 = 1.3, เก่ากว่านั้น = 1.0)
+hotspot = (number of fix commits)
+        × (1 + number of re-fixes within 14 days)
+        × (recency weight: last 90 days = 2.0, 91-180 = 1.3, older = 1.0)
 ```
 
-ไฟล์ที่ churn สูงแต่ fix ต่ำ **ไม่ใช่** จุดร้อน — นั่นคือไฟล์ที่ทำงานอยู่ตามปกติ อย่าไปยุ่งกับมัน
+A file with high churn but few fixes is **not** a hotspot. It is a file doing its normal job; leave
+it alone.
 
-**หยุดตรงนี้** แล้วรายงานให้ผู้ใช้ดู: 20 อันดับแรก + 10 คู่ co-change ที่แรงที่สุด + 5 บรรทัดจาก `subjects.txt` ที่ซ้ำมากที่สุด แล้วถามว่า "จะให้ขุดลึกทั้ง 20 หรือตัดเหลือกี่ตัว" เพราะเฟส 3 แพงกว่าเฟส 1-2 หลายเท่า
+**Stop here** and report to the user: the top 20, the 10 strongest co-change pairs, and the 5 most
+repeated lines from `subjects.txt`. Then ask "dig into all 20, or cut to how many?", because phase 3
+costs many times more than phases 1-2.
 
 ---
 
-## เฟส 3 — ขุดลึกเฉพาะจุดร้อนที่ได้รับอนุมัติ
+## Phase 3 — dig deep only into approved hotspots
 
-ต่อหนึ่งไฟล์ ทำตามนี้:
+For each file:
 
 ```bash
-git log --since="$SINCE" --follow -p --pretty=format:'::%H|%ad|%an|%s' -- <ไฟล์> \
+git log --since="$SINCE" --follow -p --pretty=format:'::%H|%ad|%an|%s' -- <file> \
   | head -c 200000
 ```
 
-อ่าน **diff ของคอมมิตที่เป็นการแก้เท่านั้น** แล้วตอบสามคำถามต่อไฟล์:
+Read **only the diffs of fix commits** and answer three questions per file:
 
-1. **บั๊กที่เกิดที่นี่เป็นชนิดเดียวกันซ้ำๆ หรือคนละเรื่อง** — ซ้ำชนิดเดียวกัน = มีข้อบกพร่องเชิงโครงสร้าง แก้ที่โครงสร้างจบทีเดียว
-2. **การแก้แต่ละครั้งแก้ที่ต้นเหตุหรือแก้ที่อาการ** — ถ้าเห็น `try/catch` เพิ่มขึ้นเรื่อยๆ, `ISNULL` เพิ่มขึ้นเรื่อยๆ, เงื่อนไขพิเศษเพิ่มขึ้นเรื่อยๆ นั่นคือแก้อาการ (AI-12) และแปลว่ายังพังอีกแน่
-3. **ตอนแก้ ต้องไปแก้ที่อื่นด้วยไหม** — ถ้าใช่ ที่อื่นนั้นคือ A/B ของ logic เดียวกัน ให้จดเป็นผู้สมัคร SSOT ทันที
+1. **Are the bugs here the same kind repeating, or different issues?** The same kind repeating means a
+   structural defect; fixing the structure ends it at once.
+2. **Did each fix address the root cause or the symptom?** Ever more `try/catch`, ever more `ISNULL`,
+   ever more special-case conditions mean symptom fixes (AI-12), and it will break again.
+3. **Did fixing it require changes elsewhere too?** If so, that other place is an A/B copy of the same
+   logic. Record it as an SSOT candidate straight away.
 
-แมปทุกอย่างที่พบกลับเป็น ID จาก `HELL-CATALOG.md` ห้ามตั้งชื่อปัญหาเองถ้ามี ID อยู่แล้ว ถ้าเจอนรกที่แคตตาล็อกไม่มี ให้เสนอเป็นข้อใหม่พร้อมหลักฐาน
+Map everything you find back to IDs from `HELL-CATALOG.md`. Do not invent a name for a problem that
+already has an ID. If you find a hell the catalog lacks, propose it as a new entry with evidence.
 
-**ถ้า SP ส่วนใหญ่ไม่อยู่ใน git** (สัญญาณ: ไฟล์ `.sql` น้อยผิดปกติเทียบกับขนาดระบบ) ให้หยุดแล้วบอกผู้ใช้ว่าประวัติฝั่งฐานข้อมูลขาดหายไป — นั่นคือ SQL-24 และเป็น P1 ในตัวมันเอง จากนั้นเสนอให้รัน `detect-sqlserver.sql` เพื่อทดแทนด้วยภาพปัจจุบัน
+**If most SPs are not in git** (sign: suspiciously few `.sql` files for the size of the system), stop
+and tell the user that the database-side history is missing. That is SQL-24 and a P1 in itself. Then
+propose running `detect-sqlserver.sql` to substitute a current-state picture.
 
 ---
 
-## เฟส 4 — สังเคราะห์เป็นธีม ไม่ใช่รายการไฟล์
+## Phase 4 — synthesise themes, not a file list
 
-รวมสิ่งที่พบเป็น **นรกซ้ำซาก 5-10 ธีม** แต่ละธีมต้องมีครบ:
+Group the findings into **5-10 recurring-hell themes**. Each theme has all of:
 
 ```
-ธีม: <ชื่อที่คนในทีมพูดแล้วเข้าใจตรงกัน>
-  nohell ID:      SQL-02, SSOT-01
-  เกิดกี่ครั้ง:    14 ครั้ง ใน 8 เดือน
-  ครั้งล่าสุด:     2026-08-11
-  หลักฐาน:        a1b2c3d, e4f5g6h, ... (อย่างน้อย 3 คอมมิต)
-  ต้นทุนที่เห็น:   คอมมิตแก้ 14 ครั้ง, revert 2 ครั้ง, แก้นอกเวลา 5 ครั้ง
-  ต้นเหตุ:        <ประโยคเดียว>
-  ถ้าไม่แก้:      <จะเกิดอีกกี่ครั้งในอีก 6 เดือน อ้างอิงจากอัตราที่ผ่านมา>
-  ทางออกที่เล็กที่สุดที่ได้ผล: <ทำได้ใน PR เดียว>
+Theme: <a name the team would all understand the same way>
+  nohell IDs:     SQL-02, SSOT-01
+  Occurrences:    14 in 8 months
+  Most recent:    2026-08-11
+  Evidence:       a1b2c3d, e4f5g6h, ... (at least 3 commits)
+  Visible cost:   14 fix commits, 2 reverts, 5 out-of-hours fixes
+  Root cause:     <one sentence>
+  If not fixed:   <how many more times in the next 6 months, based on the past rate>
+  Smallest fix that works: <fits in one PR>
 ```
 
-เรียงตาม **จำนวนครั้ง × ความใหม่** ไม่ใช่ตามความน่าเกลียดของโค้ด
+Order by **occurrences × recency**, not by how ugly the code is.
 
 ---
 
-## เฟส 5 — ส่งของ
+## Phase 5 — deliver
 
-เขียนไฟล์เหล่านี้ (ไฟล์เท่านั้น ห้ามตอบยาวในแชต):
+Write these files (files only; no long answer in chat):
 
-1. **`docs/nohell/archaeology.md`** — รายงานหลัก เรียงลำดับแล้ว เปิดด้วยตาราง 10 บรรทัด: ธีม | ครั้ง | ครั้งล่าสุด | nohell ID | ทางออกที่เล็กที่สุด
-2. **`CONSOLIDATIONS.yaml`** — เติมผู้สมัครที่เจอจาก co-change และจากข้อ 3 ของเฟส 3 ตั้งสถานะ `C0` ทั้งหมด และ **ห้ามเดา** ว่า A ≡ B ปล่อยช่อง `equivalence_evidence` ว่างไว้ให้คนตัดสิน
-3. **`docs/nohell/debt-ledger.md`** — แผลเป็นจาก `scars.txt` พร้อมอายุและคอมมิตที่ใส่ไว้
-4. **`docs/nohell/baseline.json`** — ค่าตั้งต้นของ fitness function (จำนวน SP, บรรทัดรวม, จำนวน NOLOCK, ไฟล์ที่ยาวที่สุด, จำนวนวง C ที่เปิดอยู่) เพื่อใช้เป็นเส้นที่ห้ามแย่ลง
+1. **`docs/nohell/archaeology.md`** — the main report, ordered, opening with a 10-row table: theme ·
+   occurrences · most recent · nohell IDs · smallest fix.
+2. **`CONSOLIDATIONS.yaml`** — add the candidates found from co-change and from phase 3 question 3,
+   all at status `C0`. **Do not guess** that A ≡ B; leave `equivalence_evidence` empty for a person
+   to decide.
+3. **`docs/nohell/debt-ledger.md`** — the scars from `scars.txt`, with their age and the commit that
+   added them.
+4. **`docs/nohell/baseline.json`** — fitness-function baselines (SP count, total lines, NOLOCK count,
+   longest file, open C cycles) to use as a must-not-get-worse line.
 
-ปิดท้ายรายงานด้วยสามหัวข้อนี้ ไม่เกินหน้าเดียว:
+End the report with these three sections, one page at most:
 
-- **สามอย่างที่แก้แล้วคุ้มที่สุด** พร้อมเหตุผลเชิงตัวเลข
-- **สิ่งที่คุณจำได้ แต่ข้อมูลไม่สนับสนุน** — เทียบกับ 5 ข้อที่ผู้ใช้ตอบไว้ตอนต้น
-- **สิ่งที่ข้อมูลบอก แต่คุณไม่ได้พูดถึง** — ส่วนนี้มักมีค่าที่สุด
+- **The three fixes worth most**, with numeric reasons.
+- **What you remember but the data does not support** — compared with the user's 5 answers from the
+  start.
+- **What the data shows that you did not mention** — usually the most valuable part.
 
 ---
 
-## เกณฑ์ว่างานนี้สำเร็จ
+## Done when
 
-- ทุกธีมมีคอมมิตอ้างอิงอย่างน้อย 3 ตัว ที่เปิดดูแล้วเห็นจริง
-- ไม่มีประโยคไหนในรายงานที่ขึ้นต้นด้วย "น่าจะ" หรือ "โดยทั่วไป"
-- คนอ่านตัดสินใจได้ทันทีว่าสัปดาห์หน้าจะแตะอะไรก่อน
-- ไม่มีไฟล์ในโปรเจกต์ถูกแก้จากงานนี้ นอกจากไฟล์ใน `docs/nohell/`, `.nohell/`, และ `CONSOLIDATIONS.yaml`
+- Every theme cites at least 3 commits that, when opened, really show it.
+- No sentence in the report starts with "probably" or "in general".
+- The reader can decide immediately what to touch first next week.
+- No project file is changed by this job except files in `docs/nohell/`, `.nohell/` and
+  `CONSOLIDATIONS.yaml`.

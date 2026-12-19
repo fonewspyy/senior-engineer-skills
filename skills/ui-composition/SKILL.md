@@ -1,169 +1,189 @@
 ---
 name: ui-composition
 description: >
-  วิธีสร้างหน้าจอจากชิ้นส่วนที่ประกอบกันได้ — สำรวจชิ้นที่มีอยู่ก่อนสร้าง แยกหน้าเป็นชั้น
-  token ชิ้นพื้นฐาน ชิ้นประกอบ ส่วนของหน้า กำหนดสัญญาของแต่ละชิ้น ทำครบทุกสถานะ
-  แล้วเปิดดูของจริงทุกสถานะก่อนส่ง
-  ใช้เมื่อจะสร้างหรือแก้หน้าจอ ฟอร์มบนจอ component หรือ layout ไม่ว่าเว็บหรือแอป
+  How to build screens from composable pieces: survey the pieces that already exist before building,
+  split a page into layers (tokens, primitives, composites, page sections), define each piece's
+  contract, implement every state, then open the real thing in every state before handing it over.
+  Load it when creating or changing a screen, an on-screen form, a component or a layout, on web or
+  in an app.
 license: MIT
 ---
 
-# ui-composition — สร้างหน้าจอจากชิ้นที่ประกอบกันได้
+# ui-composition — build screens from pieces that fit together
 
-agent เขียนหน้าจอทีละหน้าเป็นไฟล์เดียวจบ ปุ่มถูกเขียนใหม่ทุกหน้า สีและระยะถูกพิมพ์ตรงลงไปทุกจุด
-ผลคือหน้าที่สิบดูเหมือนมาจากอีกระบบ และการเปลี่ยนสีปุ่มหลักต้องแก้สองร้อยไฟล์ (`FE-09`, `AI-16`)
+See principal-engineer § Overrides.
 
-หมวด `FE` ในแคตตาล็อกบอกว่าอะไรห้ามทำ ไฟล์นี้บอกลำดับการสร้าง
-ส่วนหน้าตาจะสวยหรือไม่เป็นงานของ skill ออกแบบที่ใช้คู่กัน ไฟล์นี้คุมเฉพาะโครงสร้างและความครบ
+Agents write screens one page at a time, one file per page. The button is rewritten on every page,
+and colours and spacing are typed in directly everywhere. The tenth page looks like it came from
+another system, and changing the primary button colour means editing two hundred files (`FE-09`,
+`AI-16`).
 
----
-
-## กฎเหล็ก: ห้ามส่งหน้าจอที่ยังไม่เคยเปิดดู
-
-โค้ดหน้าจอที่ compile ผ่านยังไม่ได้บอกอะไรเกี่ยวกับสิ่งที่ผู้ใช้เห็น
-ทุกหน้าที่สร้างหรือแก้ต้องถูกเปิดในเบราว์เซอร์หรืออุปกรณ์จริง และดูให้ครบทุกสถานะในขั้นที่ 5 (`AI-05`)
-ถ้าเครื่องมือที่มีเปิดดูไม่ได้ ให้รายงานว่าระดับหลักฐานอยู่ที่ `BUILT` ตาม `proof` ไม่ใช่ `USED`
+The `FE` category in the catalog says what not to do. This skill gives the order of construction.
+Whether it looks good is the job of a design skill used alongside; this skill covers structure and
+completeness only.
 
 ---
 
-## ขั้นตอน — แปดขั้น
+## Default rule: do not hand over a screen you have not opened
 
-### 1. สำรวจของที่มีก่อนสร้าง
+Screen code that compiles says nothing about what the user sees. By default every page you create
+or change is opened in a real browser or device and checked in every state from step 5 (`AI-05`).
+If your tools cannot open it, report the evidence level as `BUILT` per `proof`, not `USED`.
 
-หาสามอย่างนี้ใน repo ก่อนเขียนบรรทัดแรก
+---
 
-- **ชิ้นที่มีอยู่** โฟลเดอร์ component กลาง ไลบรารี UI ที่ติดตั้งแล้ว
-- **token** ไฟล์ธีม ตัวแปร CSS ค่าสี ระยะ ขนาดตัวอักษร ชั้นความลึก
-- **หน้าที่คล้ายที่สุด** เปิดดูโค้ดและเปิดดูหน้าจริง เพื่อรู้ว่าระบบนี้วางหัวหน้า ตาราง ปุ่ม ไว้อย่างไร
+## Process — eight steps
 
-ทำรายการ: ชิ้นไหนใช้ได้เลย ชิ้นไหนต้องขยาย ชิ้นไหนไม่มีจริง
+### 1. Survey what exists before building
 
-**ชิ้นเดิมทำได้เกือบครบ → ขยายชิ้นนั้น** ห้ามก๊อปออกมาเป็นชิ้นใหม่ที่ต่างนิดเดียว
-ชิ้นใหม่ที่ซ้ำกับชิ้นเดิมคือ `SSOT-01` ในขนาดเล็ก และจะเดินจากกันตั้งแต่การแก้ครั้งแรก
+Find three things in the repo before writing the first line:
 
-### 2. วาดต้นไม้ของหน้าก่อนเขียน
+- **Existing pieces**: the shared component folder, UI libraries already installed.
+- **Tokens**: theme file, CSS variables, values for colour, spacing, font size, elevation.
+- **The most similar page**: read its code and open the real page, to learn how this system lays
+  out page headers, tables and buttons.
 
-เขียนเป็นข้อความก็พอ ว่าหน้านี้ประกอบจากอะไร แต่ละกล่องอยู่ชั้นไหน
+Make a list: which pieces can be used as they are, which need extending, which genuinely do not
+exist.
+
+**If an existing piece almost does the job, extend it.** Do not copy it into a new, slightly
+different piece. A new piece duplicating an old one is `SSOT-01` in miniature, and the two drift
+apart from the first edit.
+
+### 2. Draw the page tree before writing
+
+Plain text is enough: what the page is made of and which layer each box sits in.
 
 ```
-token          สี · ระยะ · ขนาดตัวอักษร · เงา · ชั้นความลึก        ← ค่าหนึ่งค่า อยู่ที่เดียว (FE-09, FE-11)
-ชิ้นพื้นฐาน     Button · Input · Select · Badge · Modal            ← ไม่รู้จักธุรกิจ ไม่ดึงข้อมูล
-ชิ้นประกอบ     FormField · SearchBar · DataTable · PageHeader      ← ประกอบจากชิ้นพื้นฐาน ยังไม่ดึงข้อมูล
-ส่วนของหน้า    รายการใบเบิก · ฟอร์มรับของ                          ← รู้จักธุรกิจ ต่อกับชั้นข้อมูล
-หน้า           route + layout + ส่วนของหน้า                        ← บางที่สุด ทำแค่ประกอบ
+tokens          colour / spacing / font size / shadow / elevation    ← one value, one place (FE-09, FE-11)
+primitives      Button / Input / Select / Badge / Modal              ← know no business, fetch no data
+composites      FormField / SearchBar / DataTable / PageHeader       ← built from primitives, still fetch nothing
+page sections   requisition list / goods receipt form                ← know the business, connect to the data layer
+page            route + layout + page sections                       ← thinnest; only composes
 ```
 
-ทิศเดียวเหมือน `architecture`: ชั้นล่างห้าม import ชั้นบน ชิ้นพื้นฐานที่รู้จักคำว่า "ใบเบิก" อยู่ผิดชั้น
+One direction, as in `architecture`: a lower layer does not import a higher one. A primitive that
+knows the word "requisition" is in the wrong layer.
 
-ตัวอย่างต้นไม้ที่ควรได้ก่อนเขียนโค้ด
+An example of the tree you should have before writing code:
 
 ```
-หน้ารายการใบเบิก
-├─ PageHeader (มีแล้ว)            ชื่อหน้า + ปุ่ม "สร้างใบเบิก"
-├─ ตัวกรองใบเบิก (ใหม่ · ส่วนของหน้า)
-│   ├─ SearchBar (มีแล้ว)
-│   └─ DateRangeField (ใหม่ · ชิ้นประกอบ)   ← ไม่มีจริง ตรวจแล้วในขั้นที่ 1
-└─ ตารางใบเบิก (ใหม่ · ส่วนของหน้า)
-    └─ DataTable (มีแล้ว · ขยาย: เพิ่มช่องสถานะว่าง)
+Requisition list page
+├─ PageHeader (exists)            page title + "New requisition" button
+├─ Requisition filters (new / page section)
+│   ├─ SearchBar (exists)
+│   └─ DateRangeField (new / composite)   ← genuinely missing, checked in step 1
+└─ Requisition table (new / page section)
+    └─ DataTable (exists / extend: add empty state)
 ```
 
-### 3. ตัดสินว่าจะแยกชิ้นเมื่อไหร่
+### 3. Decide when to split out a piece
 
-แยกออกเป็นชิ้นของตัวเองเมื่อ
+Split a piece out when:
 
-- มีผู้ใช้ **ตัวที่สอง** จริงแล้ว ไม่ใช่คาดว่าจะมี (`CODE-15`)
-- ไฟล์เดียวทำเกินหนึ่งเรื่อง: ดึงข้อมูล จัดรูปข้อมูล และวาดหน้าจอ อยู่ด้วยกัน
-- อธิบายชิ้นนั้นไม่ได้ในประโยคเดียวโดยไม่มีคำว่า "และ"
-- ส่วนหนึ่งของหน้ามีสถานะของตัวเอง (เปิด/ปิด กำลังโหลด) ที่ส่วนอื่นไม่ต้องรู้
+- It **really has a second user**, not an expected one (`CODE-15`).
+- One file does more than one thing: fetching, shaping and rendering data together.
+- You cannot describe the piece in one sentence without "and".
+- Part of the page has its own state (open/closed, loading) that other parts need not know about.
 
-ยังไม่ต้องแยกเมื่อ: ใช้ที่เดียว สั้น และแยกแล้วต้องส่ง prop ลงไปเกินครึ่งของ state ที่หน้าถืออยู่
+Do not split yet when it is used once, is short, and splitting would mean passing down more than
+half the state the page holds.
 
-### 4. เขียนสัญญาของแต่ละชิ้น
+### 4. Write each piece's contract
 
-| เรื่อง | กติกา | ID |
+| Topic | Rule | ID |
 |---|---|---|
-| props | มี type ครบ ถ้าเป็นข้อมูลจาก API ให้ได้ type มาจาก schema เดียวกับ API | `FE-10` |
-| ทิศของข้อมูล | ข้อมูลลงทาง props เหตุการณ์ขึ้นทาง callback ชิ้นลูกไม่แก้ state ของแม่ตรง ๆ | |
-| เจ้าของ state | ข้อมูลหนึ่งชิ้นมีเจ้าของเดียว ที่เหลือรับต่อ ห้ามเก็บสำเนาใน state ของตัวเอง | `FE-03` |
-| ค่าที่คำนวณได้ | คำนวณจาก state ตอน render ไม่เก็บแยกแล้ว sync ด้วย effect | `FE-04` |
-| การดึงข้อมูล | อยู่ที่ชั้นข้อมูลเดียว ชิ้นพื้นฐานและชิ้นประกอบไม่ fetch เอง | `FE-02` |
-| ความยืดหยุ่น | รับ children หรือ slot ก่อนจะเพิ่ม prop แบบ boolean ตัวที่สาม | `CODE-03` |
-| กฎธุรกิจ | ปุ่มกดได้หรือไม่ได้ ถามนิยามเดียวกับที่ฝั่งเขียนใช้ตัดสิน ห้ามเขียนเงื่อนไขซ้ำในหน้าจอ | `FE-01` `ARCH-21` |
-| ค่าหน้าตา | สี ระยะ ขนาด มาจาก token เท่านั้น ไม่มีเลขสีหรือเลขพิกเซลในชิ้น | `FE-09` |
+| Props | Fully typed; API data gets its type from the same schema as the API | `FE-10` |
+| Data direction | Data goes down through props, events up through callbacks; a child never edits its parent's state directly | |
+| State owner | Each piece of data has one owner; others receive it and keep no copy in their own state | `FE-03` |
+| Derived values | Computed from state at render, not stored separately and synced with an effect | `FE-04` |
+| Data fetching | In one data layer; primitives and composites do not fetch | `FE-02` |
+| Flexibility | Accept children or slots before adding a third boolean prop | `CODE-03` |
+| Business rules | Whether a button is enabled asks the same definition the write side uses; never re-implement the condition in the screen | `FE-01` `ARCH-21` |
+| Visual values | Colour, spacing and size come from tokens only; no colour codes or pixel numbers in a piece | `FE-09` |
 
-### 5. ทำให้ครบทุกสถานะ
+### 5. Implement every state
 
-หน้าที่มีแต่สถานะ "มีข้อมูล ทุกอย่างปกติ" คือหน้าที่ยังทำไม่เสร็จ ไล่ตารางนี้กับทุกส่วนที่ดึงหรือส่งข้อมูล
+A page that only has the "data present, all normal" state is not finished. Walk this table for
+every part that fetches or sends data.
 
-| สถานะ | ผู้ใช้ต้องเห็นอะไร |
+| State | What the user must see |
 |---|---|
-| กำลังโหลด | โครงที่รูปร่างใกล้ของจริง หน้าไม่กระโดดเมื่อข้อมูลมา |
-| ว่าง | บอกว่าทำไมว่าง (ยังไม่มีข้อมูล หรือตัวกรองไม่ตรง) และทำอะไรต่อได้ |
-| ผิดพลาด | เกิดอะไรในภาษาของผู้ใช้ และปุ่มลองใหม่ ส่วนอื่นของหน้ายังใช้ได้ (`FE-05`, `FE-15`) |
-| ได้บางส่วน | ส่วนที่ได้แสดงตามปกติ ส่วนที่ไม่ได้บอกชัด |
-| ไม่มีสิทธิ์ | บอกว่าไม่มีสิทธิ์และต้องติดต่อใคร ไม่ใช่หน้าว่างหรือปุ่มที่กดแล้วเงียบ |
-| กำลังส่ง | ปุ่มถูกปิดและบอกว่ากำลังทำ กดซ้ำแล้วไม่เกิดรายการที่สอง |
-| สำเร็จ | ยืนยันว่าเกิดอะไรขึ้น และพาไปขั้นถัดไป |
-| ส่งไม่ผ่าน | ค่าที่กรอกไว้ยังอยู่ครบ ข้อผิดพลาดชี้ที่ช่องที่ผิด ถ้าเป็นการอัปเดตล่วงหน้าต้องย้อนกลับ (`FE-06`) |
-| ข้อมูลสุดขอบ | ชื่อยาวร้อยตัวอักษร ตัวเลขสิบหลัก รายการหมื่นแถว (`FE-08`) ข้อความไทยที่ไม่มีช่องว่างให้ตัด |
+| Loading | A skeleton close to the real shape; the page does not jump when data arrives |
+| Empty | Why it is empty (no data yet, or filters match nothing) and what to do next |
+| Error | What happened in the user's language, and a retry; the rest of the page still works (`FE-05`, `FE-15`) |
+| Partial | What arrived shows normally; what did not is clearly marked |
+| No permission | That access is denied and whom to contact; not a blank page or a button that silently does nothing |
+| Submitting | The button is disabled and says it is working; pressing again does not create a second record |
+| Success | Confirms what happened and leads to the next step |
+| Submit failed | Entered values are all still there; errors point at the wrong field; an optimistic update rolls back (`FE-06`) |
+| Extreme data | A hundred-character name, a ten-digit number, ten thousand rows (`FE-08`), and text in scripts without spaces between words (Thai, Japanese, Chinese) that still has to wrap |
 
-### 6. ฟอร์มบนจอ
-
-```
-□ ทุกช่องมี label ที่มองเห็นตลอด placeholder ไม่ใช่ label
-□ ช่องบังคับมีเครื่องหมายบอกก่อนกดส่ง ไม่ใช่รู้ตอนโดนปฏิเสธ
-□ ชนิดของช่องตรงกับข้อมูล (ตัวเลข วันที่ อีเมล) เพื่อให้แป้นพิมพ์และตัวช่วยกรอกถูก
-□ ข้อผิดพลาดอยู่ติดกับช่องที่ผิด บอกว่าต้องแก้อย่างไร และโฟกัสไปที่ช่องแรกที่ผิด
-□ ส่งไม่ผ่านแล้วค่าที่กรอกยังอยู่
-□ ลำดับ Tab ตรงกับลำดับอ่าน กด Enter แล้วส่งได้
-□ ปุ่มหลักมีปุ่มเดียวต่อฟอร์ม ปุ่มที่ทำลายข้อมูลอยู่ห่างจากปุ่มหลักและถามยืนยัน
-□ ตรวจที่ client เพื่อความเร็ว และตรวจซ้ำที่ server ด้วย schema เดียวกัน                  FE-07
-□ กดส่งสองครั้งแล้วเกิดรายการเดียว                                                    กฎแกนข้อ 5
-```
-
-### 7. ขนาดจอและการเข้าถึง
-
-- ดูอย่างน้อยสามความกว้าง: จอมือถือ (ราว 375) แท็บเล็ต (ราว 768) และจอทำงาน ไม่มีแถบเลื่อนแนวนอนที่ไม่ได้ตั้งใจ
-- ทำงานจบได้ด้วยคีย์บอร์ดล้วน เห็นตลอดว่าโฟกัสอยู่ที่ไหน ผู้ใช้ที่ถือเครื่องสแกนในคลังไม่มีเมาส์ (`FE-12`)
-- ใช้ element ตามความหมาย: ปุ่มเป็น `button` ลิงก์เป็น `a` ตารางเป็น `table`
-- ความต่างสีของตัวอักษรกับพื้นหลังผ่านเกณฑ์ WCAG 2.2 ระดับ AA (4.5:1 สำหรับตัวอักษรปกติ) และสีไม่ใช่สัญญาณเดียวที่บอกสถานะ
-- เป้าที่กดได้ไม่เล็กกว่า 24 × 24 พิกเซล CSS ตามเกณฑ์เดียวกัน
-- ข้อความไทย: ระยะบรรทัดพอสำหรับสระบน สระล่าง และวรรณยุกต์ซ้อน (เริ่มที่ 1.5) ฟอนต์มีตัวอักษรไทยครบ และไม่ตัดคำกลางคำ
-
-### 8. เปิดดูจริง
-
-รันระบบ เปิดหน้า แล้วไล่ตามนี้ เก็บภาพหน้าจอเป็นหลักฐาน
+### 6. On-screen forms
 
 ```
-□ ทุกสถานะในขั้นที่ 5 ถูกทำให้เกิดและดูแล้ว (ไม่ใช่เฉพาะสถานะปกติ)
-□ สามความกว้างในขั้นที่ 7
-□ console ไม่มี error หรือ warning ใหม่
-□ ใช้คีย์บอร์ดล้วนทำงานหลักของหน้าจนจบ
-□ วางเทียบกับหน้าเพื่อนบ้าน: ระยะ ขนาดหัวข้อ ตำแหน่งปุ่ม ถ้อยคำ ตรงกัน
-□ ข้อมูลสุดขอบ: ชื่อยาวสุด ตัวเลขใหญ่สุด รายการว่าง รายการเยอะ
+□ Every field has a label that stays visible; a placeholder is not a label
+□ Required fields are marked before submit, not discovered on rejection
+□ Field types match the data (number, date, email) so keyboards and autofill work
+□ Errors sit next to the field, say how to fix it, and focus moves to the first wrong field
+□ After a failed submit, entered values remain
+□ Tab order matches reading order; Enter submits
+□ One primary button per form; destructive buttons sit away from it and ask for confirmation
+□ Validate on the client for speed, and again on the server with the same schema          FE-07
+□ Submitting twice creates one record                                                    core rule 5
 ```
 
-ภาพที่ดูแล้วต้องดูจริง: ตัวหนังสือล้นกรอบไหม ของซ้อนทับกันไหม แนวตรงกันไหม มีอะไรถูกตัดไหม
-การถ่ายภาพหน้าจอแล้วไม่เปิดดู มีค่าเท่ากับไม่ได้ถ่าย
+### 7. Screen size and accessibility
+
+- Check at least three widths: phone (about 375), tablet (about 768) and a working desktop. No
+  unintended horizontal scrollbar.
+- The work can be completed with the keyboard alone, with focus always visible. A warehouse user
+  holding a scanner has no mouse (`FE-12`).
+- Use semantic elements: buttons are `button`, links are `a`, tables are `table`.
+- Text contrast meets WCAG 2.2 level AA (4.5:1 for normal text), and colour is never the only
+  signal of a state.
+- Targets are at least 24 × 24 CSS pixels, per the same standard.
+- Scripts with stacked marks (Thai, Vietnamese, Devanagari and others): enough line height for
+  marks above and below (start at 1.5), a font that covers the script, and no breaks in the middle
+  of a word.
+
+### 8. Open it for real
+
+Run the system, open the page, and go through this list. Keep screenshots as evidence.
+
+```
+□ Every state in step 5 was triggered and looked at (not just the normal one)
+□ The three widths from step 7
+□ No new errors or warnings in the console
+□ The page's main task completed with the keyboard alone
+□ Side by side with a neighbouring page: spacing, heading size, button position, wording match
+□ Extreme data: longest name, largest number, empty list, long list
+```
+
+Actually look at the screenshots: text overflowing its box, overlapping elements, misalignment,
+anything cut off. A screenshot taken and never opened is worth the same as none.
 
 ---
 
-## ผลลัพธ์ที่ต้องส่ง
+## Deliverables
 
-1. **ต้นไม้ของหน้า** พร้อมป้ายว่าชิ้นไหนใช้ของเดิม ขยายของเดิม หรือสร้างใหม่ (ชิ้นใหม่ต้องบอกว่าทำไมของเดิมใช้ไม่ได้)
-2. **สถานะที่ทำ** ตามตารางขั้นที่ 5 และสถานะที่ตั้งใจไม่ทำพร้อมเหตุผล
-3. **หลักฐานการเปิดดู** ภาพหรือรายการสิ่งที่เปิดดู ตามขั้นที่ 8 และระดับหลักฐานตาม `proof`
-4. **token หรือชิ้นกลางที่เพิ่ม** เพื่อให้คนถัดไปรู้ว่ามีของใหม่ให้ใช้
+1. **The page tree**, labelled reuse, extend or new for each piece (a new piece says why the
+   existing one would not do).
+2. **States implemented** per the step 5 table, and states deliberately left out with the reason.
+3. **Evidence of opening it**: screenshots or a list of what was checked per step 8, and the
+   evidence level per `proof`.
+4. **Tokens or shared pieces added**, so the next person knows they exist.
 
 ---
 
-## เกี่ยวข้องกับอะไรบ้าง
+## Related
 
-| เรื่อง | ไปดูที่ |
+| Topic | Go to |
 |---|---|
-| ปุ่มหรือหน้าจอต้องตัดสินตามกฎธุรกิจ | `business-rules` §3 · `ARCH-21` |
-| หน้านี้ควรเรียก API รูปร่างไหน | `architecture` ขั้นที่ 4 · หมวด `API` |
-| เอกสารสำหรับพิมพ์ ฟอร์ม PDF | `document-craft` |
-| ชื่อของชิ้นและคำบนหน้าจอ | `conventions` (glossary) |
-| ตรวจก่อนส่ง | `proof` |
-| ข้อห้ามฝั่งหน้าจอทั้งหมด | หมวด `FE` ใน `nohell/HELL-CATALOG.md` |
+| A button or screen must decide by a business rule | `business-rules` §3 / `ARCH-21` |
+| Which API shape this page should call | `architecture` step 4 / category `API` |
+| Long lists, payload size, assets | `performance` |
+| Printed documents, PDF forms | `document-craft` |
+| Names of pieces and words on screen | `conventions` (glossary) |
+| Checking before handing over | `proof` |
+| All UI anti-patterns | category `FE` in `nohell/HELL-CATALOG.md` |

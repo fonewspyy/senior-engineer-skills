@@ -1,11 +1,11 @@
-# ทะเบียนวงจริง (เก็บเฉพาะ .example.yaml ไว้ใน repo นี้)
+# The real register (only the .example.yaml lives in this repo)
 CONSOLIDATIONS.yaml
 
-# เศษจาก sandbox/agent
+# Sandbox / agent leftovers
 mnt/
 /tmp/
 
-# ระบบปฏิบัติการและ editor
+# OS and editor files
 .DS_Store
 Thumbs.db
 desktop.ini
@@ -13,16 +13,16 @@ desktop.ini
 .idea/
 *.swp
 
-# ของที่ py_compile ทิ้งไว้ตอนรันเทส
+# Left behind by py_compile during tests
 __pycache__/
 *.pyc
 
-# ผลรอบระหว่างทางของ eval — ไม่ใช่ตัวส่งมอบ
-# `*` ครอบธนาคารของทุกแขน (.rounds-routed.json ฯลฯ) — แขนใหม่ต้องไม่หลุดเข้า repo เอง
+# Intermediate eval rounds, not deliverables.
+# `*` covers every arm's bank (.rounds-routed.json etc.) so a new arm cannot slip into the repo.
 eval/.rounds*.json
 
-# เวลาต่อ call ของแต่ละแขน — เป็น **ข้อมูลดิบที่ผูกกับเครื่องและช่วงเวลา**
-# ตัวเลข latency ที่ไม่มีเงื่อนไขการวัดกำกับคือตัวเลขประเภทเดียวกับ
-# "prompt caching ลด latency 85%" ที่ docs/research §10 พิสูจน์ว่าอ้างไม่ได้
-# ⇒ เก็บดิบไว้ในเครื่อง ส่วนที่เข้า repo ต้องเป็น *บทสรุปที่ระบุเงื่อนไขการวัด*
+# Per-call timings of each arm: raw data tied to one machine and one time window.
+# A latency figure without its measurement conditions is the same kind of figure as
+# "prompt caching cuts latency 85%", which docs/research §10 showed cannot be cited.
+# Keep the raw data local; what enters the repo is a summary that states the conditions.
 eval/.timing-*.json

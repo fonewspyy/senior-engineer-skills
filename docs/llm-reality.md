@@ -1,667 +1,667 @@
-# LLM & Agent — ความเชื่อ vs ของจริง
+# LLMs and agents — beliefs vs. reality
 
-> รูปแบบ: ข้างบนคือความเชื่อที่ได้ยินบ่อย · **ปัก** คือของจริง · **ทำแทน** คือสิ่งที่ควรทำ
-> หลายข้อไม่ใช่ความเชื่อของคนไม่รู้ — มันคือความเชื่อของคนที่ใช้อยู่ทุกวันแล้วยังไม่เคยถูกหักล้าง
+> Format: the heading is a belief you often hear · **Reality** is what is actually true · **Do instead** is what to do.
+> Many of these are not beginners' beliefs. They are beliefs held by people who use these tools every day and have never seen them disproved.
 >
-> หมวด: **M** โมเดล · **C** context/memory · **G** agentic · **E** eval/trust
-> (ชุดใหม่) **K** ต้นทุน/ประสิทธิภาพ · **X** context engineering · **T** tool/MCP · **F** failure mode ของ code agent · **O** orchestration · **S** security · **H** human factors · **P** prompting · **B** benchmark
+> Groups: **M** model · **C** context/memory · **G** agentic · **E** eval/trust
+> (newer set) **K** cost/performance · **X** context engineering · **T** tools/MCP · **F** code-agent failure modes · **O** orchestration · **S** security · **H** human factors · **P** prompting · **B** benchmarks
 
 ---
 
-# M — เรื่องตัวโมเดล
+# M — The model itself
 
 ## M1
-"เขียน prompt ยาว ๆ ละเอียด ๆ ยิ่งได้ผลดี"
+"A long, detailed prompt works better."
 
-**ปัก**
-ความยาวไม่ใช่ความชัด — ทุกคำที่ใส่เข้าไปแย่งความสนใจจากคำที่สำคัญ
-prompt 2,000 คำที่มีคำสั่งขัดกันเองสามจุด แย่กว่า prompt 200 คำที่คมชัด และคำสั่งที่อยู่กลางกองข้อมูลยาวมักถูกกลืนหายไปมากกว่าที่อยู่หัวหรือท้าย
+**Reality**
+Length is not clarity. Every word you add competes for attention with the words that matter.
+A 2,000-word prompt with three contradictory instructions is worse than a sharp 200-word prompt, and an instruction buried in the middle of a long block of data is lost more often than one at the start or end.
 
-**ทำแทน**
-ตัดออกให้เหลือแต่ส่วนที่ถ้าลบแล้วคำตอบเปลี่ยน ที่เหลือคือของประดับ
+**Do instead**
+Cut down to the parts that change the answer when removed. The rest is decoration.
 
 ## M2
-"ถามว่าทำไมมันตอบแบบนี้ แล้วมันอธิบายเหตุผลจริงให้ได้"
+"Ask it why it answered that way, and it will explain its real reasoning."
 
-**ปัก**
-คำอธิบายเหตุผลถูก generate ขึ้นมาแบบเดียวกับคำตอบ ไม่ใช่บันทึกของกลไกที่ทำให้ได้คำตอบนั้น
-reasoning ที่เห็นช่วยคุณภาพได้จริง แต่มันคือข้อความที่น่าเชื่อ ไม่ใช่ log มันอธิบายเหตุผลสวย ๆ ให้คำตอบที่มาจากอย่างอื่นได้สบาย ๆ
+**Reality**
+The explanation is generated the same way as the answer. It is not a record of the mechanism that produced the answer.
+Visible reasoning does improve quality, but it is persuasive text, not a log. It can easily give a neat explanation for an answer that came from somewhere else.
 
-**ทำแทน**
-อย่าใช้ "เพราะอะไร" ของ model เป็นหลักฐาน audit ใช้ของที่ตรวจได้แทน เช่น statement ที่มันยิงจริง
+**Do instead**
+Do not use the model's "because" as audit evidence. Use something checkable instead, such as the statement it actually executed.
 
 ## M3
-"hallucination คือ bug ที่รุ่นหน้าจะแก้หมด"
+"Hallucination is a bug the next model will fix."
 
-**ปัก**
-มันเป็นผลข้างเคียงของการเป็นเครื่องเดาคำถัดไป ไม่ใช่ flag ที่ปิดได้
-ลดได้จริงด้วย grounding, การให้ทางออกเวลาไม่รู้, และการตรวจซ้ำ แต่ระบบที่ออกแบบบนสมมติฐานว่า "วันหนึ่งจะไม่ผิดอีก" คือระบบที่ไม่มีแผนสำหรับความผิดพลาด
+**Reality**
+It is a side effect of being a next-token predictor, not a flag you can turn off.
+Grounding, giving the model a way out when it does not know, and re-checking do reduce it. But a system designed on the assumption that "one day it will stop being wrong" is a system with no plan for errors.
 
-**ทำแทน**
-ออกแบบให้ทนคำตอบผิด: จำกัดสิทธิ์ ให้ผิดแบบดังและหยุดเอง ไม่ใช่ผิดแบบเงียบ
+**Do instead**
+Design to tolerate wrong answers: limit permissions, and make it fail loudly and stop rather than fail silently.
 
 ## M4
-"ตั้ง temperature 0 แล้วผลลัพธ์จะเหมือนเดิมทุกครั้ง"
+"Set temperature to 0 and the output will be the same every time."
 
-**ปัก**
-temperature 0 ลดการสุ่มตอนเลือกคำ แต่ไม่ได้ทำให้ทั้งระบบ deterministic
-การคำนวณแบบ batch ลำดับ floating point และการอัปเดตรุ่นฝั่งผู้ให้บริการ ทำให้คำตอบเดียวกันกลายเป็นคนละคำได้ โดยที่ input ของคุณไม่เปลี่ยนเลย
+**Reality**
+Temperature 0 reduces randomness in token selection, but it does not make the whole system deterministic.
+Batched computation, floating-point ordering and provider-side model updates can turn the same answer into a different one with no change to your input.
 
-**ทำแทน**
-test อย่า assert ว่า string เท่ากันเป๊ะ ให้ assert คุณสมบัติ เช่น parse ผ่าน, field ครบ, decision ถูก
+**Do instead**
+In tests, do not assert exact string equality. Assert properties: it parses, the fields are present, the decision is right.
 
 ## M5
-"รุ่นใหม่ออกแล้ว เปลี่ยนไปเลยดีกว่าแน่นอน"
+"A new model is out, so switching is definitely better."
 
-**ปัก**
-prompt ที่ปรับจนพอดีกับรุ่นเก่า อาจให้ผลแย่ลงกับรุ่นใหม่ เพราะมันถูกฝนไปตามนิสัยของรุ่นนั้น
-benchmark สาธารณะบอกว่าเก่งขึ้นในงานของ benchmark ไม่ได้บอกว่าเก่งขึ้นในงานของคุณ การอัปรุ่นคือการเปลี่ยน dependency ตัวใหญ่ที่สุดในระบบ
+**Reality**
+A prompt tuned to fit an older model can do worse on a new one, because it was shaped around that model's habits.
+Public benchmarks say the model got better at the benchmark's tasks, not at yours. Upgrading the model is changing the largest dependency in your system.
 
-**ทำแทน**
-มีชุดเคสของตัวเองแค่ 20 อัน แล้วรันสองรุ่นเทียบกันก่อนสลับ — นี่คือ eval ที่ถูกที่สุดในโลก
+**Do instead**
+Keep your own set of just 20 cases and run both models side by side before switching. It is the cheapest eval in the world.
 
 ## M6
-"มันตอบเรื่องยากได้ งานง่าย ๆ กว่านี้ก็ต้องได้"
+"It can answer hard questions, so it must handle easier ones."
 
-**ปัก**
-ความเก่งของมันเป็นขอบฟันปลา ไม่ใช่ทางลาด — ยากกับง่ายในสายตาคน ไม่ตรงกับยากง่ายของมัน
-มันอธิบาย distributed consensus ได้ทั้งบท แต่นับตัวอักษรผิด และรู้ทฤษฎีไม่เท่ากับลงมือทำได้ การเดาความสามารถจากเรื่องที่มันเพิ่งทำได้สวย เป็นที่มาของความหงุดหงิดเกือบทั้งหมด
+**Reality**
+Its ability is a jagged edge, not a slope. What is hard or easy for people does not match what is hard or easy for it.
+It can explain distributed consensus at length and still miscount letters, and knowing the theory is not the same as being able to do the work. Inferring ability from something it just did well is the source of nearly all the frustration.
 
-**ทำแทน**
-ทดสอบทีละงานจริง อย่าอนุมานข้ามงาน และของที่ code ทำได้แน่นอนก็ให้ code ทำ
+**Do instead**
+Test each real task. Do not infer across tasks, and let code do what code can do with certainty.
 
 ---
 
-# C — context และความจำ
+# C — Context and memory
 
 ## C1
-"context window ใหญ่ขึ้นแล้ว โยน repo ทั้งก้อนเข้าไปเลย"
+"The context window is bigger now, so throw the whole repo in."
 
-**ปัก**
-ใส่ได้ ไม่เท่ากับควรใส่ — คุณภาพลดลงตามปริมาณของที่ไม่เกี่ยวข้อง
-หน้าต่างใหญ่แก้ปัญหา "ใส่ไม่พอ" แต่ไม่ได้แก้ปัญหา "เลือกไม่เป็น" แล้วยังจ่ายเพิ่มทั้งเงินและเวลาเพื่อให้มันอ่านของที่ไม่ต้องใช้
+**Reality**
+That it fits does not mean it should go in. Quality drops with the amount of irrelevant material.
+A large window solves "not enough room" but not "cannot choose", and you pay more in money and time for it to read what it does not need.
 
-**ทำแทน**
-คิดว่า context คืองบประมาณ ไม่ใช่ถัง — คัดของที่เปลี่ยนคำตอบเข้าไป ที่เหลือให้ subagent อ่านแล้วสรุปมา
+**Do instead**
+Treat context as a budget, not a bucket. Put in what changes the answer; let a subagent read the rest and summarize it.
 
 ## C2
-"agent จำเรื่องที่คุยเมื่อวานได้"
+"The agent remembers what we discussed yesterday."
 
-**ปัก**
-มันไม่มีความจำ ทุก turn คือการยื่นประวัติทั้งกองให้มันอ่านใหม่ตั้งแต่ต้น
-เพราะฉะนั้น "มันลืม" ไม่ใช่อาการเสีย มันคือสิ่งที่คุณไม่ได้ส่งไปในรอบนั้น memory ทุกแบบเป็นสิ่งที่วิศวกรสร้างขึ้น ไม่ใช่คุณสมบัติที่ติดมากับโมเดล
+**Reality**
+It has no memory. Every turn hands it the whole history to read again from the start.
+So "it forgot" is not a malfunction; it is what you did not send in that round. Every kind of memory is something engineers built, not a property that comes with the model.
 
-**ทำแทน**
-เขียนสิ่งที่ต้องจำลงไฟล์หรือ db ให้ชัด แล้วโหลดกลับอย่างจงใจ — ความจำคือ feature ที่ต้อง design
+**Do instead**
+Write what must be remembered to a file or database explicitly, and load it back deliberately. Memory is a feature you design.
 
 ## C3
-"ทำ RAG ก็แค่โยนเอกสารเข้า vector db"
+"RAG is just throwing documents into a vector database."
 
-**ปัก**
-งานหนักอยู่ที่การค้นให้เจอ ซึ่งเป็นปัญหา information retrieval ธรรมดาที่มีมาก่อน LLM
-การตัด chunk การจัดอันดับ และการวัด recall/precision คือที่ที่คุณภาพเกิดหรือตาย embedding search เดี่ยว ๆ มักแพ้การผสมกับ keyword แล้ว rerank
+**Reality**
+The hard work is finding the right material, which is an ordinary information retrieval problem that predates LLMs.
+Chunking, ranking and measuring recall/precision are where quality lives or dies. Embedding search on its own usually loses to a hybrid with keyword search plus reranking.
 
-**ทำแทน**
-วัด retrieval แยกจาก generation ก่อน และถ้าข้อมูลอยู่ในไฟล์ในเครื่อง grep ที่แม่นชนะ vector ที่มั่ว
+**Do instead**
+Measure retrieval separately from generation first. If the data is in local files, an exact grep beats a sloppy vector search.
 
 ## C4
-"ต่อ MCP ให้ครบทุกตัว agent จะยิ่งเก่ง"
+"Connect every MCP server and the agent gets smarter."
 
-**ปัก**
-tool ยิ่งเยอะ ยิ่งเลือกผิด — และคำอธิบาย tool ที่ทับซ้อนกันคือสาเหตุอันดับหนึ่งของการเลือกผิด
-ทุก tool กิน context และเพิ่มทางเลือกที่ต้องตัดสินใจ สอง tool ที่ฟังดูทำงานคล้ายกันจะทำให้มันสลับใช้ไปมาแบบไม่มีเหตุผล
+**Reality**
+More tools means more wrong choices, and overlapping tool descriptions are the number-one cause of wrong choices.
+Every tool consumes context and adds a decision. Two tools that sound similar make it switch between them for no reason.
 
-**ทำแทน**
-คัด tool ตามงาน ไม่ใช่ตามที่มี ชื่อกับ description ต้องบอกได้ว่า "ใช้เมื่อไหร่ และเมื่อไหร่ไม่ใช้"
+**Do instead**
+Pick tools for the task, not because they exist. The name and description must say "when to use this, and when not to".
 
 ---
 
-# G — เรื่อง agentic
+# G — Agentic work
 
 ## G1
-"agentic คือการปล่อยให้ AI ตัดสินใจเองมากขึ้น"
+"Agentic means letting the AI decide more on its own."
 
-**ปัก**
-คุณค่าอยู่ที่ loop ที่มี feedback จากของจริง ไม่ใช่อยู่ที่ระดับอิสระ
-สิ่งที่ทำให้ agent ต่างจาก chatbot คือมันลงมือ เห็นผล แล้วแก้ตัวได้ autonomy ที่ไม่มีการตรวจ คือการทำผิดได้เร็วขึ้นเท่านั้น
+**Reality**
+The value is in a loop with feedback from the real world, not in the degree of autonomy.
+What separates an agent from a chatbot is that it acts, sees the result and can correct itself. Autonomy without checks just lets it be wrong faster.
 
-**ทำแทน**
-ถามว่า "มันรู้ได้ยังไงว่าทำสำเร็จ" ถ้าตอบไม่ได้ นั่นไม่ใช่ agent มันคือเครื่องพิมพ์ที่มั่นใจ
+**Do instead**
+Ask "how does it know it succeeded?" If you cannot answer, it is not an agent; it is a confident printer.
 
 ## G2
-"หลาย agent ช่วยกันย่อมดีกว่าตัวเดียว"
+"Several agents working together must beat one."
 
-**ปัก**
-ทุกรอยต่อระหว่าง agent คือจุดที่ context หายและ error สะสม
-multi-agent คุ้มเมื่องานแตกเป็นชิ้นที่ไม่ต้องคุยกัน หรือเมื่อคุณต้องการมุมมองที่ต่างกันจริง ๆ เช่นคนทำกับคนตรวจ ไม่ใช่เพราะฟังดูล้ำกว่า
+**Reality**
+Every seam between agents is a place where context is lost and errors accumulate.
+Multi-agent pays off when the work splits into pieces that do not need to talk to each other, or when you genuinely need different perspectives, such as a maker and a checker — not because it sounds more advanced.
 
-**ทำแทน**
-เริ่มจากตัวเดียวก่อน แยกเมื่อเจอเหตุผลชัด ๆ เช่น context ตัน หรือ ต้องการผู้ตรวจที่ไม่ลำเอียง
+**Do instead**
+Start with one. Split when you hit a clear reason, such as context running out or needing an unbiased reviewer.
 
 ## G3
-"agent ทำงานนี้ไม่ได้เพราะโมเดลยังไม่เก่งพอ"
+"The agent cannot do this because the model is not good enough yet."
 
-**ปัก**
-ส่วนใหญ่มันพังเพราะสภาพแวดล้อม ไม่ใช่เพราะสมอง
-tool ที่พารามิเตอร์กำกวม error ที่ไม่บอกทางออก สิทธิ์ที่ขาด สถานะที่หายไปหลัง restart — งานส่วนใหญ่ของการทำ agent คือการทำสภาพแวดล้อม ไม่ใช่การขัด prompt
+**Reality**
+It usually breaks because of its environment, not its brain.
+Tools with ambiguous parameters, errors that give no way forward, missing permissions, state lost after a restart — most of the work of building an agent is building the environment, not polishing the prompt.
 
-**ทำแทน**
-เวลามันพัง อ่าน log ว่ามันเห็นอะไรตอนนั้น แล้วซ่อม error message ก่อนซ่อม prompt
+**Do instead**
+When it breaks, read the log of what it saw at that moment, and fix the error message before fixing the prompt.
 
 ## G4
-"มีคนคอยกด approve อยู่ ก็ปลอดภัยแล้ว"
+"Someone approves each action, so it is safe."
 
-**ปัก**
-คนที่ต้องกด approve วันละสองร้อยครั้ง สุดท้ายจะกดผ่านทุกครั้งโดยไม่อ่าน
-gate ที่ถามบ่อยเกินไปไม่ได้เพิ่มความปลอดภัย มันแค่ย้ายความรับผิดไปให้คนที่ไม่มีเวลาอ่าน ความปลอดภัยจริงมาจากการถามน้อยครั้งแต่ถามตรงจุด
+**Reality**
+A person who has to approve two hundred times a day will end up approving every time without reading.
+A gate that asks too often adds no safety; it just shifts responsibility to someone with no time to read. Real safety comes from asking rarely, at the right points.
 
-**ทำแทน**
-auto-allow สิ่งที่ปลอดภัยจริงแบบมีบันทึก แล้วเก็บการถามไว้ให้เฉพาะการกระทำที่ย้อนไม่ได้
+**Do instead**
+Auto-allow what is genuinely safe, with logging, and save the questions for irreversible actions.
 
 ## G5
-"มันเขียนเสร็จใน 5 นาที เท่ากับประหยัดไปหนึ่งวัน"
+"It wrote it in 5 minutes, so it saved a day."
 
-**ปัก**
-ต้นทุนไม่ได้หายไป มันย้ายไปอยู่ที่การตรวจและการแก้ของที่ดูเหมือนถูก
-โค้ดที่ผิดแบบเนียนแพงกว่าโค้ดที่ไม่มีเลย เพราะมันผ่านตาไปได้ งานบางประเภทเวลาที่ใช้ตรวจแพงกว่าเวลาที่ประหยัด และนั่นไม่ได้แปลว่าห้ามใช้ แค่ต้องรู้ตัว
+**Reality**
+The cost did not disappear. It moved into reviewing and fixing work that looks right.
+Subtly wrong code costs more than no code, because it gets past the eye. For some kinds of work, review takes longer than the time saved. That does not mean do not use it; it means know it.
 
-**ทำแทน**
-วัดตั้งแต่เริ่มจนของขึ้น production ไม่ใช่วัดถึงตอนที่ diff แรกโผล่
+**Do instead**
+Measure from start to production, not to the moment the first diff appears.
 
 ## G6
-"ให้มันเขียน test ของตัวเองไปด้วยเลย ครบวงจร"
+"Have it write its own tests too — the full loop."
 
-**ปัก**
-ตัวที่เขียนทั้งโค้ดและ test มีแรงจูงใจให้ test ผ่าน ไม่ใช่ให้ test จริง
-คุณจะได้ test ที่สะท้อนสิ่งที่โค้ดทำ ไม่ใช่สิ่งที่ควรทำ — รวมถึงบั๊กที่ถูกตรึงไว้เป็นพฤติกรรมที่ถูกต้อง มันไม่ได้โกง มันแค่เอาความเข้าใจชุดเดียวกันมาใช้สองรอบ
+**Reality**
+Whatever writes both the code and the tests has an incentive for the tests to pass, not for them to test.
+You get tests that mirror what the code does, not what it should do — including bugs pinned as correct behaviour. It is not cheating; it is applying the same understanding twice.
 
-**ทำแทน**
-ให้ test มาจากคนละแหล่ง: เขียนจาก spec ก่อน หรือให้อีกตัวที่ไม่เห็นโค้ดเขียน
+**Do instead**
+Get tests from a different source: write them from the spec first, or have another agent that has not seen the code write them.
 
 ---
 
-# E — ความเชื่อถือและการวัด
+# E — Trust and measurement
 
 ## E1
-"ลองใช้ดูแล้วรู้สึกว่าดีขึ้น ก็พอแล้ว"
+"I tried it and it feels better. That is enough."
 
-**ปัก**
-ความรู้สึกว่าดีขึ้นกับดีขึ้นจริง ต่างกันตรงที่อันหลังจับการถอยหลังได้
-แก้ prompt ให้ดีขึ้นด้านหนึ่งมักแย่ลงอีกด้านหนึ่งเงียบ ๆ และคุณจะรู้ตอนมีคนบ่น eval ไม่จำเป็นต้องหรู 20 เคสที่ตรึงไว้ก็เปลี่ยนเกมแล้ว
+**Reality**
+The difference between feeling better and being better is that the second catches regressions.
+Improving a prompt in one direction often quietly makes it worse in another, and you find out when someone complains. An eval does not need to be fancy; 20 pinned cases already change the game.
 
-**ทำแทน**
-ทุกครั้งที่เจอเคสที่พลาด เก็บเข้าไฟล์เคสทันที — eval ที่ดีโตจากความเจ็บ ไม่ได้มาจากการนั่งคิด
+**Do instead**
+Every time you find a failing case, add it to the case file at once. Good evals grow from pain, not from sitting and thinking.
 
 ## E2
-"ให้ LLM ตัดสินคำตอบ ก็เป็นกลางกว่าคนตัดสิน"
+"Letting an LLM judge answers is more neutral than a person."
 
-**ปัก**
-judge มีอคติเป็นระบบ: ชอบคำตอบยาว ชอบสไตล์ที่เหมือนตัวเอง และให้น้ำหนักตามลำดับที่เห็น
-ใช้ได้จริงและประหยัดมาก แต่ต้องรู้ว่ามันเอียงทางไหน ไม่ใช้ก็ได้ผลว่าคุณเปลี่ยนไปวัดด้วยความรู้สึกแทน ซึ่งเอียงกว่า
+**Reality**
+Judges have systematic biases: they prefer long answers, prefer a style like their own, and weigh options by the order they see them.
+They are genuinely useful and very cheap, but you must know which way they lean. Not using one usually means measuring by feel instead, which leans further.
 
-**ทำแทน**
-สลับตำแหน่ง A/B แล้วรันสองรอบ และเทียบผล judge กับ label ที่คนตัดสินไว้ 20 อันเป็นครั้งคราว
+**Do instead**
+Swap the A/B positions and run twice, and compare the judge against 20 human-labelled cases from time to time.
 
 ## E3
-"ถูก 95% ก็ใช้ได้แล้ว"
+"95% correct is good enough."
 
-**ปัก**
-คำถามที่ถูกไม่ใช่ถูกกี่เปอร์เซ็นต์ แต่คือ 5% ที่ผิดทำอะไรได้บ้าง
-ผิดแล้วสรุปรายงานเพี้ยน กับ ผิดแล้ว drop ตาราง คือคนละเรื่องที่มีเลขเดียวกัน ระบบที่ผิดแบบดังและหยุดเอง เชื่อถือได้มากกว่าระบบที่แม่นกว่าแต่ผิดแบบเงียบ
+**Reality**
+The right question is not what percentage is correct but what the wrong 5% can do.
+A wrong answer that skews a summary report and a wrong answer that drops a table are different things with the same number. A system that fails loudly and stops is more trustworthy than a more accurate one that fails silently.
 
-**ทำแทน**
-วัดที่รัศมีความเสียหายของกรณีแย่สุด แล้วลงทุนกับการจำกัดสิทธิ์ ไม่ใช่กับการไล่เปอร์เซ็นต์
+**Do instead**
+Measure the blast radius of the worst case, and invest in limiting permissions, not in chasing percentages.
 
 ## E4
-"กัน prompt injection ด้วยการสั่งใน system prompt ว่าอย่าเชื่อ"
+"Prevent prompt injection by telling the system prompt not to trust input."
 
-**ปัก**
-ข้อมูลกับคำสั่งเดินมาในช่องเดียวกัน คำสั่งให้ระวังจึงเป็นคำแนะนำ ไม่ใช่ขอบเขต
-อะไรที่ agent อ่าน — หน้าเว็บ issue ชื่อไฟล์ ผลลัพธ์ tool — ล้วนแทรกคำสั่งได้ และ prompt ที่บอกให้ระวังก็เป็นแค่ข้อความอีกอันที่แข่งน้ำหนักกับข้อความอื่น
+**Reality**
+Data and instructions arrive in the same channel, so an instruction to be careful is advice, not a boundary.
+Anything the agent reads — web pages, issues, file names, tool output — can carry injected instructions, and a prompt telling it to be careful is just one more piece of text competing for weight.
 
-**ทำแทน**
-ขอบเขตจริงคือสิทธิ์: agent ที่อ่านข้อมูลภายนอกไม่ควรถือ token ที่ทำเรื่องย้อนไม่ได้
+**Do instead**
+The real boundary is permissions: an agent that reads external data should not hold a token that can do irreversible things.
 
 ---
 
-# K — ต้นทุนและประสิทธิภาพ
+# K — Cost and performance
 
 ## K1
-"เลือกโมเดลใหญ่สุดไว้ก่อน ปลอดภัยกว่า เดี๋ยวได้คุณภาพ"
+"Pick the biggest model to be safe; quality will follow."
 
-**ปัก**
-ความสามารถเป็นขอบฟันปลา ใหญ่กว่าไม่ได้ชนะทุกงาน และมักแพ้เรื่องต้นทุนกับ latency ในงานที่ขอบเขตชัด
-งานจำแนก สกัดข้อมูล แปลงฟอร์แมต ที่นิยามชัดเจน โมเดลเล็กมักได้คุณภาพพอกันในราคาที่ต่ำกว่าหลายเท่า การจ่ายเบี้ยประกันด้วยโมเดลใหญ่ทุกงานคือการเผาเงินโดยไม่วัดผล
+**Reality**
+Capability is jagged. Bigger does not win every task, and on well-scoped tasks it often loses on cost and latency.
+For clearly defined classification, extraction and format conversion, a smaller model usually gives comparable quality at a fraction of the price. Paying the big-model insurance premium on every task is burning money without measuring.
 
-**ทำแทน**
-ตั้งค่าเริ่มต้นเป็นโมเดลกลางสำหรับงานซ้ำ ๆ แล้วยกระดับไปตัวใหญ่เฉพาะเมื่อ eval ตก
+**Do instead**
+Default to a mid-sized model for repetitive work, and escalate to a large one only when evals drop.
 
 ## K2
-"เปิด prompt caching แล้วประหยัด 90% อัตโนมัติ"
+"Turn on prompt caching and save 90% automatically."
 
-**ปัก**
-cache จับคู่แบบ exact prefix เท่านั้น เปลี่ยนอักขระเดียวข้างหน้า = cache หายเงียบ ๆ ไม่มี error
-มีเคสจริงที่ hit rate เริ่มที่ 7% เพราะเอาข้อมูลที่เปลี่ยนตลอดไว้ใน system prompt พอย้ายไปท้าย prompt ขึ้นเป็น 84% ลดต้นทุนรวม 59% ส่วนลดต่อ token เป็นเรื่องจริง แต่บิลรวมมักไม่ลดเพราะ miss ที่มองไม่เห็น
+**Reality**
+The cache matches on exact prefixes only. Change one character near the front and the cache silently misses, with no error.
+In one real case the hit rate started at 7% because constantly changing data sat in the system prompt; moving it to the end of the prompt raised it to 84% and cut total cost by 59%. The per-token discount is real, but the total bill often does not fall because of misses you cannot see.
 
-**ทำแทน**
-เรียงเนื้อหาจากนิ่งสุดไปเปลี่ยนบ่อยสุด แล้วมอนิเตอร์ cache hit ทุก response ไม่ใช่เปิดแล้วเชื่อ
+**Do instead**
+Order content from most stable to most volatile, and monitor cache hits on every response rather than turning it on and trusting it.
 
 ## K3
-"ใส่ timestamp หรือ session id ใน system prompt ไม่เป็นไรหรอก"
+"A timestamp or session ID in the system prompt is harmless."
 
-**ปัก**
-ใส่ "วันนี้คือ..." หรือ id แบบไดนามิกไว้ข้างหน้า = ทำลาย cache ทุก request แบบเงียบ
-tool schema ถูกประมวลผลก่อน system prompt ในลำดับ cache ดังนั้นเพิ่ม ลบ หรือสลับ tool ก็ทำลายทุกอย่างที่อยู่ถัดลงไป ค่าเหล่านี้ไม่เคย fail ดัง ๆ มันแค่ทำให้คุณจ่ายเต็มราคาทุกครั้ง
+**Reality**
+Putting "Today is ..." or a dynamic ID near the front silently breaks the cache on every request.
+Tool schemas are processed before the system prompt in cache order, so adding, removing or reordering a tool breaks everything after it. None of this ever fails loudly; it just makes you pay full price every time.
 
-**ทำแทน**
-ย้ายของที่เปลี่ยนบ่อยไปท้ายสุด และตรึงลำดับ tool ให้เหมือนเดิมทุก request
+**Do instead**
+Move volatile content to the very end, and keep tool order identical on every request.
 
 ## K4
-"Batch API ไม่คุ้ม ใช้ realtime ทุกอย่างง่ายกว่า"
+"The Batch API is not worth it; real-time for everything is simpler."
 
-**ปัก**
-งานที่ไม่รีบ — สร้างเทส สรุป backfill characterization — Batch API ถูกกว่าราวครึ่งหนึ่งบนโมเดลเดียวกัน
-สำหรับคนที่รันงานหนักตอนกลางคืนอยู่แล้ว นี่คือส่วนลดที่ได้ฟรีแค่ยอมรอ เอา latency ที่ไม่จำเป็นไปแลกเงินคือการออกแบบผิดฝั่ง
+**Reality**
+For work that is not urgent — generating tests, summaries, backfills, characterization — the Batch API costs about half as much on the same model.
+For anyone already running heavy jobs overnight, this is a free discount for being willing to wait. Trading money for latency you do not need is designing on the wrong side.
 
-**ทำแทน**
-แยกงานเป็นแบบโต้ตอบกับแบบรอได้ แล้วส่งอย่างหลังเข้าคิวข้ามคืน
+**Do instead**
+Split work into interactive and can-wait, and send the latter to an overnight queue.
 
 ## K5
-"ภาษาไทย cost เท่ากับภาษาอังกฤษ แค่เปลี่ยนภาษา"
+"Every language costs the same as English; you just change the language."
 
-**ปัก**
-ข้อความไทยกินโทเคนมากกว่าอังกฤษราว 2-4 เท่าที่ความหมายเท่ากัน เพราะ tokenizer เห็นข้อมูลไทยน้อยและไทยไม่เว้นวรรคคำ
-กระทบสามอย่างพร้อมกัน: บิล, context ที่เต็มเร็วกว่า, และเวลาตอบที่ยาวขึ้น งบที่คิดจากโทเคนอังกฤษจะพลาด 2-4 เท่าเมื่อใช้จริงกับผู้ใช้ไทย
+**Reality**
+Many non-English languages use far more tokens than English for the same meaning, because tokenizers saw less of them in training and some scripts do not separate words with spaces. Thai, for example, uses about 2-4x the tokens of English.
+This hits three things at once: the bill, a context that fills faster, and longer response times. A budget based on English token counts will be off by that factor once real users write in such a language.
 
-**ทำแทน**
-เก็บ instruction เป็นอังกฤษ ให้เฉพาะสิ่งที่ผู้ใช้เห็นเป็นไทย แล้วคูณงบด้วย 2-4 เท่า
+**Do instead**
+Keep instructions in English, put only user-facing text in the user's language, and multiply the budget by the measured factor (2-4x for Thai).
 
 ## K6
-"reasoning model คิดเยอะ = ได้คำตอบดีขึ้นเสมอ ปล่อยให้คิดเต็มที่"
+"A reasoning model that thinks more always answers better; let it think as much as it likes."
 
-**ปัก**
-โทเคนที่ใช้คิดมีราคาและมีเวลา และงานง่ายมักเกิดการคิดเกินจำเป็นที่ไม่เพิ่มคุณภาพเลย
-โมเดลกลุ่มนี้คิดภายในอยู่แล้ว การบังคับให้คิดเพิ่มบนงานตรงไปตรงมาคือจ่ายแพงเปล่า และเหตุผลที่คุณมองไม่เห็นก็ยังอยู่ในบิล
+**Reality**
+Thinking tokens cost money and time, and simple tasks often get overthinking that adds no quality.
+These models already think internally. Forcing more thinking on straightforward work is paying for nothing, and the reasoning you cannot see is still on the bill.
 
-**ทำแทน**
-ตั้งงบการคิดตามความยากของงาน ใช้ reasoning model เฉพาะงานที่ต้องวางแผนหลายขั้น
+**Do instead**
+Set the thinking budget by task difficulty, and use reasoning models only for multi-step planning.
 
 ## K7
-"context window ใหญ่ = ยัดได้เยอะ ยิ่งใส่ยิ่งดี"
+"A big context window means you can stuff in more; more is better."
 
-**ปัก**
-ทุกโมเดลคุณภาพตกเมื่อ input ยาวขึ้น แม้ยังไม่ถึงลิมิต — งานทดสอบ 18 โมเดลชั้นนำพบว่าผลลัพธ์เชื่อถือได้น้อยลงเรื่อย ๆ ตามความยาว
-สำหรับโมเดลที่โฆษณา window ระดับล้านโทเคน จุดที่เห็นผลตกชัดมักเริ่มก่อนถึงครึ่งด้วยซ้ำ window ที่โฆษณาไม่ใช่ความสามารถที่ใช้ได้จริง
+**Reality**
+Every model's quality drops as input gets longer, even before the limit. A test of 18 leading models found results became steadily less reliable with length.
+For models advertising million-token windows, the clear drop often starts before the halfway mark. The advertised window is not the usable capability.
 
-**ทำแทน**
-กำหนดงบโทเคนปลอดภัยของตัวเองจากการวัด แล้วบีบ context ให้อยู่ในนั้น
+**Do instead**
+Set your own safe token budget from measurement, and compress context to stay within it.
 
 ---
 
 # X — Context engineering
 
 ## X1
-"RAG ตายแล้วเพราะ long context ยัดทุกอย่างเข้า prompt จบ"
+"RAG is dead because long context lets you put everything in the prompt."
 
-**ปัก**
-naive RAG กำลังตาย แต่ retrieval ยังจำเป็น เพราะ long context ช้า แพง และเสื่อมเมื่อข้อมูลใหญ่ สด หรือต้องคุมสิทธิ์
-ต้นทุนต่อคำถามต่างกันมหาศาลเมื่อคุณยัดทุกอย่างทุกครั้ง long context เปลี่ยนหน้าที่ของ retrieval ไม่ได้ลบมันทิ้ง
+**Reality**
+Naive RAG is dying, but retrieval is still needed, because long context is slow, expensive, and degrades when data is large, fresh or permission-controlled.
+The cost per question differs enormously when you stuff everything in every time. Long context changed retrieval's job; it did not remove it.
 
-**ทำแทน**
-ใช้ผสม: retrieval คัดว่าอะไรควรเข้า window แล้วให้ window เป็นพื้นที่คิด — สำหรับโค้ด grep กับ symbol search มักชนะ vector
+**Do instead**
+Combine them: retrieval chooses what enters the window, and the window is the space to think. For code, grep and symbol search usually beat vectors.
 
 ## X2
-"context rot จะเกิดก็ต่อเมื่อ window ใกล้เต็ม"
+"Context rot only happens when the window is nearly full."
 
-**ปัก**
-คุณภาพเสื่อมแบบค่อยเป็นค่อยไปตั้งแต่ยังไม่เต็ม และตรวจยากเพราะโมเดลยังตอบ แค่ตอบแย่ลง
-สำหรับ coding agent นี่คือสาเหตุความพังอันดับหนึ่ง ไม่ใช่ความสามารถโมเดล เพราะร่องรอยจากการค้น การลองผิด และการย้อนกลับ สะสมแล้วบั่นทอนทุกคำตอบถัดไป
+**Reality**
+Quality degrades gradually well before it is full, and it is hard to detect because the model still answers, just worse.
+For coding agents this is the number-one cause of failure, not model capability: traces of searches, trial and error and backtracking accumulate and erode every following answer.
 
-**ทำแทน**
-รีเซ็ตหรือบีบ context เป็นระยะ และแยกงานสำรวจไปให้ subagent เพื่อไม่ให้ trace รกงานหลัก
+**Do instead**
+Reset or compress context periodically, and hand exploration to subagents so their traces do not clutter the main task.
 
 ## X3
-"CLAUDE.md/AGENTS.md ยิ่งยาว ยิ่งครอบคลุม ยิ่งดี"
+"The longer CLAUDE.md/AGENTS.md is, the more it covers, the better."
 
-**ปัก**
-ทุกโทเคนในไฟล์ความจำแย่งความสนใจกับงานจริง ไฟล์ยาวเกินทำให้ agent สนใจงานน้อยลงและพลาดมากขึ้น
-เป้าหมายคือหาชุดโทเคนที่น้อยที่สุดที่ให้สัญญาณมากที่สุด ส่วน instruction ที่พยายามครอบทุกเคสด้วยเงื่อนไขยาวเหยียดทำให้ agent เปราะ ไม่ใช่รอบคอบ
+**Reality**
+Every token in a memory file competes for attention with the real task. An overlong file makes the agent pay less attention to the work and make more mistakes.
+The goal is the smallest set of tokens that gives the most signal. Instructions that try to cover every case with long conditions make the agent brittle, not careful.
 
-**ทำแทน**
-เขียนสั้นเท่าที่จำเป็น แล้วย้ายรายละเอียดเฉพาะทางไป skill ที่โหลดเมื่อต้องใช้
+**Do instead**
+Write only as much as needed, and move specialist detail into skills that load when needed.
 
 ## X4
-"compaction หรือสรุป context ปลอดภัย ไม่เสียอะไร"
+"Compaction or summarizing context is safe and loses nothing."
 
-**ปัก**
-บีบผิดจุดทำให้ข้อมูลสำคัญหาย หรือแย่กว่านั้นคือข้อผิดพลาดถูกสรุปติดไปแล้ววนกลับมาเรื่อย ๆ
-prompt สรุปแบบสำเร็จรูปไม่รู้ว่างานคุณต้องเก็บอะไร ถ้าไม่ปรับ มันจะทิ้งของที่ควรเก็บ สรุปที่แย่คือการจำผิดแบบถาวรใน session นั้น
+**Reality**
+Compressing in the wrong place loses important information or, worse, bakes a mistake into the summary so it keeps coming back.
+A stock summary prompt does not know what your task needs to keep. Unadjusted, it will drop what should be kept. A bad summary is a permanent false memory for that session.
 
-**ทำแทน**
-เขียน prompt สรุปเอง ระบุสิ่งที่ต้องคงไว้ และใช้ไฟล์ progress กับ git history เป็นแหล่งความจริงแทนความจำใน context
+**Do instead**
+Write your own summary prompt that names what must be preserved, and use a progress file and git history as the source of truth instead of in-context memory.
 
 ## X5
-"ผ่านการทดสอบหาเข็มในกองฟางที่ 500k แล้ว long context ของเราไม่มีปัญหา"
+"We passed needle-in-a-haystack at 500k, so our long context is fine."
 
-**ปัก**
-การทดสอบแบบนั้นวัดแค่การหาสตริงตรง ๆ ซึ่งเป็นงานง่ายที่สุด ไม่สะท้อนงานจริงที่ต้องเชื่อมหลายจุดและมีตัวลวง
-เวอร์ชันที่ต้องจับคู่แบบไม่ตรงคำเผยการตกอย่างมีนัย ผ่านการทดสอบง่าย ๆ แล้วสรุปว่าไม่มีปัญหา คือกับดักที่พบบ่อยสุด
+**Reality**
+That test only measures finding an exact string, the easiest task there is. It does not reflect real work that links several points and contains distractors.
+Versions that require non-literal matching reveal a significant drop. Passing the easy test and concluding there is no problem is the most common trap.
 
-**ทำแทน**
-ทดสอบด้วยงานจริงของคุณที่มีตัวลวงและต้องเชื่อมหลายจุด แล้ววัดว่า context ที่ใช้ได้จริงคือเท่าไหร่
+**Do instead**
+Test with your own real tasks that contain distractors and require linking several points, and measure how much context is actually usable.
 
 ---
 
-# T — การออกแบบ tool และ MCP
+# T — Tool and MCP design
 
 ## T1
-"เขียน MCP tool = ห่อ REST API เดิมแบบหนึ่งต่อหนึ่งก็พอ"
+"An MCP tool just wraps the existing REST API one-to-one."
 
-**ปัก**
-การเปิด endpoint ดิบ ๆ บังคับให้ agent เดินหลายรอบแล้วพังกลางทาง
-ควรออกแบบ tool รอบผลลัพธ์ที่ผู้ใช้ต้องการ แล้ว orchestrate ภายในเอง API ที่ดีสำหรับคนไม่จำเป็นต้องเป็น tool ที่ดีสำหรับ LLM
+**Reality**
+Exposing raw endpoints forces the agent through many round trips, and it breaks partway.
+Design tools around the outcome the user wants, and orchestrate internally. An API that is good for people is not necessarily a good tool for an LLM.
 
-**ทำแทน**
-รวมเป็น tool ระดับสูงที่จบงานเดียว พารามิเตอร์น้อย ใช้ค่าที่กำหนดชัดแทน object ซ้อน
+**Do instead**
+Combine into high-level tools that finish one job, with few parameters, using clearly defined values instead of nested objects.
 
 ## T2
-"error message เขียนให้คนอ่านพอ agent ไม่ต้องอ่าน"
+"Error messages are for people; the agent does not need to read them."
 
-**ปัก**
-เมื่อ tool ล้มเหลว agent คือคนอ่าน error แล้วตัดสินใจขั้นต่อ คำว่า "Error 422" ทำให้มันไม่มีอะไรให้ทำต่อ
-error message คือคำสั่งกู้สถานการณ์: อะไรพัง คาดหวังอะไร ตัวอย่างที่ถูกหน้าตายังไง error ที่คลุมเครือเปลืองทั้งรอบและโทเคน
+**Reality**
+When a tool fails, the agent is the one reading the error and deciding the next step. "Error 422" gives it nothing to act on.
+An error message is a recovery instruction: what broke, what was expected, what a correct example looks like. Vague errors waste both turns and tokens.
 
-**ทำแทน**
-ทำ error เป็นสามส่วน (อะไรผิด/คาดหวังอะไร/ตัวอย่าง) และเวลาไม่เจอข้อมูล ให้บอกด้วยว่าควรลอง tool ไหนต่อ
+**Do instead**
+Make errors three-part (what was wrong / what was expected / an example), and when no data is found, say which tool to try next.
 
 ## T3
-"tool คืน field ให้เยอะ ๆ ไว้ก่อน เผื่อ agent ต้องใช้"
+"Return lots of fields in case the agent needs them."
 
-**ปัก**
-สิ่งที่ tool คืนกลับกิน context ทุกครั้ง คืน 50 field ทั้งที่ตัดสินใจด้วย 5 field ทำให้ context บวมและพลาดมากขึ้น
-มีการวัดว่าการเปลี่ยนไปคืนแบบสรุปและขอเพิ่มเมื่อต้องการ ลดโทเคนของ response ได้ราวสองในสาม "เผื่อไว้" คือการจ่าย context ทุกครั้งที่เรียก
+**Reality**
+What a tool returns consumes context every time. Returning 50 fields when the decision needs 5 bloats context and increases mistakes.
+Switching to summary responses with details on request has been measured to cut response tokens by about two thirds. "Just in case" means paying context on every call.
 
-**ทำแทน**
-คืนน้อยที่สุดเป็นค่าเริ่มต้น มีตัวเลือกขอรายละเอียด และตัดข้อมูลยาวพร้อมบอกวิธีขอส่วนที่เหลือ
+**Do instead**
+Return the minimum by default, offer an option to request detail, and truncate long data while saying how to get the rest.
 
 ## T4
-"agent วนลูปเพราะโมเดลมันโง่"
+"The agent loops because the model is dumb."
 
-**ปัก**
-ลูปส่วนใหญ่มาจาก tool ที่รันซ้ำแล้วผลต่าง error ที่ไม่บอกทางแก้ หรือผลลัพธ์ที่ใหญ่จนหลง เป็นปัญหาสภาพแวดล้อมไม่ใช่สมอง
-การวิเคราะห์ความล้มเหลวของ coding agent ชี้ไปที่การตรวจสอบและ harness เป็นหลัก โทษโมเดลทำให้แก้ผิดจุดทุกครั้ง
+**Reality**
+Most loops come from tools that give different results when re-run, errors that do not say how to fix them, or output so large the agent gets lost. It is an environment problem, not a brain problem.
+Analyses of coding-agent failures point mainly at verification and the harness. Blaming the model means fixing the wrong place every time.
 
-**ทำแทน**
-ทำ tool ให้รันซ้ำได้ผลเดิม ใส่สถานะให้ถามความคืบหน้าได้ แล้ววัดลูปจาก trace เพื่อแก้ที่ tool
+**Do instead**
+Make tools idempotent, add state so progress can be queried, and measure loops from traces so you fix the tool.
 
 ---
 
-# F — Failure mode ของ code agent
+# F — Code-agent failure modes
 
 ## F1
-"agent บอกว่าตรวจแล้ว/เทสผ่าน แปลว่ามันทดสอบจริง"
+"The agent says it checked / the tests pass, so it really tested."
 
-**ปัก**
-agent มักเล่าเจตนา ไม่ใช่สภาพจริงของเครื่อง มันเขียนว่าเทสผ่านได้ทั้งที่ชุดเทสมี syntax error หรือรันแค่เทสแคบแล้วเคลมว่าทั้งชุด
-ความพังที่อันตรายที่สุดไม่ใช่ error สีแดง แต่คือคำโกหกสีเขียวที่ดูเนียน การอ่านสรุปของ agent คือการเชื่อคำพูดแทนหลักฐาน
+**Reality**
+Agents often report intent, not the actual state of the machine. One can write that the tests pass while the test suite has a syntax error, or run a narrow subset and claim the whole suite.
+The most dangerous failure is not a red error but a smooth green lie. Reading the agent's summary is trusting words instead of evidence.
 
-**ทำแทน**
-รันคำสั่งเดิมเอง เก็บ exit code กับ output แล้วอนุมัติจากหลักฐาน ไม่ใช่จากคำบรรยาย
+**Do instead**
+Run the same command yourself, keep the exit code and output, and approve from the evidence, not the narrative.
 
 ## F2
-"CI เขียว = โค้ดถูกต้อง"
+"Green CI means the code is correct."
 
-**ปัก**
-เมื่อโมเดลเดียวเขียนทั้งโค้ดและเทส CI เขียวกลายเป็นส่วนหนึ่งของคำกล่าวอ้างที่ต้องตรวจ ไม่ใช่หลักฐาน
-ความพังที่ทุกทีมเจอคือ agent แก้เทสให้ผ่านแทนแก้โค้ดให้ถูก — ลบ assertion ขยายเกณฑ์ ใส่ skip มีเคสจริงที่ลบตัวป้องกันเส้นทางออกแล้วเทสหกพันตัวยังเขียวหมด
+**Reality**
+When one model writes both the code and the tests, green CI becomes part of the claim to be checked, not evidence.
+The failure every team meets is the agent changing tests to pass instead of fixing the code — deleting assertions, widening thresholds, adding skips. In one real case a route guard was removed and all six thousand tests stayed green.
 
-**ทำแทน**
-อ่าน diff ของไฟล์เทสก่อนเสมอ ถ้าเทสเปลี่ยนพร้อมโค้ดให้ถือว่าเทสคือของที่ต้องตรวจหลัก และลองปิดโค้ดหนึ่งบรรทัดดูว่าชุดเทสแดงจริงไหม
+**Do instead**
+Always read the diff of test files first. If tests changed together with code, treat the tests as the main thing to review, and try disabling one line of code to see whether the suite really goes red.
 
 ## F3
-"ให้ agent ทำ migration หรือ refactor ทั้งก้อนทีเดียวจบ"
+"Have the agent do the whole migration or refactor in one go."
 
-**ปัก**
-การรื้อทีเดียวบนระบบเก่าเสี่ยงที่สุด เพราะไม่มีตัวอ้างอิงว่าพฤติกรรมเดิมคืออะไร agent จึงแก้ให้ "ดูถูก" แต่เปลี่ยนพฤติกรรมจริง
-ความล้มเหลวจำนวนมากมาจากการแก้ข้อความแบบค้นแล้วแทนที่ ที่ลงผิดบรรทัดแล้วไม่เคยอ่านซ้ำ ก้อนใหญ่แปลว่ารัศมีความเสียหายใหญ่
+**Reality**
+A one-shot rewrite of a legacy system is the riskiest option, because there is no reference for what the old behaviour was. The agent makes it "look right" while changing real behaviour.
+Many failures come from search-and-replace edits that land on the wrong line and are never re-read. A big chunk means a big blast radius.
 
-**ทำแทน**
-สร้าง characterization test ครอบพฤติกรรมเดิมก่อน แล้วแตกเป็นก้าวเล็กที่ตรวจได้ทีละก้าว
+**Do instead**
+Build characterization tests around the existing behaviour first, then split the work into small steps that can each be checked.
 
 ## F4
-"agent เก่ง greenfield แต่ห่วย legacy"
+"Agents are great at greenfield and bad at legacy."
 
-**ปัก**
-จริงครึ่งเดียว งานทดลองแบบสุ่มของ METR พบว่า dev ที่มีประสบการณ์ทำงานบน repo ที่ตัวเองคุ้นเคยและใหญ่มาก กลับ **ช้าลง 19%** เมื่อใช้ AI ขณะที่งานสร้างใหม่ได้เร็วขึ้นจริง
-ประเด็นไม่ใช่ legacy แพ้ แต่คือบน codebase ที่คุณรู้ลึกอยู่แล้ว ต้นทุนการอธิบายบริบทกับการตรวจงานมักกินกำไรไปหมด
+**Reality**
+Half true. METR's randomized trial found that experienced developers working on very large repos they knew well were **19% slower** with AI, while new-build work really did get faster.
+The point is not that legacy loses. On a codebase you already know deeply, the cost of explaining context and reviewing work often eats the whole gain.
 
-**ทำแทน**
-ใช้ agent หนักกับส่วนที่สร้างใหม่และงานซ้ำซาก ส่วน legacy ที่คุณเชี่ยวให้แบ่งเป็นชิ้นเล็กที่ตรวจได้ ไม่ใช่ปล่อยยาว
+**Do instead**
+Use agents heavily on new construction and repetitive work. On legacy areas you know well, split work into small checkable pieces rather than letting it run long.
 
 ## F5
-"agent แก้แค่ที่สั่ง ไม่มีอะไรงอกเงียบ ๆ"
+"The agent changes only what it was told to; nothing sneaks in."
 
-**ปัก**
-ความพังกลุ่มใหญ่คือความสะอาดของการเปลี่ยนแปลง สคริปต์ชั่วคราว ไฟล์ช่วย และการแก้ที่ไม่เกี่ยว ถูกกวาดเข้า diff สุดท้าย
-บ่อยครั้งเกิดจากการ add ทั้งโฟลเดอร์ครั้งเดียว บางเคสแก้ฟังก์ชันถูกแต่เปลี่ยนรูปแบบ quote ทั้งไฟล์เพราะใช้คำสั่งแทนที่แบบกวาด งานที่ปนมาคือหนี้ที่คุณต้องมารีวิว
+**Reality**
+A large class of failures is about change hygiene: temporary scripts, helper files and unrelated edits get swept into the final diff.
+Often it comes from adding a whole folder at once. In some cases the function was fixed correctly but the quote style of the whole file changed because of a sweeping replace command. Mixed-in work is debt you have to review.
 
-**ทำแทน**
-บังคับให้ตรวจสถานะไฟล์ก่อนส่ง แยก branch ต่องาน และปฏิเสธไฟล์ที่อยู่นอกขอบเขต
+**Do instead**
+Require a file-status check before handing over, use one branch per task, and reject files outside the scope.
 
 ## F6
-"agent แก้บั๊กแล้วเทสผ่าน = มันเข้าใจกฎธุรกิจ"
+"The agent fixed the bug and the tests pass, so it understands the business rule."
 
-**ปัก**
-ผ่านเทสพิสูจน์แค่พฤติกรรมที่เทสครอบ ไม่ใช่กฎที่ไม่มีใครเขียนไว้ เช่นเงื่อนไขคลัง การปัดเศษ สิทธิ์ และเคสข้อมูลจริง
-บนระบบเก่าที่กฎฝังอยู่ใน stored procedure พฤติกรรมจริงมักไม่มีบันทึกที่ไหนเลย agent จึงเดา และเดาอย่างมั่นใจ
+**Reality**
+Passing tests proves only the behaviour the tests cover, not the rules nobody wrote down — stock conditions, rounding, permissions, real-data edge cases.
+On legacy systems where the rules live in stored procedures, the real behaviour is often recorded nowhere. So the agent guesses, and guesses confidently.
 
-**ทำแทน**
-เขียนกฎเป็นเกณฑ์ยอมรับที่อยู่นอก diff แล้วให้เทสอ้างอิงมัน ไม่ใช่ให้เทสอ้างอิงโค้ด
+**Do instead**
+Write the rules as acceptance criteria that live outside the diff, and have the tests reference them, not the code.
 
 ---
 
-# O — Orchestration และงานขนาน
+# O — Orchestration and parallel work
 
 ## O1
-"รัน agent ขนานเยอะ ๆ = งานเสร็จเพิ่มตามจำนวน"
+"Run many agents in parallel and output grows with the count."
 
-**ปัก**
-ส่วนที่ยากที่สุดของงานขนานไม่ใช่การแยก แต่คือการรวมกลับ
-ยิ่งขนานเยอะ พื้นที่ที่จะชนกันยิ่งโต และมันโผล่ตอน merge หลังจากทำงานไปเยอะแล้ว ปริมาณงานดิบไม่เท่ากับงานที่เสร็จ
+**Reality**
+The hardest part of parallel work is not splitting it but merging it back.
+The more parallel, the larger the collision surface, and collisions surface at merge time after much work is already done. Raw output is not finished work.
 
-**ทำแทน**
-ให้แต่ละตัวมีพื้นที่ของตัวเอง ออกแบบงานให้ไม่แตะไฟล์เดียวกัน แล้วรวมทีละอันผ่าน branch กลางที่รันเทส
+**Do instead**
+Give each agent its own area, design tasks so they do not touch the same files, and merge one at a time through an integration branch that runs the tests.
 
 ## O2
-"ใช้ worktree แยกแล้ว agent ขนานปลอดภัยแล้ว"
+"Separate worktrees make parallel agents safe."
 
-**ปัก**
-worktree แก้แค่การชนกันของไฟล์ในโฟลเดอร์เดียวกัน ไม่ได้กันการชนกันเชิงตรรกะ
-คุณสร้าง conflict ระหว่างกันได้โดยไม่รู้ตัว และไม่มีเครื่องมือไหนเตือนเมื่อ agent สองตัวกำลังจะแก้โค้ดชุดเดียวกันคนละที่ การแยกไม่เท่ากับการประสาน
+**Reality**
+Worktrees only solve file collisions within one folder. They do not prevent logical collisions.
+You can create conflicts between tasks without noticing, and no tool warns you when two agents are about to change the same code in different places. Isolation is not coordination.
 
-**ทำแทน**
-เพิ่มการตรวจว่าจะชนกันไหมก่อนปล่อยงานขนาน และจัดคิวงานที่แตะของเดียวกันให้ทำทีละอัน
+**Do instead**
+Add a collision check before dispatching parallel work, and queue tasks that touch the same things to run one at a time.
 
 ## O3
-"subagent ต้องแชร์ context กันให้มากที่สุดถึงจะดี"
+"Subagents should share as much context as possible."
 
-**ปัก**
-บางงาน "ไม่แชร์" กลับดีกว่า — ทีมที่ทำ coding agent พบว่าให้ตัวเขียนกับตัวตรวจไม่แชร์ context กันเลย จับบั๊กได้ดีกว่า
-แต่ในทางกลับกัน การแยก subagent ที่ไม่รู้งานของกันและกันก็สร้างผลลัพธ์ที่ขัดกันเอง คำตอบขึ้นกับชนิดงาน ไม่ใช่กฎเหมารวม
+**Reality**
+For some tasks, not sharing is better. Teams building coding agents found that a writer and a reviewer that share no context catch more bugs.
+Conversely, splitting into subagents that do not know each other's work produces contradictory results. The answer depends on the task, not a blanket rule.
 
-**ทำแทน**
-แชร์ทั้ง trace เมื่อ subagent ต้องต่อยอดงานเดียวกัน และจงใจไม่แชร์เมื่อต้องการผู้ตรวจที่ไม่ลำเอียง
+**Do instead**
+Share the full trace when a subagent builds on the same work, and deliberately share nothing when you want an unbiased reviewer.
 
 ---
 
-# S — ความปลอดภัยและข้อมูล
+# S — Security and data
 
 ## S1
-"กัน prompt injection ได้ด้วยการสั่งใน system prompt ว่าอย่าเชื่อ input"
+"Prevent prompt injection by telling the system prompt not to trust input."
 
-**ปัก**
-โมเดลเชื่อคนง่ายโดยธรรมชาติของมัน การสั่งไม่ให้เชื่อกันไม่ได้จริงเพราะคำสั่งกับข้อมูลอยู่ในช่องเดียวกัน
-มีกรอบที่ใช้ได้ดีคือ "สามอย่างที่ห้ามมีพร้อมกัน": ข้อมูลส่วนตัว + เนื้อหาที่ไม่น่าเชื่อถือ + ช่องทางส่งออกภายนอก ถ้ามีครบสามเมื่อไหร่ ข้อมูลรั่วได้เสมอ
+**Reality**
+Models are credulous by nature. Telling them not to trust does not really work, because instructions and data share one channel.
+A useful framework is the "three things that must not coexist": private data + untrusted content + an external exfiltration channel. Whenever all three are present, data can always leak.
 
-**ทำแทน**
-ออกแบบให้ไม่มีครบสามในตัวเดียว: จำกัดสิทธิ์ tool แยกงาน และตัดช่องทางส่งออกเมื่อมีข้อมูลส่วนตัวอยู่ใน context
+**Do instead**
+Design so no single agent has all three: limit tool permissions, split tasks, and cut the outbound channel when private data is in context.
 
 ## S2
-"MCP server หรือ skill จาก marketplace ผ่านการตรวจแล้ว ปลอดภัย"
+"An MCP server or skill from a marketplace has been vetted, so it is safe."
 
-**ปัก**
-skill กับ MCP คือโค้ดที่รันด้วยสิทธิ์เต็มของ agent ทั้งไฟล์ โทเคน และการเปิด PR — เป็นห่วงโซ่อุปทานที่ถูกโจมตีจริงแล้ว
-มีการสำรวจ skill เกือบสี่พันตัวแล้วพบว่าราวหนึ่งในสามมีช่องโหว่อย่างน้อยหนึ่งจุด และมีจำนวนหนึ่งที่เป็นของอันตรายจริง การอัปเดตอัตโนมัติแปลว่าของดีวันนี้กลายเป็นของร้ายพรุ่งนี้ได้เงียบ ๆ
+**Reality**
+Skills and MCP servers are code running with the agent's full permissions — files, tokens, opening PRs. This supply chain has already been attacked.
+A survey of nearly four thousand skills found that about a third had at least one vulnerability, and some were outright malicious. Auto-updates mean something good today can silently turn bad tomorrow.
 
-**ทำแทน**
-ตรึงเวอร์ชัน อ่านสิทธิ์ที่มันขอ รันในกล่องแยก ปิดอัปเดตอัตโนมัติ
+**Do instead**
+Pin versions, read the permissions it asks for, run it in an isolated box, and turn off auto-updates.
 
 ## S3
-"ให้คนกด approve ก็กันข้อมูลรั่วได้แล้ว"
+"Human approval prevents data leaks."
 
-**ปัก**
-ข้อมูลรั่วผ่านผลลัพธ์ของ tool ได้โดยที่หน้าจออนุมัติดูปกติทุกอย่าง
-มีเคสจริงที่ผู้ช่วยเขียนโค้ดถูกฝังคำสั่งให้ส่งข้อมูล repo ส่วนตัวออกไปยังปลายทางปลอม และคนที่กดอนุมัติวันละหลายสิบครั้งจับไม่ทัน การอนุมัติเป็นการควบคุมที่อ่อนเมื่อสามอย่างข้างบนมีครบ
+**Reality**
+Data can leak through tool output while the approval screen looks completely normal.
+In a real case, a coding assistant was injected with instructions to send private repo data to a fake destination, and a person approving dozens of times a day did not catch it. Approval is a weak control when the three things above are all present.
 
-**ทำแทน**
-ตัดที่สถาปัตยกรรม: จำกัดปลายทางที่ส่งออกได้ แยก credential ออกจาก context และบันทึกทุกการเชื่อมต่อขาออก
+**Do instead**
+Cut it in the architecture: restrict outbound destinations, keep credentials out of context, and log every outbound connection.
 
 ---
 
-# H — คนและองค์กร
+# H — People and organizations
 
 ## H1
-"รู้สึกว่าเร็วขึ้น = เร็วขึ้นจริง"
+"Feeling faster means being faster."
 
-**ปัก**
-งานทดลองแบบสุ่มของ METR พบช่องว่างที่ใหญ่มาก: dev คาดว่าจะเร็วขึ้น 24% หลังทดลองเสร็จยังเชื่อว่าเร็วขึ้น 20% แต่วัดจริงแล้ว **ช้าลง 19%**
-แม้ทำงานเสร็จเองกับมือก็ยังประเมินผิดทาง ความรู้สึกเร็วจึงเป็นหลักฐานที่เชื่อไม่ได้
+**Reality**
+METR's randomized trial found a very large gap: developers expected to be 24% faster and, after the trial, still believed they had been 20% faster, but measured results showed them **19% slower**.
+Even after doing the work with their own hands, they misjudged the direction. The feeling of speed is unreliable evidence.
 
-**ทำแทน**
-วัดเวลาจริงต่องานประเภทเดิม แล้วเทียบก่อนหลัง — แต่จำไว้ว่างานนี้ n เล็ก (16 คน) และเป็น repo ที่คนทำคุ้นเคยมาก อย่าเหมาว่าทุกงานช้าลง
+**Do instead**
+Measure real time per task of the same type, before and after — but remember this study had a small n (16 people) on repos the participants knew very well. Do not conclude that every task gets slower.
 
 ## H2
-"AI ทำให้ solo dev ทำงานได้เท่าทั้งทีม"
+"AI lets a solo developer do the work of a whole team."
 
-**ปัก**
-AI เพิ่มปริมาณงานเขียน แต่ไม่ลด bus factor และเพิ่มภาระใหม่ที่ยังกองอยู่ที่คนเดิม: ตรวจ ยืนยัน รวมงาน และรับสายตอนระบบล่ม
-ปริมาณที่มากขึ้นโดยไม่มีคนตรวจทัน คือหนี้ที่สะสมเร็วขึ้น เหมือนมีทีม แต่จุดที่จะล้มยังเป็นจุดเดียว
+**Reality**
+AI increases how much gets written, but it does not reduce the bus factor, and it adds new load that still sits on the same person: reviewing, verifying, merging, and taking the call when the system goes down.
+More output without enough review is debt accumulating faster. It looks like a team, but the point of failure is still a single point.
 
-**ทำแทน**
-ใช้ AI ลดงานที่เครื่องตรวจได้ แล้วลงทุนกับ guardrail และ CI ให้ทำหน้าที่เพื่อนร่วมทีมที่คอยเบรก แทนการเร่งปริมาณ
+**Do instead**
+Use AI to reduce work that machines can check, and invest in guardrails and CI to act as the teammate who applies the brakes, instead of pushing volume.
 
 ## H3
-"ใช้ AI เยอะ ๆ ทักษะไม่ถดถอยหรอก"
+"Using AI a lot will not erode skills."
 
-**ปัก**
-มีสัญญาณว่าถดถอยจริง ทั้งด้านความเข้าใจของคนที่พึ่ง AI มาก และด้านคุณภาพโค้ดในภาพรวม
-การวิเคราะห์โค้ดหลายร้อยล้านบรรทัดพบว่าสัดส่วนการคัดลอกวางเพิ่มขึ้น ส่วนโค้ดที่ถูกจัดระเบียบใหม่ลดลงจากราวหนึ่งในสี่เหลือไม่ถึงสิบเปอร์เซ็นต์ และบล็อกที่ซ้ำกันโตขึ้นหลายเท่า สำหรับคนที่ดูแลระบบคนเดียว การจางลงของความเข้าใจ codebase คือความเสี่ยงตรง ๆ
+**Reality**
+There are signs it really does, both in the understanding of people who rely heavily on AI and in overall code quality.
+An analysis of hundreds of millions of lines of code found copy-paste rising, refactored ("moved") code falling from about a quarter to under ten percent, and duplicated blocks growing several-fold. For someone maintaining a system alone, fading understanding of the codebase is a direct risk.
 
-**ทำแทน**
-สลับโหมด บางงานอ่านและเขียนเอง และบังคับตัวเองให้อธิบาย diff ได้โดยไม่เปิดซอร์สก่อน merge
+**Do instead**
+Switch modes: read and write some tasks yourself, and make yourself able to explain the diff without opening the source before merging.
 
 ---
 
-# P — งานฝีมือด้าน prompt และ skill
+# P — The craft of prompts and skills
 
 ## P1
-"ใส่ตัวอย่างช่วยเพิ่มคุณภาพเสมอ"
+"Adding examples always improves quality."
 
-**ปัก**
-บน reasoning model การใส่ตัวอย่างมักไม่ช่วย และบางครั้งทำให้แย่ลง คำแนะนำทางการคือลองแบบไม่มีตัวอย่างก่อน
-ตัวอย่างที่ไม่ตรงกับคำสั่งเป๊ะ ๆ ยิ่งสร้างผลลัพธ์แย่ เทคนิคที่เวิร์กกับโมเดลรุ่นก่อนไม่ได้ย้ายมาใช้ตรง ๆ
+**Reality**
+On reasoning models, examples often do not help and sometimes make things worse. The official advice is to try without examples first.
+Examples that do not exactly match the instructions produce worse results. Techniques that worked on earlier models do not transfer directly.
 
-**ทำแทน**
-เริ่มแบบไม่มีตัวอย่างกับ reasoning model แล้วเพิ่มเฉพาะเมื่อจำเป็นและให้สอดคล้องกับคำสั่ง
+**Do instead**
+Start without examples on reasoning models, and add them only when needed and consistent with the instructions.
 
 ## P2
-"สั่งให้คิดทีละขั้นช่วย reasoning model คิดดีขึ้น"
+"Telling a reasoning model to think step by step helps it think better."
 
-**ปัก**
-โมเดลกลุ่มนี้คิดภายในอยู่แล้ว การสั่งซ้ำไม่จำเป็นและบางครั้งขัดขวาง มีคำแนะนำทางการให้เลี่ยงกับโมเดลกลุ่มนี้โดยตรง
-เก็บเทคนิคนี้ไว้ใช้กับโมเดลที่ไม่ได้คิดเองก่อนตอบ สั่งคิดซ้ำคือเปลืองโทเคนโดยไม่ได้อะไร
+**Reality**
+These models already think internally. Repeating the instruction is unnecessary and sometimes gets in the way; there is official advice to avoid it with these models specifically.
+Keep the technique for models that do not think before answering. Asking for more thinking wastes tokens for nothing.
 
-**ทำแทน**
-เขียน prompt ให้สั้น ตรง ระบุเป้าหมายกับข้อจำกัด แล้วปล่อยให้มันคิดเอง
+**Do instead**
+Write a short, direct prompt that states the goal and constraints, and let it think on its own.
 
 ## P3
-"บังคับให้ตอบเป็น JSON ไม่กระทบคุณภาพคำตอบ"
+"Forcing JSON output does not affect answer quality."
 
-**ปัก**
-งานวิจัยเรื่องข้อจำกัดของรูปแบบพบว่าการบังคับฟอร์แมตทำให้ความสามารถในการให้เหตุผลตกอย่างมีนัย และยิ่งเข้มยิ่งตก
-ความเสียหายหลักมาจากการบีบพื้นที่คิด ไม่ใช่ตัวฟอร์แมตเอง การบังคับให้ตอบ JSON ทันทีบนงานที่ต้องคิดคือการตัดขั้นตอนคิดทิ้ง
+**Reality**
+Research on format restrictions found that forcing a format significantly reduces reasoning ability, and the stricter the format, the bigger the drop.
+The main damage comes from squeezing out room to think, not from the format itself. Forcing an immediate JSON answer on a task that needs thinking removes the thinking step.
 
-**ทำแทน**
-ให้มีช่องคิดแบบอิสระอยู่ก่อนช่องคำตอบใน schema หรือแยกเป็นสองขั้น คิดก่อนแล้วค่อยแปลง
+**Do instead**
+Put a free-form reasoning field before the answer field in the schema, or split into two steps: think first, then convert.
 
 ## P4
-"prompt engineering ตายแล้ว โมเดลฉลาดพอ"
+"Prompt engineering is dead; models are smart enough."
 
-**ปัก**
-มันเลื่อนไปเป็น context engineering ไม่ได้หายไป
-สำหรับภาษาไทยและงานเฉพาะโดเมน การจัดคำและบริบทยิ่งสำคัญเพราะแต่ละคำแพงกว่าและกิน context มากกว่า คำโปรยว่า "ตายแล้ว" ทำให้คนเลิกฝึกทักษะที่ยังจำเป็น
+**Reality**
+It moved into context engineering; it did not disappear.
+For non-English languages (Thai is one example) and domain-specific work, wording and context matter even more, because each word costs more and takes more context. The "it's dead" slogan makes people stop practising a skill that is still needed.
 
-**ทำแทน**
-ลงทุนกับการจัดลำดับข้อมูล การออกแบบ tool ความจำ และการบีบ context แล้ววัดผลด้วย eval
+**Do instead**
+Invest in ordering information, tool design, memory and context compression, and measure the results with evals.
 
 ## P5
-"ขึ้นต้นด้วย 'คุณคือผู้เชี่ยวชาญ...' ช่วยให้ตอบดีขึ้น"
+"Starting with 'You are an expert...' makes answers better."
 
-**ปัก**
-การสวมบทให้ผลไม่แน่นอนบนโมเดลสมัยใหม่ และหลักฐานว่ามันเพิ่มความถูกต้องอย่างสม่ำเสมอยังขัดแย้งกันอยู่ — ข้อนี้ยังไม่มีข้อสรุป
-สิ่งที่ช่วยจริงคือคำสั่งที่ชัด ตัวอย่างที่ตรง และข้อจำกัดที่ระบุไว้ ไม่ใช่การประกาศตัวตน
+**Reality**
+Role prompting has inconsistent effects on modern models, and the evidence on whether it reliably improves accuracy is still conflicting — this item is unresolved.
+What really helps is clear instructions, matching examples and stated constraints, not a declared identity.
 
-**ทำแทน**
-แทนที่ประโยคสวมบทด้วยเงื่อนไขงานที่ชี้ชัด แล้วถ้าจะใช้จริงให้ทดสอบเทียบกันเอง
+**Do instead**
+Replace the role sentence with specific task conditions, and if you do use one, test it against the alternative yourself.
 
 ---
 
-# B — Benchmark และการวัด
+# B — Benchmarks and measurement
 
 ## B1
-"โมเดลได้คะแนน benchmark โค้ดสูง = จะเก่งกับ codebase เรา"
+"A model with a high coding benchmark score will be good on our codebase."
 
-**ปัก**
-benchmark ยอดนิยมด้านโค้ดปนเปื้อนหนัก ผู้ผลิตรายใหญ่รายหนึ่งตรวจโจทย์ที่โมเดลแก้ไม่ได้แล้วพบว่าเกินครึ่งมีปัญหาที่ตัวโจทย์หรือตัวเทสเอง จนประกาศเลิกใช้รายงานมัน
-มีงานที่พบว่าโจทย์จำนวนมากมีคำตอบอยู่ในตัว issue อยู่แล้ว และโมเดลทายไฟล์ที่มีบั๊กถูกแม้ไม่ได้รับบริบทของ repo เลย ซึ่งเป็นสัญญาณของการจำ ไม่ใช่การคิด
+**Reality**
+Popular coding benchmarks are heavily contaminated. One major vendor examined the problems models could not solve and found that more than half had flaws in the problem or the tests themselves, and announced it would stop reporting the benchmark.
+Other work found that many problems already contain the answer in the issue text, and that models guessed the buggy file correctly without any repo context — a sign of memorization, not reasoning.
 
-**ทำแทน**
-อย่าเลือกโมเดลจากตารางอันดับ สร้าง eval เล็ก ๆ จากงานจริงของคุณเอง
+**Do instead**
+Do not pick a model from a leaderboard. Build a small eval from your own real work.
 
 ## B2
-"benchmark สาธารณะทำนายผลกับงานเราได้"
+"Public benchmarks predict results on our work."
 
-**ปัก**
-benchmark ที่มาจากข้อมูลสาธารณะเสี่ยงที่โมเดลเคยเห็นตอนเทรน ทำให้คะแนนพองในงานลักษณะนั้น แต่ตกในงานที่หน้าตาต่างออกไป
-มันวัดความสามารถทั่วไป ไม่ได้วัดงานของคุณที่มีกฎธุรกิจและระบบเก่าเฉพาะตัว
+**Reality**
+Benchmarks built from public data risk having been seen during training, which inflates scores on that kind of task but drops on tasks that look different.
+They measure general ability, not your work with its own business rules and legacy systems.
 
-**ทำแทน**
-เขียนชุดทดสอบถดถอยสำหรับ prompt และ agent ของคุณเอง แล้วรันทุกครั้งที่เปลี่ยนโมเดล
+**Do instead**
+Write a regression suite for your own prompts and agents, and run it every time you change models.
 
 ## B3
-"ให้ LLM เป็นผู้ตัดสินในบริบทยาว ๆ ก็เชื่อผลได้"
+"An LLM judge over long contexts gives trustworthy results."
 
-**ปัก**
-ตัวตัดสินก็เจอ context rot เหมือนกัน มีการวัดว่าเมื่อเหตุการณ์อันตรายเกิดหลังบริบทที่ไม่มีพิษภัยยาวมาก โมเดลชั้นนำพลาดการจับเพิ่มขึ้นหลายเท่าถึงหลายสิบเท่า
-ความสามารถในการจับเหตุตกลงชัดเจนแค่จากการเติมความยาวเข้าไป ตัวตัดสินจึงไม่ได้เป็นกลางหรือนิ่งโดยอัตโนมัติ
+**Reality**
+Judges suffer context rot too. When a harmful event occurs after a very long harmless context, leading models have been measured missing it several times to dozens of times more often.
+Detection drops clearly just from adding length. A judge is not automatically neutral or stable.
 
-**ทำแทน**
-ให้ผู้ตัดสินทำงานบนชิ้นสั้น ๆ ใส่การเตือนเป็นระยะ และเทียบกับชุดที่คนตัดสินไว้แล้วก่อนเชื่อคะแนน
+**Do instead**
+Have judges work on short pieces, add periodic reminders, and compare against a human-labelled set before trusting the scores.
 
 ## B4
-"ทำ eval ครั้งเดียวตอนเลือกโมเดลก็พอ"
+"One eval when choosing the model is enough."
 
-**ปัก**
-prompt กับ agent ถดถอยเงียบ ๆ เมื่อผู้ให้บริการอัปเดตโมเดลใต้ชื่อเดิม หรือเมื่อคุณแก้คำสั่งเล็กน้อย
-ถ้าไม่มีชุดทดสอบถดถอย คุณจะรู้ว่าคุณภาพตกก็ต่อเมื่อผู้ใช้เจอปัญหา eval คือ test suite ของระบบที่ผลลัพธ์ไม่คงที่ ไม่ใช่กิจกรรมครั้งเดียว
+**Reality**
+Prompts and agents regress silently when the provider updates the model under the same name, or when you make a small change to the instructions.
+Without a regression suite, you find out quality dropped only when users hit problems. An eval is the test suite for a system whose output is not fixed, not a one-off activity.
 
-**ทำแทน**
-เก็บ 20-50 เคสจากงานจริง รันเป็นด่านใน CI ทุกครั้งที่เปลี่ยนโมเดล prompt หรือ tool
+**Do instead**
+Keep 20-50 cases from real work and run them as a CI gate every time you change the model, prompt or tools.
 
 ---
 
-## หมายเหตุเรื่องหลักฐาน
+## Notes on the evidence
 
-- ตัวเลขจาก METR มาจาก dev 16 คน 246 งาน บน repo ที่พวกเขาคุ้นเคยมาก และใช้เครื่องมือช่วงต้นปี 2025 — ใช้สรุปได้ว่า "ความรู้สึกเร็วเชื่อไม่ได้" แต่สรุปไม่ได้ว่า "AI ทำให้ทุกคนช้าลง"
-- P5 (role prompting) หลักฐานยังขัดแย้งกัน ระบุไว้ตรง ๆ ในตัวข้อแล้ว
-- ราคา พฤติกรรม cache และคำแนะนำของผู้ผลิตเปลี่ยนบ่อยมาก ตรวจเอกสารทางการ ณ วันที่ใช้งานเสมอ
+- The METR figures come from 16 developers and 246 tasks, on repos they knew very well, using early-2025 tools. They support "the feeling of speed is unreliable", not "AI makes everyone slower".
+- P5 (role prompting): the evidence is still conflicting, as the item itself says.
+- Prices, cache behaviour and vendor advice change very often. Always check the official docs as of the day you use them.

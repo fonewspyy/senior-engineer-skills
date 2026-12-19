@@ -1,27 +1,34 @@
 #!/bin/sh
-# เทสของ scripts/build-summary.py — เคสที่รู้คำตอบ
+# Tests for scripts/build-summary.py — cases with known answers.
 #
-# ตัวนี้ *เขียนทับเอกสาร 14 ไฟล์* จึงต้องมีเทส ไม่ใช่พึ่งการตรวจด้วยตาทีละครั้ง
-# ทุกเคสทำสำเนา repo ลง temp แล้วยืนยันสองทางเสมอ:
-#   ผิดแล้วต้องจับได้ · ถูกแล้วต้องไม่แตะ — เทสที่ดูแค่ "จับได้" หลอกตัวเองได้ (CONTRIBUTING)
+# This script *overwrites documents across the repo*, so it needs tests, not a visual check each time.
+# Every case copies the repo into a temp folder and always asserts both directions:
+#   wrong must be caught · right must be left untouched — a test that only checks "caught" can fool
+#   itself (CONTRIBUTING).
 #
-# สามเคสในนี้มาจากบั๊กจริงที่เจอวันเดียวกัน B26 B29 B30 ไม่ได้แต่งขึ้น
+# Three of these cases come from real bugs found on one day (B26 B29 B30), not invented ones.
 #
 #   sh scripts/test-build-summary.sh
+#   ROOT=/path/to/tree sh scripts/test-build-summary.sh   # run against another tree, e.g. a fixture
 set -u
 
-ROOT=$(cd "$(dirname "$0")/.." && pwd)
+ROOT=${ROOT:-$(cd "$(dirname "$0")/.." && pwd)}
+SELF=$(cd "$(dirname "$0")" && pwd)
 PY=${PY:-python}
+SKILL=skills/nohell/SKILL.md
 pass=0; fail=0
 
 setup() {
   T=$(mktemp -d); SNAP=$(mktemp -d)
   mkdir -p "$T/scripts" "$T/skills/nohell"
-  cp "$ROOT/scripts/build-summary.py" "$T/scripts/"
+  cp "$SELF/build-summary.py" "$T/scripts/"
   for f in HELL-CATALOG.md hell-rules.yaml SKILL.md; do
     cp "$ROOT/skills/nohell/$f" "$T/skills/nohell/"
   done
-  for f in README.md README.en.md CONTRIBUTING.md BACKLOG.md; do cp "$ROOT/$f" "$T/"; done
+  # The READMEs carry declarations too, but the cases below do not depend on them.
+  for f in README.md README.th.md CONTRIBUTING.md BACKLOG.md; do
+    [ -f "$ROOT/$f" ] && cp "$ROOT/$f" "$T/"
+  done
   snap
 }
 snap()      { rm -rf "$SNAP"; mkdir -p "$SNAP"; cp -a "$T/." "$SNAP/"; }
@@ -33,83 +40,95 @@ unchanged() { diff -r -q "$T" "$SNAP" >/dev/null 2>&1; }
 ok()  { pass=$((pass + 1)); printf 'ok    %s\n' "$1"; }
 no()  { fail=$((fail + 1)); printf 'FAIL  %s — %s\n' "$1" "$2"; }
 
-# 1 — ของที่ถูกอยู่แล้ว ต้องผ่านและต้องไม่แตะไฟล์
+# 1 — what is already right must pass and must not be touched
 setup
 out=$(docheck); rc=$?
-if [ "$rc" != 0 ]; then no "ของถูกอยู่แล้วต้องผ่าน" "exit=$rc | $out"
+if [ "$rc" != 0 ]; then no "already right must pass" "exit=$rc | $out"
 else dobuild > /dev/null
-  if unchanged; then ok "ของถูกอยู่แล้ว ผ่านและไม่แตะไฟล์"
-  else no "ของถูกอยู่แล้ว ต้องไม่แตะไฟล์" "build เขียนทับทั้งที่ไม่มีอะไรผิด"; fi
+  if unchanged; then ok "already right: passes and touches nothing"
+  else no "already right must touch nothing" "build overwrote files with nothing wrong"; fi
 fi
 cleanup
 
-# 2 — เลขต่อ stack ผิด ต้องจับได้ · แก้กลับได้เป๊ะ · และ *คีย์ต้องไม่ถูกเลขทับ*
-#     ข้อหลังคือสิ่งที่ fact แบบ dict ทำพังได้ง่ายที่สุด เพราะ match ไม่ได้มีแต่ตัวเลขแล้ว
+# 2 — a wrong per-stack number must be caught · fixed back exactly · and *the key must not be
+#     overwritten by the number*. The last is what a dict fact breaks most easily, because the
+#     match holds more than the number.
 setup
-sed -i 's/| `ML` | 13 |/| `ML` | 99 |/' "$T/skills/nohell/SKILL.md"
-out=$(docheck); rc=$?
-if [ "$rc" = 0 ]; then no "เลขต่อ stack ผิดต้องจับได้" "check ผ่านทั้งที่เลขผิด"
-elif ! printf '%s' "$out" | grep -q 'จำนวนข้อต่อ stack'; then
-  no "เลขต่อ stack ผิดต้องจับได้" "ฟ้องผิดเรื่อง: $out"
-else
-  dobuild > /dev/null
-  if ! grep -q '| `ML` | 13 |' "$T/skills/nohell/SKILL.md"; then
-    no "เลขต่อ stack ต้องแก้กลับได้" "$(grep '| `ML` |' "$T/skills/nohell/SKILL.md")"
-  elif ! unchanged; then
-    no "เลขต่อ stack แก้แล้วต้องเหมือนเดิมเป๊ะ" "$(diff -r "$SNAP" "$T" | head -4)"
-  else ok "เลขต่อ stack ผิด จับได้ แก้กลับเป๊ะ คีย์ไม่โดนทับ"; fi
-fi
-cleanup
-
-# 3 — ยอดรวมในร้อยแก้วผิด ต้องจับได้และแก้ให้ถูก (นี่คือ B26 ที่เคยเงียบมาสองรุ่น)
-setup
-# 🪤 เคยฮาร์ดโค้ด 483 ไว้ตรงนี้ พอแคตตาล็อกโตเป็น 488 `sed` ไม่แมตช์อะไรเลย
-#    ไม่มีการทำให้เลขผิด --check จึงผ่านอย่างถูกต้อง แต่เทสอ่านว่า "จับไม่ได้" แล้วล้ม
-#    เทสที่มีหน้าที่เฝ้าเลข ห้ามมีเลขฮาร์ดโค้ดในตัวเอง — อ่านค่าจริงจากไฟล์แล้วค่อยทำให้ผิด
-cur=$(grep -oE 'anti-pattern [0-9]+ ข้อ' "$T/README.md" | head -1 | grep -oE '[0-9]+')
+cur=$(grep -oE '^\| `ML` \| [0-9]+ \|' "$T/$SKILL" | grep -oE '[0-9]+')
 if [ -z "$cur" ]; then
-  no "หาวลี 'anti-pattern NNN ข้อ' ใน README ไม่เจอ" "วลีถูก reword — เทสนี้กำลังเงียบ ต้องแก้เทส"
+  no "per-stack row '| \`ML\` | N |' not found in $SKILL" "the table was reworded — this test is going silent; fix the test"
 else
-  sed -i "s/anti-pattern $cur ข้อ/anti-pattern 999 ข้อ/" "$T/README.md"
+  sed -i "s/| \`ML\` | $cur |/| \`ML\` | 99 |/" "$T/$SKILL"
   out=$(docheck); rc=$?
-  if [ "$rc" = 0 ]; then no "ยอดรวมผิดต้องจับได้" "check ผ่านทั้งที่เลขผิด"
+  if [ "$rc" = 0 ]; then no "a wrong per-stack number must be caught" "check passed with a wrong number"
+  elif ! printf '%s' "$out" | grep -q 'entries per stack'; then
+    no "a wrong per-stack number must be caught" "reported the wrong thing: $out"
   else
     dobuild > /dev/null
-    if unchanged; then ok "ยอดรวมในร้อยแก้วผิด จับได้และแก้กลับเป๊ะ"
-    else no "ยอดรวมแก้แล้วต้องเหมือนเดิม" "$(diff -r "$SNAP" "$T" | head -4)"; fi
+    if ! grep -q "| \`ML\` | $cur |" "$T/$SKILL"; then
+      no "a per-stack number must be fixed back" "$(grep '| `ML` |' "$T/$SKILL")"
+    elif ! unchanged; then
+      no "a fixed per-stack number must be exactly as before" "$(diff -r "$SNAP" "$T" | head -4)"
+    else ok "wrong per-stack number: caught, fixed back exactly, key not overwritten"; fi
   fi
 fi
 cleanup
 
-# 4 — ไฟล์บันทึกหลักฐานต้องไม่ถูกแตะ แม้ในนั้นจะมีเลขที่ตกยุคอยู่จริง (B29)
-#     BACKLOG อ้างข้อความผิดของเดิมไว้ตรง ๆ ว่า "447 entries across 28 categories"
-#     ถ้า generator เขียนทับ บันทึกจะกลายเป็นบอกว่าข้อความที่เคยผิดคือข้อความที่ถูก
-#     🪤 เดิมข้อนี้เทียบด้วย `diff <(printf '%s' "$before") ...` ซึ่งเป็น process substitution
-#        = bashism ในไฟล์ที่ประกาศ `#!/bin/sh` และ workflow ก็เรียกด้วย `sh` จริง
-#        บน Ubuntu `sh` คือ dash -> `Syntax error: "(" unexpected` ล้มทั้งสคริปต์ที่ข้อ 4
-#        ในเครื่องพัฒนา (Git Bash) `sh` คือ bash จึงผ่าน — ไม่มีทางเห็นถ้าไม่ตรวจด้วย dash
-#        ใช้ $SNAP ที่ setup ทำไว้แล้วแทน (`cp -a "$T/." "$SNAP/"`) เป็นสำนวนเดียวกับข้ออื่น
+# 3 — a wrong grand total in prose must be caught and fixed (this is B26, silent for two releases)
 setup
-dobuild > /dev/null
-if cmp -s "$SNAP/BACKLOG.md" "$T/BACKLOG.md"; then ok "ไฟล์บันทึก (BACKLOG) ไม่ถูกแตะ"
-else no "ไฟล์บันทึกต้องไม่ถูกแตะ" "$(diff "$SNAP/BACKLOG.md" "$T/BACKLOG.md" | head -4)"; fi
-cleanup
-
-# 5 — วลีถูก reword จนยิงไม่โดน ต้องฟ้องดัง ๆ และ *ห้ามแตะไฟล์*
-#     โหมดพังที่แย่กว่าเลขผิดคือตัวตรวจเงียบ เพราะไม่มีใครรู้ว่ามันมองไม่เห็นอะไร
-setup
-sed -i 's/ (74%)//' "$T/README.md" "$T/README.en.md"
-snap
-out=$(docheck); rc=$?
-if [ "$rc" = 0 ]; then no "วลีหายต้องฟ้อง" "check ผ่านทั้งที่ pattern ยิงไม่โดนแล้ว"
-elif ! printf '%s' "$out" | grep -q 'ต่ำกว่า'; then
-  no "วลีหายต้องฟ้องว่าต่ำกว่าพื้น" "ฟ้องผิดเรื่อง: $out"
+# Trap: 483 was once hard-coded here; when the catalog grew to 488 `sed` matched nothing, nothing
+#    was made wrong, --check rightly passed, and the test read that as "not caught" and failed.
+#    A test that guards numbers must not hard-code one — read the real value, then make it wrong.
+cur=$(grep -oE '[0-9]+ entries across ' "$T/$SKILL" | head -1 | grep -oE '[0-9]+')
+if [ -z "$cur" ]; then
+  no "phrase 'NNN entries across' not found in $SKILL" "the phrase was reworded — this test is going silent; fix the test"
 else
-  dobuild > /dev/null
-  if unchanged; then ok "วลีถูก reword จนยิงไม่โดน ฟ้องดังและไม่แตะไฟล์"
-  else no "วลีหายแล้วห้ามแตะไฟล์" "$(diff -r "$SNAP" "$T" | head -4)"; fi
+  sed -i "s/$cur entries across /999 entries across /" "$T/$SKILL"
+  out=$(docheck); rc=$?
+  if [ "$rc" = 0 ]; then no "a wrong total must be caught" "check passed with a wrong number"
+  else
+    dobuild > /dev/null
+    if unchanged; then ok "wrong total in prose: caught and fixed back exactly"
+    else no "a fixed total must be exactly as before" "$(diff -r "$SNAP" "$T" | head -4)"; fi
+  fi
 fi
 cleanup
 
-printf '\nผ่าน %d · ล้ม %d\n' "$pass" "$fail"
+# 4 — an evidence record must not be touched, even when it really holds outdated figures (B29)
+#     BACKLOG quotes the old wrong text "447 entries across 28 categories" verbatim. If the
+#     generator overwrote it, the record would claim the once-wrong text was right.
+#     The record is made here, so the case does not depend on what BACKLOG.md says today.
+#     Trap: this case once compared with `diff <(printf '%s' "$before") ...`, a process
+#        substitution = a bashism in a file that declares `#!/bin/sh`, and the workflow really calls
+#        it with `sh`. On Ubuntu `sh` is dash -> `Syntax error: "(" unexpected`, killing the whole
+#        script at case 4. On the dev machine (Git Bash) `sh` is bash, so it passed — invisible
+#        unless checked with dash. Use the $SNAP that setup already made.
+setup
+printf '\n## B26\n\nThe README said "447 entries across 28 categories".\n' >> "$T/BACKLOG.md"
+snap
+dobuild > /dev/null
+if cmp -s "$SNAP/BACKLOG.md" "$T/BACKLOG.md"; then ok "the evidence record (BACKLOG) is not touched"
+else no "an evidence record must not be touched" "$(diff "$SNAP/BACKLOG.md" "$T/BACKLOG.md" | head -4)"; fi
+cleanup
+
+# 5 — a phrase reworded until no pattern hits it must go loud and *touch no file*
+#     The failure mode worse than a wrong number is a quiet checker, because nobody knows what it
+#     cannot see.
+setup
+sed -i -E 's/ entries \([0-9]+%\)/ entries/' "$T/$SKILL"
+snap
+out=$(docheck); rc=$?
+if cmp -s "$T/$SKILL" "$ROOT/$SKILL"; then
+  no "cannot set up case 5" "'NNN entries (NN%)' not found in $SKILL — fix the test"
+elif [ "$rc" = 0 ]; then no "a vanished phrase must be reported" "check passed though the pattern no longer hits"
+elif ! printf '%s' "$out" | grep -q 'below the floor'; then
+  no "a vanished phrase must report 'below the floor'" "reported the wrong thing: $out"
+else
+  dobuild > /dev/null
+  if unchanged; then ok "phrase reworded out of reach: loud, and no file touched"
+  else no "a vanished phrase must touch no file" "$(diff -r "$SNAP" "$T" | head -4)"; fi
+fi
+cleanup
+
+printf '\npassed %d · failed %d\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

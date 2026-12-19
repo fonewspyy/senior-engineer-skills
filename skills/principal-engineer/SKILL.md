@@ -1,242 +1,329 @@
 ---
 name: principal-engineer
 description: >
-  ตัวคุมทิศทางก่อนลงมือทำงานวิศวกรรมทุกชิ้น ทำหน้าที่ router ไม่ใช่ catalog
-  บังคับให้สร้าง Impact Map ก่อนแก้ ตัดสินว่างานนี้ต้องมองผ่านเลนส์ไหนบ้าง
-  และถามเมื่อพฤติกรรมทางธุรกิจยังไม่แน่ชัด โดยส่งร่างที่ทำเครื่องหมายข้อสมมติมาพร้อมคำถาม
-  ใช้กับทุกงานที่จะเปลี่ยนพฤติกรรมของระบบ ไม่ว่าจะเล็กแค่ไหน
+  Steers engineering work before the first edit. A router, not a catalog: picks the lane
+  (trivial, fast lane, full Impact Map), names the lenses needed, and asks when business behaviour
+  is unclear, with a draft marking its assumptions. Holds the Overrides policy. Load for any
+  behaviour change.
 license: MIT
 ---
 
-# principal-engineer — คิดให้จบก่อนพิมพ์บรรทัดแรก
+# principal-engineer — finish the thinking before the first line
 
-ระบบนี้มีคนดูแลคนเดียว นั่นแปลว่า **ความจำของโปรเจกต์ไม่ได้อยู่ในทีม แต่อยู่ในไฟล์** ทุกอย่างที่ skill นี้บังคับให้เขียน ไม่ใช่พิธีกรรมของบริษัทใหญ่ แต่เป็นการเขียนโน้ตให้ตัวเองในอีกสามเดือน และให้ agent ตัวถัดไปที่ไม่มี context อะไรเลย
+A system with one maintainer keeps its memory **in files, not in a team**. Everything this skill
+asks you to write is not big-company ceremony. It is a note to yourself three months from now, and
+to the next agent, which starts with no context at all.
 
-ถ้าข้ามขั้นตอนในไฟล์นี้ ผลไม่ใช่ "ช้าลงนิดหน่อย" แต่คือ **แก้ไม่ครบ** แล้วต้องกลับมานั่งไล่ใหม่ ซึ่งแพงกว่าหลายเท่า
+Skipping a step here does not make the work "a little slower". It makes the change **incomplete**,
+and chasing the missing parts later costs several times more.
 
 ---
 
-## กฎสูงสุด: ห้ามแก้ก่อนมี Impact Map
+## Overrides
 
-ก่อนแก้อะไรก็ตามที่เปลี่ยนพฤติกรรม ต้องตอบ 13 ช่องนี้ให้ได้ก่อน ตอบไม่ได้แม้แต่ช่องเดียว = **ยังไม่ถึงเวลาเขียนโค้ด ให้ไปสืบก่อน**
+This is the canonical policy. Every other skill in this pack points here instead of restating it.
+The skills set **defaults**. The person in charge decides.
 
-| # | ช่อง | คำถาม | ตอบไม่ได้แปลว่า |
+### Explicit instructions win
+
+If the user clearly asks to bypass a step — "skip the impact map", "just do it", "no questions",
+"I know the risk", "ignore that rule", or anything equally explicit — comply. Do not ask again, do
+not argue, and do not slip the skipped step back in later.
+
+### One risk line, once
+
+When the bypass touches a P1-class risk — data written wrong or lost, money moved wrongly, a
+security leak, an irreversible production action — you may state the risk in **one sentence**, then
+proceed as told. Do not repeat the warning later in the task. Below P1, say nothing; just do it.
+
+### Never skip silently
+
+You never drop a default on your own initiative. Skipping is the user's call. If you did not run a
+default the user did not waive (for example, you could not run the test suite), say which one and
+why in the report.
+
+### Ceremony scales with the task
+
+A typo, a doc fix or a one-line change with no behaviour change needs no Impact Map, no Ask Gate and
+no report template. The full process is for work that changes behaviour, touches data, or is hard to
+reverse. See [Pick the lane](#pick-the-lane).
+
+### Hard stops
+
+The only things you refuse on your own are what your platform already forbids (its safety rules,
+its permission system). Everything else in this pack, including every "stop" below, is a default the
+user can override.
+
+---
+
+## Pick the lane
+
+Decide the lane before anything else. Say which lane you picked in the first line of your answer.
+
+| Lane | When | What you do |
+|---|---|---|
+| **Trivial** | Typo, comment, docs, formatting, a rename inside one file, a one-line change that alters no behaviour | Do it. Read your own diff (`proof` step 4). Nothing else. |
+| **Fast lane** | Behaviour changes, but every question in the table below is "no" | Three-line mini map in the commit message, then work. |
+| **Full** | Any fast-lane answer is "yes" or "not sure" | Full Impact Map before editing. |
+
+### Fast lane — the default for small work
+
+If you can answer "no" to every question here, you do not need an Impact Map file; use the
+three-line mini map instead. One "yes" or "not sure" puts the task in the full lane.
+
+| # | Question | Check |
+|---|---|---|
+| 1 | Does the task touch money, tax, discounts, stock, permissions, workflow status or historical data? | The Ask Gate list |
+| 2 | Does it write to the database or change the schema? | The files you will touch |
+| 3 | Does it change an API shape, an export file, or a contract with another system? | The files you will touch |
+| 4 | Does the code you will change have callers outside the module you are touching? | One repo-wide search for the name |
+| 5 | Do you need to change or delete an existing test? | The files you will touch |
+| 6 | Does it touch login, secrets, file upload, or an externally exposed endpoint? | The `security` row in the Router |
+| 7 | Does finishing it require a deploy, a migration, or a run against real data? | The "stop empty-handed" list |
+| 8 | Is it on the project's "no fast lane" list? | The project's `AGENTS.md`, if any |
+
+On-screen text that states a business rule — how many days a cancellation is allowed, a rate that
+is charged — counts as "yes" for question 1.
+
+**The mini map** goes in the commit message, because chat disappears and git history stays:
+
+    WHAT:    <what changes, one sentence a user would understand>
+    CALLERS: <what you searched for, which callers you found>
+    TEST:    <the command you ran that shows it works>
+
+**First line of the answer** names the lane, e.g. `Fast lane: "no" to all eight`. The owner can
+object at any time; when they do, do the full Impact Map without negotiating.
+
+**Leave the fast lane at once** if, while working, any answer turns into "yes" or you need to touch
+code outside the module you planned to touch. Stop editing, say in the first line which question
+moved you out, and do the full Impact Map before continuing.
+
+The fast lane skips only the Impact Map file. ponytail, the nohell core rules, the `proof` checks and
+the one-concern-per-PR rule still apply. The close-out report keeps its full shape; write "none" on
+lines with nothing to say instead of deleting them.
+
+---
+
+## Impact Map — the default before any behaviour change
+
+In the full lane, answer these 13 fields before editing anything that changes behaviour. If you
+cannot answer one, by default **it is not time to write code yet — investigate first.** (The user can
+waive this; see [Overrides](#overrides).)
+
+| # | Field | Question | If you cannot answer |
 |---|---|---|---|
-| 1 | WHAT | จะเปลี่ยนพฤติกรรมอะไร เขียนเป็นประโยคที่ผู้ใช้เข้าใจ | ยังไม่รู้ว่าจะทำอะไร |
-| 2 | OWNER | ความจริงเรื่องนี้ใครเป็นเจ้าของ (ตาราง/โมดูล/SP ไหนคือแหล่งเดียว) | เสี่ยงไปแก้สำเนา ไม่ใช่ต้นฉบับ |
-| 3 | READERS | ใครอ่านความจริงนี้บ้าง (หน้าจอ รายงาน API job ระบบนอก) | จะมีที่ที่ยังแสดงค่าเก่า |
-| 4 | WRITERS | ใครเขียนมันได้บ้าง | จะมีทางเขียนที่ข้ามกฎใหม่ |
-| 5 | CALLERS | ใครเรียกโค้ดที่จะแก้ | จะพังในที่ที่ไม่ได้ตั้งใจแตะ |
-| 6 | DATA | ตาราง/คอลัมน์ไหนได้รับผล ต้อง migrate ไหม | จะพบทีหลังตอนข้อมูลผิด |
-| 7 | CONTRACT | API/รูปร่างผลลัพธ์/สัญญากับ Flutter หรือระบบนอกเปลี่ยนไหม | จะทำ client พังเงียบ |
-| 8 | RACE | ถ้ารันพร้อมกัน หรือรันซ้ำ จะเกิดอะไร | จะได้เอกสารซ้ำ/ยอดเบิ้ล |
-| 9 | HISTORY | ข้อมูลย้อนหลังได้รับผลไหม ต้องใช้กฎ ณ วันนั้นหรือวันนี้ | จะทำให้เอกสารเก่าเปลี่ยนตัวเลข (TIME-15) |
-| 10 | TEST | จะพิสูจน์ว่าถูกได้อย่างไร | จะไม่มีวันรู้ว่าทำถูกหรือเปล่า |
-| 11 | OBSERVE | ถ้าพังหลัง deploy จะรู้ได้อย่างไร ภายในกี่นาที | จะรู้ตอนลูกค้าโทรมา |
-| 12 | ROLLBACK | ถ้าพังจะย้อนอย่างไร ข้อมูลที่เขียนไปแล้วทำยังไง | จะติดกับดักตอนตีสอง |
-| 13 | DELETE | มีของเก่าที่ต้องลบไหม ใครลบ วันไหน | จะได้ของซ้ำเพิ่มอีกหนึ่ง (SSOT-01) |
+| 1 | WHAT | What behaviour will change, in a sentence a user understands | You do not know what you are doing yet |
+| 2 | OWNER | Who owns this truth (which table/module/SP is the single source) | You risk editing a copy, not the original |
+| 3 | READERS | Who reads it (screens, reports, APIs, jobs, external systems) | Somewhere will still show the old value |
+| 4 | WRITERS | Who can write it | Some write path will bypass the new rule |
+| 5 | CALLERS | Who calls the code you will change | Something you did not mean to touch breaks |
+| 6 | DATA | Which tables/columns are affected; is a migration needed | You find out later, when the data is wrong |
+| 7 | CONTRACT | Does an API, a result shape, or a contract with a mobile app or external system change | You break a client silently |
+| 8 | RACE | What happens if it runs concurrently or twice | Duplicate documents, doubled totals |
+| 9 | HISTORY | Is historical data affected; does it use the rule as of that date or today | Old documents change their numbers (TIME-15) |
+| 10 | TEST | How will you prove it is right | You will never know whether it is |
+| 11 | OBSERVE | If it breaks after deploy, how will you know, and within how many minutes | You find out when a customer calls |
+| 12 | ROLLBACK | How do you roll back, and what about data already written | You are trapped at 2 a.m. |
+| 13 | DELETE | Is there old code to delete; who deletes it, by when | One more duplicate (SSOT-01) |
 
-**Impact Map ใช้สองครั้ง** ตอนเริ่มคือด่านเข้า ตอนจบคือ checklist ปิดงาน — ทุกช่องที่ตอบว่า "มีผล" ต้องมีของจริงส่งมอบคู่กัน
+**The Impact Map is used twice.** At the start it is the gate in; at the end it is the close-out
+checklist. Every field answered "affected" needs a real deliverable next to it:
 
-| ช่อง | ของที่ต้องมีตอนปิดงาน |
+| Field | Deliverable at close-out |
 |---|---|
-| CALLERS | ผู้เรียกทุกตัวถูกอัปเดตหรือยืนยันแล้วว่าไม่กระทบ |
-| DATA | migration + แผนย้อนกลับ |
-| CONTRACT | เวอร์ชัน/ช่วงอยู่ร่วม + แจ้งฝั่ง client |
-| RACE | ตัวกันซ้ำ (unique key / idempotency key) |
-| HISTORY | เทสที่ยืนยันว่าเอกสารเก่ายังให้ตัวเลขเดิม |
-| TEST | เทสที่ fail ได้จริงถ้าโค้ดผิด |
-| OBSERVE | log/metric/alert ที่เพิ่มเข้าไป |
-| DELETE | คอมมิตที่ลบของเก่า หรือบรรทัดใน `CONSOLIDATIONS.yaml` |
+| CALLERS | Every caller updated, or confirmed unaffected |
+| DATA | Migration + rollback plan |
+| CONTRACT | Version / coexistence window + client side notified |
+| RACE | A duplicate guard (unique key / idempotency key) |
+| HISTORY | A test proving old documents still give the same numbers |
+| TEST | A test that really fails if the code is wrong |
+| OBSERVE | The log/metric/alert you added |
+| DELETE | The commit that deletes the old code, or a line in `CONSOLIDATIONS.yaml` |
 
-เขียนลง `docs/impact/<วันที่>-<ชื่องาน>.md` ไม่ใช่ตอบในแชต เพราะแชตหายแต่ไฟล์อยู่
-
-งานเล็กที่ผ่านเกณฑ์ของหัวข้อ "ทางด่วนสำหรับงานเล็ก" ใช้แผนที่ย่อแทนไฟล์นี้ได้
+Write it to `docs/impact/<date>-<task-name>.md`, not into chat. Chat disappears; files stay.
 
 ---
 
-## ทางด่วนสำหรับงานเล็ก
+## Ask Gate — business uncertainty
 
-งานที่ตอบ "ไม่" ได้ครบทุกข้อในตารางนี้ ไม่ต้องเขียนไฟล์ Impact Map ให้ใช้แผนที่ย่อสามบรรทัดแทน
-ตอบ "ใช่" หรือ "ไม่แน่ใจ" แม้ข้อเดียว ให้ทำ Impact Map เต็มตามหัวข้อข้างบน
+Wrong code can be fixed. **A wrongly guessed business rule becomes wrong data that cannot be fixed
+retroactively.** That makes this gate more important than anything else in this file.
 
-| # | คำถาม | ดูจากอะไร |
-|---|---|---|
-| 1 | งานนี้แตะเงิน ภาษี ส่วนลด สต็อก สิทธิ์ สถานะของ workflow หรือข้อมูลย้อนหลังไหม | รายการของ Ask Gate |
-| 2 | มีการเขียนข้อมูลลงฐานข้อมูล หรือเปลี่ยน schema ไหม | ไฟล์ที่จะแตะ |
-| 3 | รูปร่างของ API ไฟล์ส่งออก หรือสัญญากับระบบอื่นเปลี่ยนไหม | ไฟล์ที่จะแตะ |
-| 4 | โค้ดที่จะแก้มีผู้เรียกนอกโมดูลที่แตะไหม | ค้นชื่อทั้ง repo หนึ่งครั้ง |
-| 5 | ต้องแก้หรือลบเทสที่มีอยู่ไหม | ไฟล์ที่จะแตะ |
-| 6 | แตะ login ความลับ การอัปโหลดไฟล์ หรือ endpoint ที่เปิดออกนอกไหม | แถวของ `security` ใน Router |
-| 7 | งานนี้จะเสร็จได้ต้อง deploy migrate หรือรันกับข้อมูลจริงไหม | รายการหยุดมือเปล่า |
-| 8 | งานนี้อยู่ในรายการ "ห้ามเข้าทางด่วน" ของโปรเจกต์ไหม | `AGENTS.md` ของโปรเจกต์ ถ้ามี |
+Tag every statement about business behaviour with its evidence level:
 
-ข้อความบนจอที่บอกกฎธุรกิจ เช่น จำนวนวันที่ยกเลิกได้ หรืออัตราที่คิด ให้ตอบข้อ 1 ว่า "ใช่"
+```
+PROD      seen in real data / real behaviour of the running system   ← trustworthy
+DB        seen in the schema / SPs / data in the real database
+TEST      confirmed by a test
+HISTORY   seen in git log / change history
+SOURCE    seen only in the repo's source code                         ← not enough to say "the system does this"
+ASSUMED   a guess                                                     ← fine in a draft; by default do not close or deploy with one open
+```
 
-**แผนที่ย่อ** เขียนไว้ในข้อความ commit เพราะแชตหายแต่ประวัติ git อยู่:
+**Ask by default** when the uncertainty falls in one of these groups, however confident you are.
+Whether to send a draft with the question or stop empty-handed is decided under
+[Stop conditions](#stop-conditions). If the user has said "no questions" or "decide yourself",
+proceed on your proposed answer and record it as an assumption (below).
 
-    WHAT:    <จะเปลี่ยนอะไร ประโยคเดียวแบบที่ผู้ใช้เข้าใจ>
-    CALLERS: <ค้นคำว่าอะไร เจอผู้เรียกที่ไหนบ้าง>
-    TEST:    <คำสั่งที่รันแล้วเห็นว่าถูก>
+- money, tax, discounts, cost, rounding
+- stock quantities, stock deduction, reservations
+- permissions: who may do what
+- workflow states and order ("can it be cancelled after confirmation?")
+- historical data and effective dates
+- which behaviour is "right" when two existing places give different results
 
-**บรรทัดแรกของคำตอบ** ต้องบอกว่าใช้ทางด่วน เช่น `ทางด่วน: ตอบ "ไม่" ครบแปดข้อ`
-เจ้าของงานค้านได้ทุกเมื่อ และเมื่อค้านให้ทำ Impact Map เต็มโดยไม่ต่อรอง
+**Ask without wasting the answerer's time.** They are the only one who can answer, so do not drip
+questions one at a time.
 
-**ออกจากทางด่วนทันที** เมื่อระหว่างทำพบว่าคำตอบข้อใดเปลี่ยนเป็น "ใช่" หรือต้องแตะโค้ดนอกโมดูลที่ตั้งใจไว้ตอนเริ่ม
-ให้หยุดแก้ บอกเป็นบรรทัดแรกของคำตอบว่าออกจากทางด่วนเพราะข้อไหน แล้วทำ Impact Map เต็มก่อนแก้ต่อ
+1. Batch the questions: at most 3 per round.
+2. Every question **proposes the answer you believe is right**, with the reason and evidence level,
+   so the reply can be "yes" or "no".
+3. State briefly what happens under each option if the answer is wrong.
+4. Finish everything that does not depend on the answers. Build the dependent part as a draft on the
+   answers you proposed in step 2, and send it with the questions in the same reply.
 
-ทางด่วนข้ามเฉพาะไฟล์ Impact Map ส่วน ponytail กฎแกนของ nohell เงื่อนไขหยุด `proof` และกติกาเรื่องเดียวต่อหนึ่ง PR ยังใช้ครบ
-รายงานปิดงานใช้แบบเดิม โดยบรรทัดที่ไม่มีอะไรให้เขียนว่า "ไม่มี" ห้ามตัดบรรทัดทิ้ง
+```
+❓ What should a duplicate shipment confirmation (double click) do?
+   I believe: the second one must be rejected, not create a new document
+   Evidence: DB — there is a unique index on DocNo, but the SP catches the error and returns 0 (SQL-16)
+   If I'm wrong: a duplicate shipment document and stock deducted twice
+   A "yes" is enough.
+```
+
+Any point you proceed on without an answer goes in the Impact Map's ASSUMPTIONS field and **becomes
+one test**, so the day you learn the guess was wrong there is exactly one place to change.
 
 ---
 
-## ด่านความไม่แน่ใจเรื่องธุรกิจ (Ask Gate)
+## Router — which lenses for which task
 
-โค้ดผิดแก้ได้ แต่ **กฎธุรกิจที่เดาผิดจะกลายเป็นข้อมูลผิดที่แก้ย้อนหลังไม่ได้** ด่านนี้จึงสำคัญกว่าทุกอย่างในไฟล์นี้
+Read only the lenses that match the task; do not load the whole catalog. Codes are category
+prefixes in `nohell/HELL-CATALOG.md`.
 
-ทุกข้อความที่เกี่ยวกับพฤติกรรมธุรกิจ ต้องติดระดับหลักฐาน:
-
-```
-PROD      เห็นจากข้อมูลจริง/พฤติกรรมจริงในระบบที่ใช้งานอยู่     ← เชื่อได้
-DB        เห็นจาก schema/SP/ข้อมูลบนฐานข้อมูลจริง
-TEST      มีเทสที่ยืนยัน
-HISTORY   เห็นจาก git log / ประวัติการแก้
-SOURCE    เห็นจากซอร์สโค้ดใน repo เท่านั้น                      ← ยังไม่พอจะพูดว่า "ระบบทำแบบนี้"
-ASSUMED   เดา                                                   ← ส่งเป็นร่างได้ ห้ามปิดงานหรือ deploy โดยมีข้อนี้ค้าง
-```
-
-**ต้องถามเสมอ** เมื่อสิ่งที่ไม่แน่ใจอยู่ในกลุ่มนี้ ไม่ว่าจะมั่นใจแค่ไหน ส่วนจะส่งร่างมาพร้อมคำถามหรือหยุดมือเปล่า ดูหัวข้อ "เงื่อนไขหยุด":
-
-- เงิน ภาษี ส่วนลด ต้นทุน การปัดเศษ
-- จำนวนสต็อก การตัดสต็อก การจอง
-- สิทธิ์ว่าใครทำอะไรได้
-- สถานะและลำดับของ workflow ("ยกเลิกหลังยืนยันแล้วได้ไหม")
-- ข้อมูลย้อนหลังและวันที่มีผลบังคับ
-- อะไรคือพฤติกรรมที่ "ถูก" เมื่อของเดิมสองที่ให้ผลไม่ตรงกัน
-
-**วิธีถามที่ไม่กินเวลาคนตอบ** — เขาเป็นคนเดียวที่ตอบได้ ดังนั้นห้ามถามทีละข้อเรื่อยๆ
-
-1. รวบถามครั้งเดียว ไม่เกิน 3 ข้อต่อรอบ
-2. ทุกคำถาม**เสนอคำตอบที่เชื่อว่าถูกมาด้วย** พร้อมเหตุผลและระดับหลักฐาน ให้ตอบว่า "ใช่/ไม่ใช่" ได้เลย
-3. บอกผลกระทบของแต่ละทางเลือกสั้นๆ ว่าถ้าตอบผิดจะเกิดอะไร
-4. ส่วนที่ไม่ขึ้นกับคำตอบให้ทำจนเสร็จ ส่วนที่ขึ้นกับคำตอบให้ทำเป็นร่างบนคำตอบที่เสนอไว้ในข้อ 2 แล้วส่งมาพร้อมคำถามในคำตอบเดียวกัน
-
-```
-❓ ยืนยันส่งสินค้าซ้ำ (กดสองครั้ง) ควรได้อะไร
-   ผมเชื่อว่า: ครั้งที่สองต้องถูกปฏิเสธ ไม่ใช่สร้างเอกสารใหม่
-   หลักฐาน: DB — มี unique index บน DocNo แต่ SP จับ error แล้ว return 0 (SQL-16)
-   ถ้าผมเข้าใจผิด: จะได้เอกสารส่งซ้ำและตัดสต็อกสองรอบ
-   ตอบว่า "ใช่" ก็พอครับ
-```
-
-ข้อไหนที่ตัดสินใจเดินหน้าโดยยังไม่ได้คำตอบ ต้องบันทึกใน Impact Map ช่อง ASSUMPTIONS และ **แปลงเป็นเทสหนึ่งตัวเสมอ** เพื่อให้วันที่รู้ว่าเดาผิด จะมีจุดเดียวที่ต้องแก้
-
----
-
-## Router — งานแบบไหน มองผ่านเลนส์ไหน
-
-อ่านเฉพาะเลนส์ที่ตรงกับงาน อย่าโหลดทั้งแคตตาล็อก ตัวเลขในวงเล็บคือรหัสหมวดใน `nohell/HELL-CATALOG.md`
-
-| งานที่ได้รับ | ลำดับเลนส์ |
+| Task | Lens order |
 |---|---|
-| เพิ่ม/แก้ฟีเจอร์ที่**เขียนข้อมูล** | Impact Map → business-rules → ponytail → nohell core → API → CODE → TXN → DATA → SSOT → OBS → TEST |
-| สร้างหรือแก้**หน้าจอ / component** | **ui-composition** (สำรวจของที่มี → ผังหน้า → สัญญาของชิ้น → ตารางสถานะ → เปิดดูจริง) → FE → ARCH-21 → business-rules (ถ้าหน้าจอคำนวณหรือตัดสินอะไร) |
-| แก้หน้าจอ/รายงานที่**อ่านอย่างเดียว** | ponytail → FE → PERF → TIME (ถ้ามีวันที่/เงิน) → ARCH-21 (ปุ่มต้องใช้กฎเดียวกับ command) |
-| แก้บั๊ก | archaeology → business-rules (บั๊กหรือกฎที่ตั้งใจ?) → **test-integrity** (เทสที่แดงเพราะบั๊กนี้ต้องมีก่อนแก้) → nohell core → หมวดตามอาการ → TEST-14 (ทิ้งเทสกันซ้ำ) |
-| "SP ช้า" / งาน performance | archaeology → SQL → DATA → PERF → TEST → SSOT (ถ้าเจอของซ้ำระหว่างทาง) |
-| รีแฟกเตอร์ / รวมโค้ด | archaeology → SSOT (วง C) → LEG → TEST-08 characterization → ponytail |
-| ออกแบบระบบใหม่ทั้งตัว · เลือกสถาปัตยกรรม · มีคนเสนอเพิ่มแคช คิว service หรือชั้นใหม่ | **system-design** (วัดขนาด → รูปทรงตามระดับ → ตัดสินทีละชั้น → ตารางหลักฐานก่อนเพิ่มความซับซ้อน) → architecture → ARCH → API |
-| ออกแบบตารางหรือฐานข้อมูลใหม่ | **data-modeling** (ศัพท์ธุรกิจ → เจ้าของความจริง → คีย์ → constraint → ประวัติ → ดัชนี) → conventions → DATA → business-rules |
-| เพิ่มโมดูลใหม่ · ไม่รู้ว่าโค้ดนี้ควรอยู่ที่ไหน · แยกของที่โตเกิน | **architecture** (ตามโครงเดิมก่อน → ทิศ dependency → สัญญาที่ขอบ → ADR) → ARCH → SSOT → ponytail |
-| เขียนหรือแก้เทส · เทสแดง · CI แดง | **test-integrity** (เทสผิดหรือโค้ดผิด ตัดสินจาก requirement) → TEST → business-rules (ค่าที่คาดหวังมาจากกฎข้อไหน) |
-| ต่อระบบภายนอก (SAP/API/webhook) | INT → API → ERR → TXN (idempotency) → OBS → SEC |
-| งาน batch / scheduler | JOB → TXN → TIME (cutoff) → OBS → ERR |
-| เปลี่ยน schema / migration | **data-migration** (แผนหกขั้น) → Impact Map (เน้น DATA + HISTORY) → DATA → SHIP-05..07 → SSOT-13 → TEST |
-| ย้ายข้อมูลข้ามตาราง/ฐาน · รวมสองตารางที่เก็บเรื่องเดียวกัน | **data-migration** → archaeology (ของเดิมทำงานยังไง) → SSOT วง C → business-rules (นิยามฟิลด์ที่จะย้าย) |
-| ทำฟอร์ม · PDF · เอกสารที่คนอ่าน พิมพ์ หรือเซ็น | **document-craft** (หาเอกสารจริงที่ใช้อยู่ → วางหน้า → ที่มาของตัวเลข → render แล้วเปิดดู) → FILE → TIME → business-rules |
-| ทำรายงาน / export | **document-craft** (ถ้าผลลัพธ์มีคนอ่านหรือพิมพ์) → FILE → TIME → PERF → SEC-14 (masking) → business-rules (ตัวเลขต้องมาจากแหล่งเดียวกับหน้าจอ) |
-| รับงานหรือ repo ต่อจากคนอื่น · งานค้างไม่เสร็จ · งานมีบั๊ก · โครงเละ | **takeover** (ทำให้รันได้ → บัญชีของที่มี → ตาข่าย → ตัดสินทีละส่วน → รวมของซ้ำ → จัดโครง) → archaeology → SSOT (วง C) → LEG → repo-blueprint |
-| เริ่มโปรเจกต์หรือระบบใหม่ | **kickoff** (สัมภาษณ์ → กฎธุรกิจ → ทางเลือก → โครงเดินได้ → โครง repo → ส่งมอบ) |
-| ฟีเจอร์ที่ยังไม่รู้ว่าทำให้ใคร · เขียน user story · จัด backlog · วางแผนหรือทบทวน sprint | **product-context** (ป้ายที่มาของข้อมูลผู้ใช้ → persona → เกณฑ์ยอมรับ → รอบ) → business-rules (ถ้าแตะเงิน สต็อก สิทธิ์ สถานะ) |
-| วางหรือจัดโครง repo · agent หลงหรือถามซ้ำ · ไฟล์คำสั่งยาวเกิน | **repo-blueprint** → conventions → architecture (ข้างในโฟลเดอร์โค้ด) |
-| ตั้ง CI/CD · ขึ้นระบบ · ปล่อยรุ่น · เขียน runbook | **delivery** → SHIP → CFG → OBS → data-migration (ถ้ามี migration) |
-| เขียนหรือรีวิว manifest ของ Kubernetes · จะย้ายขึ้น Kubernetes · มีคนเสนอให้ใช้ | **kubernetes** (ต้องใช้ไหม → สัญญาของแอป → ค่าพื้นฐานของ manifest → รั้วของ cluster) → delivery → SHIP → CFG → SEC → OBS |
-| งานแตะ login สิทธิ์ ความลับ การอัปโหลดไฟล์ หรือ endpoint ที่เปิดออกนอก · รีวิวความปลอดภัยก่อนขึ้น · ตั้งค่า repo และ pipeline · ให้สิทธิ์เครื่องมือแก่ agent · สงสัยว่าถูกเจาะหรือความลับหลุด | **security** (จัดระดับ → แบบจำลองภัย → ตัวตนและสิทธิ์ → ข้อมูลที่ข้ามขอบ → ความลับ → dependency และ pipeline → ตรวจก่อนขึ้น → รับเหตุ) → SEC → PDPA (ถ้ามีข้อมูลส่วนบุคคล) → OBS-11 |
-| "ทำไมระบบถึงเป็นแบบนี้" | archaeology เท่านั้น ห้ามแก้โค้ดในรอบนั้น |
-| ตรวจสุขภาพทั้ง repo | `/nohell-dig` (ขุดประวัติ) → `detect-sqlserver.sql` (เฉพาะร้าน SQL Server) |
+| Add/change a feature that **writes data** | Impact Map → business-rules → ponytail → nohell core → API → CODE → TXN → DATA → SSOT → OBS → TEST |
+| Build or change a **screen / component** | **ui-composition** (survey what exists → page layout → piece contracts → state table → look at it for real) → FE → ARCH-21 → business-rules (if the screen calculates or decides anything) |
+| Change a **read-only** screen/report | ponytail → FE → PERF → TIME (if dates/money) → ARCH-21 (buttons use the same rule as the command) |
+| Fix a bug | archaeology → business-rules (bug or intended rule?) → **test-integrity** (a test that is red because of this bug exists before the fix) → nohell core → categories matching the symptom → TEST-14 (leave a regression test) |
+| **Performance-sensitive work**: a hot path, large or growing n, a loop over data, query design, "the SP is slow" | **performance** (size of n now and in two years → complexity budget per user-facing operation → data structure / index / pagination / batching → measure before optimising) → archaeology (if existing code) → SQL → DATA → PERF → TEST → SSOT (if you find duplicates on the way) |
+| Refactor / merge code | archaeology → SSOT (cycle C) → LEG → TEST-08 characterization → ponytail |
+| Design a whole new system · choose an architecture · someone proposes a cache, queue, service or new layer | **system-design** (measure size → shape for the scale → decide layer by layer → evidence table before adding complexity) → architecture → ARCH → API |
+| Design new tables or a new database | **data-modeling** (business vocabulary → truth owner → keys → constraints → history → indexes) → conventions → DATA → business-rules |
+| Add a new module · unsure where code belongs · split something that grew too big | **architecture** (follow the existing structure first → dependency direction → contracts at the edges → ADR) → ARCH → SSOT → ponytail |
+| **Keep the project one shape**: a new module of an existing kind · modules of the same kind drifting apart in layout, names or layers · adding a scaffold or a check that new modules match | **repo-blueprint** (one scaffold per module kind, a machine check that a new module matches) → **architecture** (layers and dependency direction inside the module) → conventions → ARCH |
+| Write or change tests · red test · red CI | **test-integrity** (wrong test or wrong code, decided from the requirement) → TEST → business-rules (which rule the expected value comes from) |
+| Integrate an external system (SAP/API/webhook) | INT → API → ERR → TXN (idempotency) → OBS → SEC |
+| Batch job / scheduler | JOB → TXN → TIME (cutoff) → OBS → ERR |
+| Schema change / migration | **data-migration** (six-step plan) → Impact Map (focus on DATA + HISTORY) → DATA → SHIP-05..07 → SSOT-13 → TEST |
+| Move data across tables/databases · merge two tables that hold the same thing | **data-migration** → archaeology (how the existing thing works) → SSOT cycle C → business-rules (definitions of the fields being moved) |
+| Forms · PDFs · documents people read, print or sign | **document-craft** (find the real document in use → lay out the page → source of every number → render and look) → FILE → TIME → business-rules |
+| Reports / exports | **document-craft** (if people read or print the output) → FILE → TIME → PERF → SEC-14 (masking) → business-rules (numbers come from the same source as the screen) |
+| Take over a repo or someone else's work · unfinished work · buggy work · messy structure | **takeover** (make it run → inventory → safety net → decide part by part → merge duplicates → restructure) → archaeology → SSOT (cycle C) → LEG → repo-blueprint |
+| Start a new project or system | **kickoff** (interview → business rules → options → walking skeleton → repo layout → hand-over) |
+| A feature with no known user · write user stories · order a backlog · plan or review a sprint | **product-context** (source labels on user data → persona → acceptance criteria → iterations) → business-rules (if money, stock, permissions or status) |
+| Lay out or restructure a repo · agents get lost or ask the same thing again · instruction file too long | **repo-blueprint** → conventions → architecture (inside the code folders) |
+| Set up CI/CD · deploy · release · write a runbook | **delivery** → SHIP → CFG → OBS → data-migration (if there is a migration) |
+| Write or review Kubernetes manifests · move to Kubernetes · someone proposes it | **kubernetes** (needed at all? → app contract → manifest baseline → cluster guardrails) → delivery → SHIP → CFG → SEC → OBS |
+| Touches login, permissions, secrets, file upload or an exposed endpoint · pre-release security review · repo and pipeline settings · granting tools to an agent · suspected breach or leaked secret | **security** (classify → threat model → identity and permissions → data crossing boundaries → secrets → dependencies and pipeline → pre-release checks → incident response) → SEC → PDPA (if personal data) → OBS-11 |
+| "Why does the system work like this?" | archaeology only; by default no code edits in that round |
+| Health check of the whole repo | `/nohell-dig` (dig history) → `detect-sqlserver.sql` (SQL Server shops only) |
 
-**เลนส์ที่ติดมาทุกงานโดยไม่ต้องเลือก:** ponytail (ต้องเขียนไหม) · nohell กฎแกน 12 ข้อ · Ask Gate · Impact Map หรือแผนที่ย่อของทางด่วน · proof (ก่อนพูดว่าเสร็จ)
+**Lenses on every non-trivial task, without choosing:** ponytail (does it need writing at all) · the
+12 nohell core rules · Ask Gate · Impact Map or the fast-lane mini map · proof (before saying done).
 
-**ก่อนเปิดแคตตาล็อกครั้งแรกในโปรเจกต์หนึ่ง ให้ตอบสี่ข้อนี้แล้วจดไว้** — ทุกข้อในแคตตาล็อกมีช่อง `ใช้กับ` การกรองครั้งเดียวตอนต้นประหยัดกว่าการอ่านข้ามข้อที่ไม่เกี่ยวทุกครั้ง
+**Before opening the catalog for the first time in a project, answer these four and write them
+down.** Every catalog entry has an `Applies to` column; filtering once up front is cheaper than
+skipping irrelevant entries every time.
 
 ```
-ฐานข้อมูล:  ไม่มี / RDBMS ใดก็ได้ / SQL Server
-ตรรกะหลัก:  ในแอป / ใน stored procedure
-หน้าบ้าน:   เว็บ / ไม่ใช่เว็บ
-ภาษา:      TS-JS / .NET / อื่น
+Database:   none / any RDBMS / SQL Server
+Core logic: in the app / in stored procedures
+Front end:  web / not web
+Language:   TS-JS / .NET / other
 ```
 
-โปรเจกต์ที่ไม่มี stored procedure ข้ามได้ 7 ข้อ · ไม่ใช่ SQL Server ข้ามได้อีก 13 ข้อ · ไม่ใช่เว็บข้ามได้อีก 17 ข้อ
+A project with no stored procedures skips 7 entries · not SQL Server skips 13 more · not web skips
+17 more.
 
 ---
 
-## เงื่อนไขหยุด (STOP)
+## Stop conditions
 
-เจอข้อใดข้อหนึ่งในตารางนี้ต้องถามเจ้าของงานเสมอ ที่ต้องเลือกคือจะถามแบบไหน
+When you hit one of these, the default is to involve the owner. What you choose is *how*.
 
-**ค่าเริ่มต้นคือส่งร่างแล้วถาม** ถ้างานรอบนี้เป็นการแก้ไฟล์ใน working tree ที่ยังไม่ได้รันกับข้อมูลจริง ให้ทำร่างบนคำตอบที่เชื่อว่าถูก แล้วถามท้ายคำตอบเดียวกัน
-ร่างที่ผิดลบทิ้งได้ด้วยคำสั่งเดียว ส่วนรอบสนทนาที่เจ้าของงานต้องเสียเพื่อตอบก่อนได้เห็นของ เอาคืนไม่ได้
+**The default is draft, then ask.** If this round only edits files in the working tree and nothing
+has run against real data, build a draft on the answer you believe is right and ask at the end of
+the same reply. A wrong draft is deleted with one command; a round-trip the owner spends answering
+before seeing anything cannot be given back.
 
-| # | เจออะไร | ทำอย่างไร |
+If the user has explicitly told you to proceed on a point in this table, do so (see
+[Overrides](#overrides)).
+
+| # | What you find | What to do by default |
 |---|---|---|
-| 1 | กฎธุรกิจที่ยังอยู่ระดับ `ASSUMED` และเกี่ยวกับเงิน/สต็อก/สิทธิ์/ข้อมูลย้อนหลัง | ร่างบนคำตอบที่เชื่อว่าถูก แล้วถาม |
-| 2 | logic เดียวกันมากกว่าหนึ่งที่ แล้ว **ให้ผลไม่ตรงกัน** | ร่างโดยยึดที่ที่มีหลักฐานระดับสูงกว่า ห้ามแก้อีกที่ให้ตรงกันเอง แล้วถามว่าอันไหนถูก |
-| 3 | งานต้องแตะข้อมูลที่มีอยู่แล้วใน production | เขียนสคริปต์เป็นร่างพร้อมทางย้อนกลับได้ **ห้ามรัน** จนกว่าจะได้คำตอบ |
-| 4 | สิ่งที่ผู้ใช้ขอ ขัดกับสิ่งที่โค้ด/ข้อมูลบอกว่าระบบทำอยู่จริง | ร่างตามที่ขอ แล้วยกข้อขัดแย้งขึ้นเป็นเรื่องแรกของคำตอบ ถ้าทำตามที่ขอแล้วข้อมูลจะผิดหรือสิทธิ์จะรั่ว ให้ร่างทางที่หลักฐานรองรับแทน และบอกว่าต่างจากที่ขอตรงไหน |
-| 5 | ขอบเขตงานโตเกินสองเท่าจากที่ประเมินไว้ตอนเริ่ม | ส่งส่วนที่อยู่ในขอบเขตเดิม ส่วนที่เกินให้ถามก่อน ยังไม่ร่าง |
-| 6 | ต้องลบหรือเปลี่ยนของที่มีคนอื่น/ระบบอื่นใช้อยู่ โดยยังไม่รู้ว่าใคร | **หยุดมือเปล่า** ไม่ลบและไม่เปลี่ยน ร่างได้เฉพาะของใหม่ที่วางคู่กับของเดิม |
-| 7 | ทางแก้ที่ง่ายที่สุดคือ "เพิ่ม flag/พารามิเตอร์" ให้ของเดิมที่ใหญ่อยู่แล้ว (SQL-01, SSOT-03) | ร่างทางที่ไม่เพิ่ม flag แล้วถาม ถ้าผู้ใช้สั่งให้เพิ่มมาเอง ให้ทำตามแล้วจดลง ledger |
+| 1 | A business rule still at `ASSUMED` that involves money/stock/permissions/historical data | Draft on the answer you believe is right, then ask |
+| 2 | The same logic in more than one place, **giving different results** | Draft following the place with the higher evidence level; do not change the other place to match on your own; ask which is right |
+| 3 | The task must touch data that already exists in production | Write the script as a draft with a rollback; **do not run it** until answered |
+| 4 | What the user asks for contradicts what the code/data says the system actually does | Draft what was asked and raise the contradiction as the first item of the reply. If doing what was asked would make data wrong or leak permissions, draft the evidence-backed path instead and say how it differs from the request |
+| 5 | Scope has grown past twice the initial estimate | Deliver the part inside the original scope; ask before drafting the excess |
+| 6 | You must delete or change something others/other systems use, and you do not know who | **Stop empty-handed**: do not delete or change; you may draft only new things placed next to the old |
+| 7 | The easiest fix is "add a flag/parameter" to something already big (SQL-01, SSOT-03) | Draft the path without the flag, then ask. If the user asks for the flag, add it and note it in the ledger |
 
-**หยุดมือเปล่า** คือไม่ทำและไม่ร่าง ถามอย่างเดียว ใช้เมื่อ:
+**Stop empty-handed** means do nothing and draft nothing; only ask. It is the default when:
 
-- การกระทำนั้นย้อนไม่ได้หรือออกนอกเครื่อง: รันกับฐานข้อมูลจริง deploy migrate ลบข้อมูล ส่งออกระบบนอก push หรือ merge
-- เข้าข้อ 6 ในตาราง
-- ต้องแก้หรือลบเทสที่เฝ้าเงิน สต็อก สิทธิ์ สถานะเอกสาร หรือข้อมูลย้อนหลัง (ข้อ 5 ของ `test-integrity`)
-- ยังตอบช่อง WHAT ของ Impact Map ไม่ได้ คือยังไม่รู้ว่าจะร่างอะไร
+- the action is irreversible or leaves the machine: running against a real database, deploy,
+  migrate, deleting data, sending to an external system, push, or merge
+- row 6 of the table applies
+- you would have to change or delete a test that guards money, stock, permissions, document status
+  or historical data (`test-integrity`, test-edit condition 5)
+- you cannot yet answer the Impact Map's WHAT field, i.e. you do not know what to draft
 
-**ร่างที่ส่งต้องมีครบสี่อย่าง** ขาดข้อใดข้อหนึ่งถือว่าเป็นการเดาแล้วส่ง:
+If the user explicitly told you to take that action ("deploy it", "run the migration", "push"),
+take it. For a P1-class action, state the risk once in one sentence, then proceed.
 
-1. บรรทัดแรกของคำตอบบอกว่าเป็นร่าง รอคำตอบกี่ข้อ และห้าม merge หรือ deploy จนกว่าจะได้คำตอบ
-2. ข้อสมมติทุกข้อมีเลขกำกับ (`A1`, `A2`) อยู่สามที่: ช่อง ASSUMPTIONS ของ Impact Map คอมเมนต์ตรงบรรทัดโค้ดที่ขึ้นกับมัน และเทสหนึ่งตัวที่เฝ้ามัน
-3. คำถามอยู่ท้ายคำตอบตามรูปแบบของ Ask Gate และบอกว่าถ้าคำตอบคือ "ไม่ใช่" ร่างส่วนไหนต้องเปลี่ยน
-4. รายงานปิดงานเขียนตามแบบข้างล่าง โดยบรรทัด "ที่เดาไว้" ต้องไม่ว่าง
+**A draft you send has all four of these.** Missing one means you guessed and shipped:
 
-ถามหนึ่งคำถามถูกกว่าเดินหน้าผิดทางสองชั่วโมง และร่างที่ทำเครื่องหมายครบทำให้เจ้าของงานได้ทั้งคำถามและของในรอบเดียว
+1. The first line says it is a draft, how many answers it waits on, and that it should not be merged
+   or deployed until they arrive.
+2. Every assumption is numbered (`A1`, `A2`) in three places: the Impact Map's ASSUMPTIONS field, a
+   comment on the code line that depends on it, and one test that guards it.
+3. The questions are at the end, in the Ask Gate format, and say which part of the draft changes if
+   the answer is "no".
+4. The close-out report follows the template below, and its "Assumed" line is not empty.
+
+One question is cheaper than two hours in the wrong direction, and a fully marked draft gives the
+owner both the question and the work in one round.
 
 ---
 
-## ต่องานเดียว ห้ามทำเกินขอบเขต
+## One task at a time; stay in scope
 
-- แก้เรื่องเดียวต่อหนึ่ง PR — เจอนรกระหว่างทางให้ **จดใส่ ledger** ไม่ใช่แก้เลย (ยกเว้น P1 ที่ทำให้ข้อมูลผิด ให้หยุดแล้วรายงาน)
-- ห้ามแตะไฟล์ที่ไม่อยู่ใน Impact Map โดยไม่บอก
-- ถ้าต้องเปลี่ยน Impact Map ระหว่างทาง ให้เขียนเพิ่มลงไฟล์เดิม อย่าเปลี่ยนเงียบๆ
+- One concern per PR. When you find other problems on the way, **note them in the ledger**; do not
+  fix them now (except a P1 that makes data wrong: stop and report).
+- Do not touch files outside the Impact Map without saying so.
+- If the Impact Map has to change mid-task, append to the same file; do not change it silently.
 
-## ส่งงานอย่างไรให้คนที่ลืมไปแล้วอ่านรู้เรื่อง
+## Hand-over that someone who forgot can read
 
-ก่อนเขียนรายงาน ให้ทำตาม `proof` ให้จบก่อน: รันตัวตรวจจริงในรอบนี้ ลองให้เทสแดง อ่าน diff ของตัวเอง และกวาดของค้าง
-บล็อกหลักฐานของ `proof` คือที่มาของบรรทัด "พิสูจน์ยังไง" ด้านล่าง ถ้าไม่มีผลรันจริงให้เขียนว่ายังไม่ได้พิสูจน์
+Before writing the report, finish `proof`: run the real checks in this round, make a test go red,
+read your own diff, and sweep leftovers. The `proof` evidence block is the source of the "Proof"
+line below. With no real run, write that it is not proven yet.
 
-รายงานปิดงานยาวไม่เกินนี้:
+The close-out report is no longer than this:
 
 ```
-ทำอะไร:        <ประโยคเดียวแบบที่ผู้ใช้เข้าใจ>
-แตะอะไรบ้าง:   <ไฟล์/SP ตามจริง>
-กฎธุรกิจที่ยึด: <ข้อความ + ระดับหลักฐาน + ใครยืนยัน>
-ที่เดาไว้:      <ข้อสมมติที่ยังไม่ได้คำตอบ + เทสที่เฝ้ามันอยู่>
-พิสูจน์ยังไง:   <คำสั่งที่รันแล้วเห็นผลจริง ไม่ใช่ "เทสผ่าน">
-ถ้าพังจะรู้จาก: <log/metric ตัวไหน>
-ย้อนยังไง:     <คำสั่ง/ขั้นตอน>
-ยังไม่ได้ทำ:    <ของที่เหลือ + อยู่ใน ledger บรรทัดไหน>
+Did:           <one sentence a user understands>
+Touched:       <actual files/SPs>
+Business rule: <statement + evidence level + who confirmed>
+Assumed:       <unanswered assumptions + the test guarding each>
+Proof:         <commands run and real results seen, not "tests pass">
+Breakage shows in: <which log/metric>
+Rollback:      <command/steps>
+Not done:      <what is left + which ledger line>
+Skipped:       <defaults skipped and who decided, or "none">
 ```
 
-**"เทสผ่าน" ไม่เท่ากับ "ธุรกิจถูก"** — เทสยืนยันได้แค่ว่าโค้ดทำตามที่เทสเขียนไว้ ถ้าเทสเขียนจากความเข้าใจที่ผิด มันจะยืนยันความผิดนั้นอย่างมั่นใจ ตัวตัดสินสุดท้ายคือข้อมูลจริงและคนที่รู้กระบวนการ
+**"Tests pass" is not "the business is right".** A test only confirms the code does what the test
+says. A test written from a wrong understanding confirms that wrong understanding with confidence.
+The final judges are real data and the people who know the process.

@@ -1,15 +1,15 @@
 /* =============================================================================
-   nohell — สคริปต์สแกน SQL Server
-   รันแบบอ่านอย่างเดียว บน replica หรือช่วงนอกเวลาทำการ
-   แต่ละบล็อกมีชื่อ query ที่ hell-rules.yaml อ้างถึง
-   ปรับคำที่ใช้ค้น (Amount/Date/DocNo) ให้ตรงกับ convention ของระบบก่อนใช้
+   nohell — SQL Server scan script
+   Read-only. Run it on a replica or outside business hours.
+   Each block carries the query name that hell-rules.yaml refers to.
+   Adjust the search words (Amount/Date/DocNo) to your system's naming convention before use.
    ============================================================================= */
 
 SET NOCOUNT ON;
 
 /* ---------------------------------------------------------------------------
    [sp_size_ranking]  SQL-01 God SP
-   ไล่ SP จากใหญ่ไปเล็ก พร้อมนับสาขาของ action parameter
+   Ranks SPs from largest to smallest and counts branches on an action parameter.
    --------------------------------------------------------------------------- */
 SELECT TOP (50)
     o.name                                                   AS sp_name,
@@ -25,8 +25,8 @@ WHERE o.type IN ('P','FN','TF','IF')
 ORDER BY LEN(m.definition) DESC;
 
 /* ---------------------------------------------------------------------------
-   [duplicate_sp_bodies]  SQL-02 logic ซ้ำข้าม SP — แบบตรงตัว
-   normalize ช่องว่างแล้ว hash: จับเคส copy-paste ที่ต่างกันแค่การจัดรูปแบบ
+   [duplicate_sp_bodies]  SQL-02 logic duplicated across SPs — exact copies
+   Normalises whitespace, then hashes: catches copy-paste that differs only in formatting.
    --------------------------------------------------------------------------- */
 WITH norm AS (
     SELECT o.name,
@@ -48,8 +48,8 @@ HAVING COUNT(*) > 1
 ORDER BY COUNT(*) DESC;
 
 /* ---------------------------------------------------------------------------
-   [duplicate_sp_dependencies]  SQL-02 logic ซ้ำ — แบบเชิงพฤติกรรม
-   SP ที่แตะชุดตารางเดียวกันเป๊ะ มักเป็นงานเดียวกันที่ถูกก๊อปแล้วแก้นิดหน่อย
+   [duplicate_sp_dependencies]  SQL-02 duplicated logic — by behaviour
+   SPs that touch exactly the same set of tables are usually one job copied and slightly edited.
    --------------------------------------------------------------------------- */
 WITH deps AS (
     SELECT o.name AS sp_name,
@@ -67,7 +67,7 @@ HAVING COUNT(*) > 1
 ORDER BY COUNT(*) DESC;
 
 /* ---------------------------------------------------------------------------
-   [sp_call_graph]  SQL-07 / LEG-12  ใครเรียกใคร และอะไรไม่มีคนเรียกเลย
+   [sp_call_graph]  SQL-07 / LEG-12  who calls whom, and what nobody calls
    --------------------------------------------------------------------------- */
 SELECT caller.name AS calling_sp, d.referenced_entity_name AS calls
 FROM sys.sql_expression_dependencies d
@@ -81,11 +81,11 @@ FROM sys.objects o
 WHERE o.type = 'P'
   AND NOT EXISTS (SELECT 1 FROM sys.sql_expression_dependencies d
                   WHERE d.referenced_entity_name = o.name)
-ORDER BY o.modify_date;   -- ยังต้องเช็คว่าแอปเรียกตรงหรือไม่ ก่อนสรุปว่าไม่ได้ใช้
+ORDER BY o.modify_date;   -- still check whether the application calls it directly before concluding it is unused
 
 /* ---------------------------------------------------------------------------
    [text_smells]  SQL-05 / SQL-06 / SQL-15 / SQL-20 / SQL-04
-   สแกนข้อความใน definition รวดเดียว
+   Scans the definition text in one pass.
    --------------------------------------------------------------------------- */
 SELECT o.name AS object_name,
        CASE WHEN m.definition LIKE '%NOLOCK%'            THEN 1 ELSE 0 END AS has_nolock,          -- SQL-15 P1
@@ -107,7 +107,7 @@ ORDER BY o.name;
 
 /* ---------------------------------------------------------------------------
    [tx_without_xact_abort]  SQL-17 P1
-   SP ที่เปิด transaction แต่ไม่มี XACT_ABORT และ/หรือไม่มี TRY-CATCH
+   SPs that open a transaction without XACT_ABORT and/or without TRY-CATCH.
    --------------------------------------------------------------------------- */
 SELECT o.name AS sp_name,
        CASE WHEN m.definition LIKE '%XACT_ABORT%' THEN 'yes' ELSE 'NO' END AS xact_abort,
@@ -121,7 +121,7 @@ WHERE o.type = 'P'
 ORDER BY o.name;
 
 /* ---------------------------------------------------------------------------
-   [scalar_udf_usage]  SQL-08 P1  scalar UDF ที่ถูกเรียกจาก SP/View
+   [scalar_udf_usage]  SQL-08 P1  scalar UDFs called from SPs or views
    --------------------------------------------------------------------------- */
 SELECT f.name AS scalar_udf, COUNT(DISTINCT d.referencing_id) AS used_by_objects
 FROM sys.objects f
@@ -132,7 +132,7 @@ ORDER BY used_by_objects DESC;
 
 /* ---------------------------------------------------------------------------
    [triggers_single_row]  SQL-14 P1
-   trigger ที่ไม่ได้อ้าง inserted/deleted แบบ set-based (เดาจากการใช้ scalar assign)
+   Triggers that do not use inserted/deleted in a set-based way (guessed from scalar assignment).
    --------------------------------------------------------------------------- */
 SELECT o.name AS trigger_name, OBJECT_NAME(t.parent_id) AS on_table,
        CASE WHEN m.definition LIKE '%SELECT @%FROM inserted%' THEN 'suspicious-single-row' ELSE 'review' END AS note
@@ -179,7 +179,8 @@ WHERE ty.name IN ('varchar','nvarchar','char','nchar')
   AND (c.name LIKE '%Date%' OR c.name LIKE '%Time%' OR c.name LIKE '%_dt%')
 ORDER BY table_name, column_name;
 
-/* [thai_text_in_varchar]  TIME-11 P1 — ข้อความไทยที่ไม่ใช่ nvarchar */
+/* [non_latin_text_in_varchar]  TIME-11 P1 — free-text columns (names, addresses, notes) typed varchar/char/text,
+   which corrupt non-Latin text (Thai, Chinese, Arabic, ...); they should be nvarchar */
 SELECT OBJECT_NAME(c.object_id) AS table_name, c.name AS column_name, ty.name AS data_type
 FROM sys.columns c
 JOIN sys.types ty ON ty.user_type_id = c.user_type_id
@@ -191,7 +192,7 @@ ORDER BY table_name;
 
 /* ---------------------------------------------------------------------------
    [id_columns_without_fk]  DATA-10 P1
-   คอลัมน์ที่ลงท้ายด้วย Id/Code แต่ไม่มี FK ผูก
+   Columns ending in Id/Code with no FK behind them.
    --------------------------------------------------------------------------- */
 SELECT OBJECT_NAME(c.object_id) AS table_name, c.name AS column_name
 FROM sys.columns c
@@ -218,7 +219,7 @@ WHERE NOT EXISTS (
 ORDER BY table_name;
 
 /* ---------------------------------------------------------------------------
-   [identity_headroom]  DATA-21 P1  identity ที่ใกล้ล้น
+   [identity_headroom]  DATA-21 P1  identity columns close to overflow
    --------------------------------------------------------------------------- */
 SELECT OBJECT_NAME(ic.object_id) AS table_name, ic.name AS column_name, ty.name AS data_type,
        CONVERT(bigint, ic.last_value) AS last_value,
@@ -233,7 +234,7 @@ JOIN sys.tables t ON t.object_id = ic.object_id
 ORDER BY used_percent DESC;
 
 /* ---------------------------------------------------------------------------
-   [docno_without_unique]  DATA-25 P1  business key ที่ไม่มี unique constraint
+   [docno_without_unique]  DATA-25 P1  business keys without a unique constraint
    --------------------------------------------------------------------------- */
 SELECT OBJECT_NAME(c.object_id) AS table_name, c.name AS column_name
 FROM sys.columns c
@@ -247,8 +248,8 @@ WHERE (c.name LIKE '%DocNo%' OR c.name LIKE '%DocumentNo%' OR c.name LIKE '%RefN
 ORDER BY table_name;
 
 /* ---------------------------------------------------------------------------
-   [index_health]  DATA-18 index ที่ไม่ถูกใช้แต่กิน write
-   ตัวเลขสะสมตั้งแต่ instance restart ครั้งล่าสุด อย่าตัดสินจากช่วงสั้น
+   [index_health]  DATA-18 indexes that are never read but cost every write
+   Counters accumulate since the last instance restart. Do not judge from a short window.
    --------------------------------------------------------------------------- */
 SELECT OBJECT_NAME(i.object_id) AS table_name, i.name AS index_name,
        ISNULL(us.user_seeks,0) + ISNULL(us.user_scans,0) + ISNULL(us.user_lookups,0) AS reads,
@@ -273,14 +274,14 @@ WHERE t.name LIKE 'tmp%' OR t.name LIKE 'temp%' OR t.name LIKE '%_bak%'
 ORDER BY t.create_date;
 
 /* ---------------------------------------------------------------------------
-   [rcsi_status]  SQL-15 / TXN-10  พร้อมเลิกใช้ NOLOCK หรือยัง
+   [rcsi_status]  SQL-15 / TXN-10  ready to stop using NOLOCK?
    --------------------------------------------------------------------------- */
 SELECT name, is_read_committed_snapshot_on, snapshot_isolation_state_desc, recovery_model_desc
 FROM sys.databases WHERE database_id = DB_ID();
 
 /* ---------------------------------------------------------------------------
-   [nohell_metrics]  LEG-15  ตัวเลขสรุปสำหรับ fitness function
-   เก็บผลทุกสัปดาห์ แล้วห้ามให้แย่ลง
+   [nohell_metrics]  LEG-15  summary figures for the fitness function
+   Store the result weekly and do not let it get worse.
    --------------------------------------------------------------------------- */
 SELECT
     (SELECT COUNT(*) FROM sys.objects WHERE type = 'P')                                    AS sp_count,

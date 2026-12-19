@@ -1,170 +1,213 @@
 ---
 name: data-modeling
 description: >
-  วิธีออกแบบโครงข้อมูลใหม่ตั้งแต่ศัพท์ธุรกิจถึงตารางที่พร้อมใช้ — หาเอนทิตีและเจ้าของความจริง
-  เลือกคีย์ วางความสัมพันธ์ ให้ฐานข้อมูลบังคับกฎด้วย constraint เลือกชนิดของเงิน เวลา และสถานะ
-  เก็บประวัติและข้อมูลที่มีผลตามช่วงเวลา วางดัชนีจากคำถามที่ระบบถามจริง และตรวจด้วยข้อมูลจริงก่อนใช้
-  ใช้เมื่อจะสร้างตารางหรือกลุ่มตารางใหม่ เพิ่มเอนทิตีใหม่ ออกแบบ schema ของฟีเจอร์
-  หรือรีวิว schema ที่คนอื่นเสนอ (เปลี่ยนตารางที่มีข้อมูลจริงอยู่แล้ว ให้ใช้ data-migration)
+  How to design a new data structure from business vocabulary to tables ready for use: find the
+  entities and the owner of each fact, choose keys, lay out relationships, let the database enforce
+  rules with constraints, pick types for money, time and status, keep history and time-effective
+  data, place indexes from the questions the system really asks, and test against real data before
+  use. Load it when creating a table or group of tables, adding an entity, designing a feature's
+  schema, or reviewing a schema someone else proposed. For changing tables that already hold real
+  data, use data-migration.
 license: MIT
 ---
 
-# data-modeling — โครงข้อมูลอยู่นานกว่าโค้ดทุกบรรทัดที่อ่านมัน
+# data-modeling — the data structure outlives every line of code that reads it
 
-โค้ดที่เขียนผิดแก้ได้ในบ่ายเดียว ตารางที่ออกแบบผิดแล้วมีข้อมูลจริงอยู่ข้างใน ต้องแก้ด้วยการย้ายข้อมูลหกขั้น
-ระบบส่วนมากเปลี่ยน framework ได้หลายรอบบน schema เดิม เวลาที่ใช้กับ schema ตอนต้นจึงคืนทุนมากกว่าเวลาที่ใช้กับส่วนอื่น
+See principal-engineer § Overrides.
 
-agent มักออกแบบตารางจากหน้าจอที่ถูกสั่งให้ทำ ได้ตารางที่พอดีกับหน้าจอนั้นและไม่พอดีกับธุรกิจ
-ไฟล์นี้ให้เริ่มจากธุรกิจ แล้วจบที่การลองกับข้อมูลจริง
+Wrong code can be fixed in an afternoon. A wrongly designed table with real data in it is fixed by
+a six-step data migration. Most systems change framework several times on the same schema, so time
+spent on the schema early pays back more than time spent anywhere else.
 
----
-
-## กฎเหล็กสองข้อ
-
-1. **กฎที่ฐานข้อมูลบังคับได้ ให้ฐานข้อมูลบังคับ** การตรวจในแอปอย่างเดียวจะถูกข้ามโดยสคริปต์แก้ข้อมูล งาน import และโค้ดเส้นที่สองที่เขียนทีหลัง (`DATA-25`, `DATA-10`)
-2. **ความจริงหนึ่งเรื่องมีที่เก็บที่เดียว** ที่อื่นอ้างด้วยคีย์ สำเนาทุกชุดต้องมีตัวที่ทำให้มันตรง และมีคนรู้ว่ามันคือสำเนา (`DATA-12`, `DATA-13`)
+Agents tend to design tables from the screen they were asked to build, and get tables that fit that
+screen but not the business. This skill starts from the business and ends with a trial against real
+data.
 
 ---
 
-## ขั้นตอน — เก้าขั้น
+## Two default rules
 
-### 1. เริ่มจากศัพท์และเหตุการณ์ของธุรกิจ
+1. **If the database can enforce a rule, let the database enforce it.** A check in the application
+   alone is bypassed by data-fix scripts, import jobs and the second code path written later
+   (`DATA-25`, `DATA-10`).
+2. **One fact has one home.** Everything else refers to it by key. Every copy has something keeping
+   it in sync, and someone knows it is a copy (`DATA-12`, `DATA-13`).
 
-- เปิด `docs/glossary.md` ก่อน เอนทิตีคือคำนามที่ธุรกิจใช้ ชื่อตารางมาจากที่นั่น (`conventions`)
-- ไล่เหตุการณ์ที่เกิดจริงตามลำดับ: ใครทำอะไร กับอะไร เมื่อไหร่ แล้วอะไรเปลี่ยน เอกสารและฟอร์มที่ใช้อยู่จริงคือแหล่งที่ดีที่สุด
-- แยกสามชนิดให้ออกตั้งแต่ต้น เพราะกติกาต่างกัน
+---
 
-| ชนิด | คืออะไร | กติกา |
+## Process — nine steps
+
+### 1. Start from the business vocabulary and events
+
+- Open `docs/glossary.md` first. Entities are the nouns the business uses; table names come from
+  there (`conventions`).
+- Walk through the real events in order: who does what, to what, when, and what changes. The
+  documents and forms in actual use are the best source.
+- Separate three kinds from the start, because their rules differ:
+
+| Kind | What it is | Rule |
 |---|---|---|
-| ข้อมูลหลัก | สิ่งที่มีอยู่นาน: สินค้า ลูกค้า คลัง | มีตัวเดียว แก้ได้ การแก้ต้องไม่เปลี่ยนเอกสารเก่า |
-| รายการ | สิ่งที่เกิดขึ้นแล้ว: ใบรับ ใบจ่าย การชำระ | เกิดแล้วไม่แก้เนื้อ ยกเลิกด้วยรายการใหม่ |
-| ค่าอ้างอิง | รายการค่าที่เลือกได้: สถานะ ประเภท หน่วย | มีตารางเป็นเจ้าของค่า (`DATA-23`) |
+| Master data | Things that last: products, customers, warehouses | One of each; editable; an edit must not change old documents |
+| Transactions | Things that happened: receipts, issues, payments | Content not edited once it happened; cancelled by a new transaction |
+| Reference values | Selectable value lists: statuses, types, units | A table owns the values (`DATA-23`) |
 
-- คำเดียวที่สองแผนกใช้ในความหมายต่างกัน คือสองเอนทิตี ตั้งชื่อให้ต่าง
+- One word that two departments use with different meanings is two entities. Name them
+  differently.
 
-### 2. ระบุเจ้าของความจริงของแต่ละข้อมูล
+### 2. Name the owner of each fact
 
-ทุกข้อมูลตอบได้ว่า: เกิดที่ไหน ใครแก้ได้ และระบบไหนเป็นต้นทาง
+Every piece of data answers: where is it created, who may edit it, and which system is the source?
 
-- ข้อมูลที่มาจากระบบอื่น (ERP บัญชี บุคคล) ตารางของเราเป็นสำเนา ให้เก็บคีย์ของต้นทาง เวลาที่ sync และห้ามให้ผู้ใช้แก้ที่ฝั่งเรา
-- ค่าที่คำนวณได้จากข้อมูลอื่น อย่าเก็บ ถ้าต้องเก็บเพราะความเร็ว ให้ระบุว่าใครคำนวณใหม่และเมื่อไหร่ (`DATA-13`)
-- ข้อมูลที่หลายระบบต้องเขียน ให้มีเจ้าของเดียว ที่เหลือเข้าผ่านสัญญา (`ARCH-04`)
+- For data from another system (ERP, accounting, HR), our table is a copy: store the source key and
+  the sync time, and do not let users edit it on our side.
+- Do not store values derivable from other data. If you must for speed, state who recomputes it and
+  when (`DATA-13`).
+- Data several systems need to write has one owner; the rest go through a contract (`ARCH-04`).
 
-### 3. เลือกคีย์
+### 3. Choose keys
 
-| คีย์ | ใช้ทำอะไร | กติกา |
+| Key | Used for | Rule |
 |---|---|---|
-| คีย์หลัก | อ้างถึงแถวจากตารางอื่น | ทุกตารางมี ไม่มีความหมายทางธุรกิจ ไม่เปลี่ยนตลอดชีวิตของแถว (`DATA-01`) |
-| คีย์ธุรกิจ | สิ่งที่คนใช้เรียก: เลขที่เอกสาร รหัสสินค้า | มี unique constraint เสมอ (`DATA-25`) |
+| Primary key | Referring to the row from other tables | Every table has one; no business meaning; never changes over the row's life (`DATA-01`) |
+| Business key | What people call it: document number, product code | Always has a unique constraint (`DATA-25`) |
 
-- เลขที่เอกสารที่คนเห็น ห้ามใช้เป็นคีย์หลัก เพราะรูปแบบเลขจะถูกขอเปลี่ยน
-- ชนิดของคีย์หลักเลือกตามที่มาของแถว: เลขเรียงจากฐานข้อมูลเมื่อมีฐานเดียวเป็นผู้ออก รหัสที่สร้างนอกฐานได้เมื่อแถวเกิดจากหลายเครื่องหรือเกิดตอนไม่มีสัญญาณ ถ้าใช้รหัสสุ่มให้ดูผลต่อการเรียงข้อมูลบนดิสก์ของฐานที่ใช้ (`DATA-20`) และเลือกขนาดเลขที่ไม่ล้นในอายุของระบบ (`DATA-21`)
-- คีย์ที่ใช้กันการส่งซ้ำ (คำขอเดียวกันถูกส่งสองครั้ง) เป็นคีย์อีกตัวหนึ่ง มี unique constraint ของตัวเอง
+- Do not use a human-visible document number as the primary key; someone will ask to change the
+  number format.
+- Choose the primary key type by where rows come from: a database sequence when one database issues
+  them; an ID generated outside the database when rows come from many machines or offline. With
+  random IDs, check the effect on on-disk ordering in your database (`DATA-20`), and pick a size that
+  will not overflow within the system's life (`DATA-21`).
+- A key that prevents duplicate submission (the same request sent twice) is a separate key with its
+  own unique constraint.
 
-### 4. วางความสัมพันธ์และระดับการแยกตาราง
+### 4. Lay out relationships and normalisation
 
-- เริ่มจากรูปปกติที่สาม: ข้อมูลหนึ่งอย่างอยู่ที่เดียว แล้วค่อยรวมกลับเฉพาะจุดที่มีตัวเลขบอกว่าต้องรวม
-- หัวกับรายการเป็นสองตาราง ความสัมพันธ์หลายต่อหลายมีตารางกลางที่มีชื่อทางธุรกิจ
-- ทุกความสัมพันธ์มี foreign key จริงในฐานข้อมูล (`DATA-10`) และตอบได้ว่าลบแม่แล้วลูกเป็นอย่างไร
-- **ค่าที่ต้องคงที่ตามเวลา ให้คัดลอกลงรายการโดยตั้งใจ**: ราคา ณ วันขาย อัตราภาษี ณ วันออกเอกสาร ชื่อและที่อยู่บนใบกำกับ นี่คือการเก็บข้อเท็จจริงของวันนั้น และเป็นคนละเรื่องกับการเก็บซ้ำ (`TIME-15`)
-- ห้ามแก้ปัญหา "ยังไม่รู้ว่าจะมีฟิลด์อะไร" ด้วยตารางคู่ชื่อกับค่า คอลัมน์สำรอง หรือก้อน JSON ที่มีกฎธุรกิจอยู่ข้างใน (`DATA-06`, `DATA-07`, `DATA-08`) ฟิลด์ที่ยังไม่มีให้เพิ่มเมื่อมี
+- Start at third normal form: each fact in one place. Denormalise only where numbers show you must.
+- Header and lines are two tables. A many-to-many relationship has a junction table with a business
+  name.
+- Every relationship has a real foreign key in the database (`DATA-10`), and you can say what happens
+  to children when the parent is deleted.
+- **Values that must stay fixed in time are copied onto the transaction on purpose**: price on the
+  day of sale, tax rate on the document date, name and address on the invoice. This records the
+  facts of that day and is not duplication (`TIME-15`).
+- By default, do not solve "we don't know what fields there will be yet" with a name-value table,
+  spare columns or a JSON blob holding business rules (`DATA-06`, `DATA-07`, `DATA-08`). Add a field
+  when it exists.
 
-### 5. เลือกชนิดและ constraint
+### 5. Choose types and constraints
 
-| ข้อมูล | เลือก | เพราะ |
+| Data | Choose | Because |
 |---|---|---|
-| เงิน | ทศนิยมแบบกำหนดตำแหน่ง พร้อมคอลัมน์สกุลเงินเมื่อมีมากกว่าหนึ่งสกุล | เลขทศนิยมแบบลอยตัวบวกกันแล้วคลาด (`DATA-04`) |
-| จำนวน | ทศนิยมแบบกำหนดตำแหน่ง พร้อมหน่วย | สิบสองชิ้นกับสิบสองกล่องเป็นคนละค่า |
-| เวลาที่เหตุการณ์เกิด | ชนิดเวลาที่มีเขตเวลา หรือเก็บเป็น UTC ทั้งระบบ | สตริงเรียงผิดและเปรียบเทียบผิด (`DATA-05`) |
-| วันที่ทางธุรกิจ | ชนิดวันที่ล้วน | วันที่เอกสารไม่มีเขตเวลา การแปลงเขตเวลาทำให้เลื่อนวัน |
-| สถานะ | รหัสที่อ่านออก มีตารางค่าอ้างอิง หนึ่งคอลัมน์ต่อหนึ่งมิติ | เลขลอยและสถานะหลายมิติในคอลัมน์เดียว (`DATA-14`) |
-| ข้อความ | ความยาวตามข้อมูลจริง และชนิดที่เก็บภาษาไทยได้ | ทุกอย่างยาวเท่ากันหมดบอกอะไรไม่ได้ (`DATA-03`) |
-| ใช่หรือไม่ | บูลีนที่ไม่เป็นค่าว่าง หรือเวลาที่เกิดถ้าต้องรู้ว่าเมื่อไหร่ | ค่าว่างในบูลีนคือสถานะที่สามซึ่งไม่มีใครนิยาม |
+| Money | Fixed-point decimal, with a currency column when there is more than one currency | Floating-point sums drift (`DATA-04`) |
+| Quantity | Fixed-point decimal, with a unit | Twelve pieces and twelve boxes are different values |
+| When an event happened | A time type with time zone, or UTC across the whole system | Strings sort and compare wrongly (`DATA-05`) |
+| Business date | A plain date type | A document date has no time zone; conversion shifts the day |
+| Status | A readable code with a reference table, one column per dimension | Magic numbers and several dimensions in one column (`DATA-14`) |
+| Text | Length based on real data, and a type that stores every script your users write | Everything the same length tells you nothing (`DATA-03`) |
+| Yes/no | A non-null boolean, or the time it happened if you need to know when | A null boolean is a third state nobody defined |
 
-- คอลัมน์เป็นค่าว่างได้เมื่อ "ยังไม่รู้" มีความหมายทางธุรกิจจริง นอกนั้นห้ามว่าง (`DATA-02`)
-- กฎที่เป็นจริงเสมอให้เป็น check constraint: จำนวนไม่ติดลบ วันสิ้นสุดไม่ก่อนวันเริ่ม ยอดรวมเท่ากับผลรวม
-- กฎที่ constraint บังคับไม่ได้ (ข้ามตาราง ขึ้นกับสถานะ) ให้มีทางเขียนทางเดียวที่บังคับ และมีคิวรีตรวจที่รันเป็นประจำ
-- รายละเอียดของการปัดเศษและสกุลเงินอยู่ที่ `business-rules`
+- A column is nullable when "not known yet" has a real business meaning. Otherwise it is not null
+  (`DATA-02`).
+- Rules that are always true become check constraints: quantity not negative, end date not before
+  start date, total equals the sum.
+- Rules a constraint cannot enforce (cross-table, status-dependent) get exactly one write path that
+  enforces them, plus a check query run on a schedule.
+- Rounding and currency detail is in `business-rules`.
 
-### 6. ออกแบบประวัติตั้งแต่วันแรก
+### 6. Design history from day one
 
-ถามสี่ข้อนี้กับทุกตาราง การเติมประวัติทีหลังได้แค่ตั้งแต่วันที่เติม
+Ask these four questions of every table. History added later only starts on the day it is added.
 
-| คำถาม | ถ้าตอบว่าต้องรู้ |
+| Question | If you need to know |
 |---|---|
-| ใครสร้างและแก้ล่าสุด เมื่อไหร่ | คอลัมน์ผู้สร้าง เวลาสร้าง ผู้แก้ เวลาแก้ ที่ทุกทางเขียนเขียนจริง (`DATA-15`, `DATA-16`) |
-| ค่าก่อนหน้าคืออะไร | ตารางประวัติ หรือความสามารถเก็บรุ่นของฐานข้อมูลที่ใช้ |
-| ค่านี้มีผลช่วงไหน (ราคา อัตรา สิทธิ์) | วันเริ่มและวันสิ้นสุดของผล และกฎว่าช่วงห้ามซ้อน ตาม `business-rules` |
-| ลบแล้วต้องยังเห็นในเอกสารเก่าไหม | สถานะเลิกใช้แทนการลบ ถ้าใช้การลบแบบซ่อน ทุกคิวรีต้องกรอง และ unique constraint ต้องนับเฉพาะแถวที่ยังใช้ (`DATA-11`) |
+| Who created and last edited it, when? | Created-by, created-at, updated-by, updated-at columns that every write path actually writes (`DATA-15`, `DATA-16`) |
+| What was the previous value? | A history table, or your database's versioning feature |
+| Over what period does this value apply (price, rate, entitlement)? | Effective-from and effective-to, and a no-overlap rule per `business-rules` |
+| After deletion, must it still show on old documents? | A retired status instead of deletion. With soft delete, every query must filter, and unique constraints count only active rows (`DATA-11`) |
 
-- เวลาที่เหตุการณ์เกิดจริง กับเวลาที่แถวถูกเขียนหรือถูก sync เป็นคนละคอลัมน์ (`DATA-26`)
-- รายการทางการเงินและสต็อกบันทึกเป็นการเคลื่อนไหวที่เพิ่มอย่างเดียว ยอดคงเหลือคำนวณจากการเคลื่อนไหว หรือเป็นสำเนาที่มีตัวตรวจเทียบ
-- ข้อมูลส่วนบุคคล: ระบุคอลัมน์ ระยะเก็บ และวิธีลบหรือทำให้ระบุตัวไม่ได้ ตั้งแต่ตอนออกแบบ (ข้อที่ช่อง `ใช้กับ` เป็น `PII` ในแคตตาล็อก)
+- The time an event really happened and the time the row was written or synced are separate
+  columns (`DATA-26`).
+- Financial and stock transactions are recorded as append-only movements. Balances are computed from
+  movements, or are a copy with a reconciliation check.
+- Personal data: name the columns, the retention period and how to delete or anonymise, at design
+  time (the catalog entries whose `Applies to` is `PII`; e.g. Thailand's PDPA, the EU's GDPR).
 
-### 7. วางดัชนีจากคำถามที่ระบบถามจริง
+### 7. Place indexes from the questions the system really asks
 
-- เขียนคำถามหลักของแต่ละหน้าจอ รายงาน และงานตามเวลาออกมาก่อน: กรองด้วยอะไร เรียงด้วยอะไร กี่แถว
-- ดัชนีตั้งต้น: คีย์หลัก · คีย์ธุรกิจ (unique) · คีย์นอกที่ใช้เชื่อมเป็นประจำ (`DATA-19`) · คอลัมน์ที่คำถามหลักกรองและเรียง
-- ดัชนีอื่นเพิ่มเมื่อมีแผนการทำงานของคิวรีจากข้อมูลขนาดจริงเป็นหลักฐาน ดัชนีทุกตัวทำให้การเขียนช้าลง (`DATA-18`)
-- ประมาณขนาดในสามปี: กี่แถวต่อวัน ตารางไหนโตไม่หยุด ตารางนั้นต้องมีแผนแยกข้อมูลเก่าตั้งแต่ตอนนี้ แต่ยังไม่ต้องสร้าง (`DATA-24`)
+- Write down the main question of each screen, report and scheduled job first: filtered by what,
+  sorted by what, how many rows.
+- Starting indexes: primary key / business key (unique) / foreign keys used in regular joins
+  (`DATA-19`) / columns the main questions filter and sort by.
+- Add other indexes when a query plan on realistically sized data is the evidence. Every index slows
+  writes (`DATA-18`). The cost budget per operation is set in `performance`.
+- Estimate size in three years: rows per day, and which tables grow without end. Those tables need a
+  plan for archiving old data now, though it need not be built yet (`DATA-24`).
 
-### 8. ตั้งชื่อ
+### 8. Naming
 
-ตาม `conventions` ทั้งรูปแบบของฐานข้อมูลที่ใช้และ glossary สามข้อที่ผิดบ่อยตอนออกแบบ
+Follow `conventions`, both your database's naming pattern and the glossary. Three mistakes are
+common at design time:
 
-- ชื่อคอลัมน์บอกหน่วยและบทบาท: วันที่เอกสาร วันที่ส่งของ และวันที่บันทึก เป็นสามคอลัมน์สามชื่อ ห้ามมีคอลัมน์ชื่อ "วันที่" เฉย ๆ
-- คีย์นอกสองตัวที่ชี้ไปตารางเดียวกัน ตั้งชื่อตามบทบาท: คลังต้นทางกับคลังปลายทาง
-- คอลัมน์เดียวกันในทุกตารางใช้ชื่อและชนิดเดียวกันเป๊ะ
+- A column name states its unit and role: document date, delivery date and recorded date are three
+  columns with three names. Never a column called just "date".
+- Two foreign keys pointing to the same table are named by role: source warehouse and destination
+  warehouse.
+- The same column in every table uses exactly the same name and type.
 
-### 9. ลองกับข้อมูลจริงก่อนถือว่าเสร็จ
+### 9. Test with real data before calling it done
 
 ```
-□ เอาเอกสารจริงสามถึงห้าใบ รวมใบที่แปลกที่สุด มาใส่ลงตารางด้วยมือ ใส่ได้ครบทุกช่องโดยไม่ต้องดัด
-□ เขียนคิวรีของคำถามหลักทุกข้อ ตอบได้โดยไม่ต้องแกะสตริงหรือเดาความหมายของค่าว่าง
-□ ไล่เคสที่เจ็บ: ยกเลิก แก้ย้อนหลัง ทำบางส่วน ส่งซ้ำ สองคนทำพร้อมกัน ข้อมูลหลักถูกแก้หลังออกเอกสาร
-□ พิมพ์เอกสารของเดือนก่อนซ้ำ ได้ตัวเลขและข้อความเดิมทุกตัว                          TIME-15
-□ ลองใส่ข้อมูลที่ผิดกฎ ฐานข้อมูลต้องปฏิเสธเอง
-□ migration รันซ้ำได้ และรันบนฐานเปล่าจนถึงรุ่นล่าสุดได้                           SHIP-05
+□ Enter three to five real documents by hand, including the oddest one; every field fits without bending
+□ Write the query for every main question; each answers without parsing strings or guessing what null means
+□ Walk the painful cases: cancel, back-dated edit, partial, duplicate submission, two people at once,
+  master data edited after the document was issued
+□ Reprint last month's documents; every number and word is the same                     TIME-15
+□ Insert data that breaks the rules; the database rejects it by itself
+□ The migration is re-runnable, and runs on an empty database up to the latest version  SHIP-05
 ```
 
-schema ใหม่เป็นเรื่องย้อนยาก ให้มี ADR หนึ่งหน้าสำหรับการตัดสินใจที่มีทางเลือก (ชนิดคีย์ วิธีเก็บประวัติ จุดที่ตั้งใจเก็บซ้ำ) และมีคนอ่าน migration ก่อนรันนอกเครื่อง dev (`AI-18`)
+A new schema is hard to reverse. Write a one-page ADR for each decision with alternatives (key
+type, how history is kept, intentional duplication), and have someone read the migration before it
+runs outside a dev machine (`AI-18`).
 
 ---
 
-## ปรับตามขนาด
+## Scale to the task
 
-| งาน | ทำแค่ไหน |
+| Task | How much |
 |---|---|
-| เพิ่มคอลัมน์ในตารางเดิม | ขั้นที่ 5, 6 และ 8 แล้วไปตาม `data-migration` ถ้าตารางมีข้อมูลจริง |
-| ตารางใหม่หนึ่งถึงสองตัวในโดเมนเดิม | ขั้นที่ 2-9 |
-| โดเมนใหม่ หรือระบบใหม่ | ครบเก้าขั้น และผังความสัมพันธ์หนึ่งหน้าใน `docs/context/` |
+| Adding a column to an existing table | Steps 5, 6 and 8, then `data-migration` if the table holds real data |
+| One or two new tables in an existing domain | Steps 2-9 |
+| A new domain or system | All nine steps, plus a one-page relationship diagram in `docs/context/` |
 
-ห้ามออกแบบตารางให้ฟีเจอร์ที่ยังไม่มีใครขอ ตารางที่ไม่มีทางเขียนและไม่มีทางอ่านคือของค้าง
+Do not design tables for features nobody has asked for. A table with no write path and no read path
+is a leftover.
 
 ---
 
-## ผลลัพธ์ที่ต้องส่ง
+## Deliverables
 
 ```
-เอนทิตี:        <รายการ + ชนิด: ข้อมูลหลัก | รายการ | ค่าอ้างอิง>
-เจ้าของความจริง: <ข้อมูลไหนมาจากระบบอื่น + คีย์ของต้นทาง>
-คีย์:           <คีย์หลักชนิดอะไร เพราะอะไร> · คีย์ธุรกิจที่มี unique: <รายการ>
-ตั้งใจเก็บซ้ำ:    <คอลัมน์ไหน เพราะต้องคงที่ตามเวลา>   หรือ   ไม่มี
-ประวัติ:         <ตารางไหนเก็บอย่างไร>
-กฎที่ฐานบังคับ:   <constraint> · กฎที่ฐานบังคับไม่ได้: <รายการ + ใครบังคับแทน>
-ลองกับของจริง:   <เอกสารกี่ใบ · เคสที่ไล่ · สิ่งที่ต้องแก้หลังลอง>
+Entities:          <list + kind: master | transaction | reference>
+Owner of truth:    <which data comes from another system + its source key>
+Keys:              <primary key type and why> / business keys with unique: <list>
+Intentional copies: <which columns, because they must stay fixed in time>   or   none
+History:           <which tables, kept how>
+DB-enforced rules: <constraints> / rules the DB cannot enforce: <list + who enforces them>
+Real-data trial:   <how many documents / cases walked / what changed after the trial>
 ```
 
-และไฟล์: migration · ผังความสัมพันธ์ · คำใหม่ใน `docs/glossary.md` · ADR
+And files: migration / relationship diagram / new terms in `docs/glossary.md` / ADR.
 
 ---
 
-## เกี่ยวข้องกับอะไรบ้าง
+## Related
 
-| เรื่อง | ไปดูที่ |
+| Topic | Go to |
 |---|---|
-| รูปแบบชื่อของตาราง คอลัมน์ ดัชนี และ glossary | `conventions` |
-| เปลี่ยน schema ของตารางที่มีข้อมูลจริง | `data-migration` |
-| เงิน การปัดเศษ วันที่มีผล สถานะและ workflow | `business-rules` |
-| ฐานข้อมูลแบบไหน กี่ฐาน และใครเข้าถึงได้ | `system-design` |
-| ข้อห้ามรายข้อ | หมวด DATA, SQL และ TIME ใน `HELL-CATALOG.md` |
+| Naming patterns for tables, columns, indexes, and the glossary | `conventions` |
+| Changing the schema of a table with real data | `data-migration` |
+| Money, rounding, effective dates, status and workflow | `business-rules` |
+| Which database, how many, who can access it | `system-design` |
+| Complexity budget and access paths per operation | `performance` |
+| Individual anti-patterns | categories DATA, SQL and TIME in `HELL-CATALOG.md` |

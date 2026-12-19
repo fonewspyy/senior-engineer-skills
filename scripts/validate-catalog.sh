@@ -1,6 +1,6 @@
 #!/bin/sh
-# ตรวจว่า HELL-CATALOG.md และไฟล์ที่อ้างถึงมัน ยังสอดคล้องกันอยู่
-# repo นี้ห้าม SSOT-01 กับคนอื่น ก็ต้องไม่ทำกับตัวเอง
+# Check that HELL-CATALOG.md and the files that refer to it still agree with each other.
+# This repo forbids SSOT-01 to others, so it must not commit it itself.
 set -u
 
 CATALOG="${1:-skills/nohell/HELL-CATALOG.md}"
@@ -8,7 +8,7 @@ fail=0
 say() { printf '%s\n' "$*"; }
 bad() { say "FAIL  $*"; fail=1; }
 
-[ -f "$CATALOG" ] || { say "FAIL  ไม่พบไฟล์ $CATALOG"; exit 1; }
+[ -f "$CATALOG" ] || { say "FAIL  $CATALOG not found"; exit 1; }
 
 ids=$(grep -oE '^\| [A-Z]+-[0-9]+' "$CATALOG" | sed 's/^| //')
 total=$(printf '%s\n' "$ids" | grep -c .)
@@ -18,35 +18,35 @@ p2=$(grep -cE '^\| [A-Z]+-[0-9]+ \| P2 ' "$CATALOG")
 p3=$(grep -cE '^\| [A-Z]+-[0-9]+ \| P3 ' "$CATALOG")
 skillmd=$(dirname "$CATALOG")/SKILL.md
 
-# 1, 2 — (เลิกใช้ 2026-08-24 — ย้ายไป scripts/build-summary.py)
-#     เลขในหัวไฟล์และเลขท้ายหัวข้อหมวดคำนวณจากแคตตาล็อกได้อยู่แล้ว จึง generate ทิ้งไป
-#     ไม่ต้อง assert — ตอนนี้ตัวเลขที่ประกาศทุกตัว ทั้งในแคตตาล็อกและในเอกสาร
-#     มีเจ้าของเดียวคือ build-summary.py ไม่แยกสองที่อีก
+# 1, 2 — (retired 2026-08-24 — moved to scripts/build-summary.py)
+#     The title figure and the figure at the end of each category heading follow from the catalog,
+#     so they are generated, not asserted. Every declared number, in the catalog and in the docs,
+#     now has one owner: build-summary.py.
 
-# 3 — ห้าม ID ซ้ำ
+# 3 — no duplicate IDs
 dupes=$(printf '%s\n' "$ids" | sort | uniq -d | tr '\n' ' ')
-[ -z "$dupes" ] || bad "ID ซ้ำ: $dupes"
+[ -z "$dupes" ] || bad "duplicate IDs: $dupes"
 
-# 4 — เลขในแต่ละหมวดต้องเรียงต่อกันจาก 01 ไม่มีรู
+# 4 — numbers in each category run from 01 with no gaps
 gaps=$(printf '%s\n' "$ids" | sort -t- -k1,1 -k2,2n | awk -F- '
   { if ($1 != p) { p = $1; e = 1 }
     if ($2 + 0 != e) printf "%s-%02d ", $1, e
     e = $2 + 1 }')
-[ -z "$gaps" ] || bad "เลขขาดช่วง (คาดว่าจะมี): $gaps"
+[ -z "$gaps" ] || bad "numbering gaps (expected): $gaps"
 
-# 5 — ทุกข้อต้องมีระดับ P1/P2/P3
+# 5 — every entry has a level P1/P2/P3
 noprio=$(grep -E '^\| [A-Z]+-[0-9]+ \|' "$CATALOG" \
          | grep -vE '^\| [A-Z]+-[0-9]+ \| P[123] \|' \
          | grep -oE '^\| [A-Z]+-[0-9]+' | sed 's/^| //' | tr '\n' ' ')
-[ -z "$noprio" ] || bad "ไม่มีระดับ P1/P2/P3: $noprio"
+[ -z "$noprio" ] || bad "no level P1/P2/P3: $noprio"
 
-# 6 — ทุกแถวต้องมีครบ 6 ช่อง และ "กฎแทน" กับ "ใช้กับ" ต้องไม่ว่าง
-#     ในเนื้อความมี pipe ที่ escape ไว้ (\|) ซึ่งไม่ใช่ตัวแบ่งช่อง ต้องตัดทิ้งก่อนนับ
-#     ใช้ index() ไม่ใช้ regex เพราะ [\] ใน gawk ไปจับ pipe ที่ไม่ได้ escape ด้วย
+# 6 — every row has all 6 cells, and "Rule instead" and "Applies to" are not empty
+#     Cells may hold an escaped pipe (\|) that is not a separator; strip it before counting.
+#     index() rather than a regex, because [\] in gawk also matches an unescaped pipe.
 thin=$(awk '
   /^\| [A-Z]+-[0-9]+ \|/ {
     out = ""; rest = $0
-    bs = sprintf("%c", 92)          # backslash โดยไม่ต้องเขียน escape ให้หายระหว่างทาง
+    bs = sprintf("%c", 92)          # a backslash without an escape that can get lost on the way
     while ((at = index(rest, bs "|")) > 0) {
       out = out substr(rest, 1, at - 1)
       rest = substr(rest, at + 2)
@@ -57,16 +57,18 @@ thin=$(awk '
     gsub(/^[ \t]+|[ \t]+$/, "", f[7])
     if (n != 8 || f[6] == "" || f[7] == "") { gsub(/^[ \t]+|[ \t]+$/, "", f[2]); printf "%s ", f[2] }
   }' "$CATALOG")
-[ -z "$thin" ] || bad "แถวไม่ครบช่อง หรือไม่มี 'กฎแทน': $thin"
+[ -z "$thin" ] || bad "rows missing a cell, or with an empty 'Rule instead' / 'Applies to': $thin"
 
-# 7 — ทุก ID ที่ skill/docs อ้างถึง ต้องมีอยู่จริงในแคตตาล็อก
-#     CONSOLIDATIONS.example.yaml ใช้เลขวงผูกปี (SSOT-2026-001) คนละ namespace จึงกันออก
+# 7 — every ID that a skill or doc cites exists in the catalog
+#     CONSOLIDATIONS.example.yaml uses year-bound cycle numbers (SSOT-2026-001), a different
+#     namespace, so it is excluded.
 if [ -d skills ]; then
   prefixes=$(printf '%s\n' "$ids" | sed 's/-[0-9]*$//' | sort -u | tr '\n' '|' | sed 's/|$//')
-  # docs/proposals คือเอกสารที่ *เสนอ* ข้อใหม่ จึงต้องอ้าง ID ที่ยังไม่มีในแคตตาล็อกได้
-  # โดยนิยาม — ด่านนี้มีไว้จับการอ้างถึงข้อที่ถูกลบ/พิมพ์ผิดในเอกสารที่ประกาศ *สถานะ
-  # ปัจจุบัน* ไม่ใช่จับข้อเสนอ (ความต่างชนิดเดียวกับ SKIP_DIRS ใน build-summary.py)
-  # ถ้าไม่กัน ข้อเสนอทุกฉบับจะทำ CI แดง แล้วคนจะเลิกเขียนข้อเสนอเป็นไฟล์
+  # docs/proposals *propose* new entries, so by definition they cite IDs the catalog does not
+  # have yet. This check exists to catch citations of deleted or mistyped entries in documents that
+  # declare the *current state*, not to catch proposals (the same distinction as SKIP_DIRS in
+  # build-summary.py). Without the exclusion every proposal turns CI red and people stop writing
+  # proposals as files.
   refs=$(grep -rhowE "($prefixes)-[0-9]+" skills docs \
          --include='*.md' --include='*.yaml' --include='*.sql' \
          --exclude-dir='proposals' \
@@ -74,17 +76,18 @@ if [ -d skills ]; then
          2>/dev/null | sort -u)
   dangling=$(printf '%s\n' "$refs" | grep -v '^$' \
              | grep -vxF "$(printf '%s\n' "$ids" | sort -u)" | tr '\n' ' ')
-  [ -z "$dangling" ] || bad "มี ID ที่ถูกอ้างถึงแต่ไม่มีในแคตตาล็อก: $dangling"
+  [ -z "$dangling" ] || bad "IDs cited but not in the catalog: $dangling"
 fi
 
-# 8 — (เลิกใช้ 2026-08-24 — ย้ายไป scripts/build-summary.py)
-#     เดิมเป็น assertion ห้าชุดว่าตัวเลขที่เอกสารประกาศยังตรงกับของจริง ตอนนี้ build-summary.py
-#     เป็นเจ้าของเรื่องนี้ทั้งหมด และมันแก้ให้ถูก ไม่ใช่แค่บอกว่าผิด ตาราง FACTS ในไฟล์นั้น
-#     คือที่เดียวที่ประกาศว่าเลขไหนต้องตรงกับอะไร
-#     ไม่ renumber ไม่ reuse เลข 8 ตามกฎการเลิกใช้แถวในแคตตาล็อก (CONTRIBUTING.md)
+# 8 — (retired 2026-08-24 — moved to scripts/build-summary.py)
+#     This used to be five assertions that the numbers the docs declare still matched reality.
+#     build-summary.py owns that now, and it fixes them instead of only reporting. Its FACTS table
+#     is the one place that says which number must match what.
+#     Number 8 is not reused, following the catalog's retirement rule (CONTRIBUTING.md).
 
-# 9 — pattern ที่ใช้ lookahead/lookbehind ต้องประกาศ engine: pcre2
-#     ไม่งั้นตัวรันบน Rust regex/grep -E จะ parse error แล้ว gate เงียบ = ผ่านทุกอย่าง
+# 9 — a pattern that uses lookahead/lookbehind must declare engine: pcre2
+#     Otherwise a runner on Rust regex / grep -E fails to parse it and the gate goes silent,
+#     which passes everything.
 rules="$(dirname "$CATALOG")/hell-rules.yaml"
 if [ -f "$rules" ]; then
   unmarked=$(awk '
@@ -95,24 +98,25 @@ if [ -f "$rules" ]; then
     }
     END { if (id != "" && look && !pcre) printf "%s ", id }
   ' "$rules")
-  [ -z "$unmarked" ] || bad "pattern ใช้ lookaround แต่ไม่ได้ประกาศ engine: pcre2 — gate จะเงียบบน rg/grep ปกติ: $unmarked"
+  [ -z "$unmarked" ] || bad "pattern uses lookaround but does not declare engine: pcre2 — the gate goes silent on plain rg/grep: $unmarked"
 fi
 
-# 10 — คำอ้างขนาด token ของไฟล์ที่ "โหลดตลอด" ต้องยังตรงกับขนาดจริง
-#      เนื้อหาผสมไทย/อังกฤษของ repo นี้ ≈ 3.4 ไบต์ต่อ token (วัดจากสัดส่วนอักขระไทย)
+# 10 — the token-size claim of the always-loaded file must still match its real size
+#      English text ≈ 4 bytes per token.
 if [ -f "$skillmd" ]; then
-  declared=$(grep -oE 'โหลดตลอด, ~[0-9]+–[0-9]+k' "$skillmd" | grep -oE '[0-9]+–[0-9]+')
+  declared=$(grep -oE 'always loaded, ~[0-9]+–[0-9]+k' "$skillmd" | grep -oE '[0-9]+–[0-9]+')
   if [ -n "$declared" ]; then
     lo=${declared%%–*}; hi=${declared##*–}
-    est=$(( $(wc -c < "$skillmd") / 3400 ))
+    est=$(( $(wc -c < "$skillmd") / 4000 ))
     if [ "$est" -lt "$lo" ] || [ "$est" -gt "$hi" ]; then
-      bad "$skillmd อ้างว่า ~${lo}–${hi}k tokens แต่ประมาณจากขนาดไฟล์จริงได้ ~${est}k"
+      bad "$skillmd claims ~${lo}–${hi}k tokens but its real size suggests ~${est}k"
     fi
   fi
 fi
 
-# 11 — ค่าในช่อง "ใช้กับ" ต้องอยู่ในชุดที่อนุญาต ไม่งั้น router กรองตาม stack ไม่ได้
-badstack=$(awk -v ok="|ทุกที่|RDBMS|SQL Server|มี SP|TS/JS|.NET|เว็บ|mobile|ML|PII|" '
+# 11 — every "Applies to" value is in the allowed set, or the router cannot filter by stack
+#      The allowed set is the catalog contract in docs/design/v2-principles.md §5.
+badstack=$(awk -v ok="|everywhere|RDBMS|SQL Server|SP shops|web|TS/JS|.NET|mobile|ML|PII|" '
   /^\| [A-Z]+-[0-9]+ \|/ {
     out = ""; rest = $0
     bs = sprintf("%c", 92)
@@ -127,14 +131,15 @@ badstack=$(awk -v ok="|ทุกที่|RDBMS|SQL Server|มี SP|TS/JS|.NET|
       if (index(ok, "|" v "|") == 0) { gsub(/^[ \t]+|[ \t]+$/, "", f[2]); printf "%s(%s) ", f[2], v }
     }
   }' "$CATALOG")
-[ -z "$badstack" ] || bad "ช่อง 'ใช้กับ' มีค่าที่ไม่อยู่ในชุดที่อนุญาต: $badstack"
+[ -z "$badstack" ] || bad "'Applies to' holds values outside the allowed set: $badstack"
 
-# 12 — severity ใน hell-rules.yaml ต้องเดินตามแคตตาล็อก ห้ามมีสองแหล่งที่ไม่ตรงกัน
-#      และ (ข้อ 12b) id ของกฎที่อ้างข้อในแคตตาล็อก ต้องมีข้อนั้นอยู่จริง
-#      กฎที่พิมพ์ id ผิดหรืออ้างข้อที่ถูกลบไปแล้วจะ *เงียบสนิท* — validator เดิมขึ้น OK
-#      วัดแล้ว 2026-08-25: ใส่ `- id: ZZZ-99` ลงไฟล์กฎ แล้ว validator ยังขึ้น OK (B28)
-#      ⚠️ `PR-CHECKLIST` เป็นกฎจริงที่ไม่ได้อ้างข้อในแคตตาล็อก จึงต้องยกเว้น id ที่ไม่เข้ารูป [A-Z]+-NN
-#      ทำในลูปเดิม ไม่เพิ่ม pass ใหม่ เพราะ awk ตัวนี้ถือทั้งสองฝั่งอยู่แล้ว
+# 12 — severity in hell-rules.yaml follows the catalog; two sources may not disagree.
+#      And (12b) the id of a rule that cites a catalog entry must name an entry that exists.
+#      A rule with a mistyped id, or one citing a deleted entry, is *completely silent* — the old
+#      validator said OK. Measured 2026-08-25: adding `- id: ZZZ-99` to the rules file still gave
+#      OK (B28).
+#      `PR-CHECKLIST` is a real rule that cites no catalog entry, so ids not shaped [A-Z]+-NN are
+#      exempt. Done in the same loop, not a new pass, because this awk already holds both sides.
 if [ -f "$rules" ]; then
   sevmiss=$(awk '
     FNR == NR {
@@ -150,28 +155,28 @@ if [ -f "$rules" ]; then
       if (cur ~ /^[A-Z]+-[0-9]+$/ && cat[cur] == "") orphan = orphan cur " "
       next
     }
-    /^    severity: / { if (cur != "" && cat[cur] != "" && cat[cur] != $2) printf "%s(กฎ %s/แคตตาล็อก %s) ", cur, $2, cat[cur]; cur = "" }
+    /^    severity: / { if (cur != "" && cat[cur] != "" && cat[cur] != $2) printf "%s(rule %s/catalog %s) ", cur, $2, cat[cur]; cur = "" }
     END { if (orphan != "") printf "\nORPHAN %s", orphan }
   ' "$CATALOG" "$rules")
   orphans=$(printf '%s' "$sevmiss" | sed -n 's/^ORPHAN //p')
   sevonly=$(printf '%s' "$sevmiss" | grep -v '^ORPHAN ' | tr -d '\n')
-  [ -z "$sevonly" ] || bad "severity ใน hell-rules ไม่ตรงกับแคตตาล็อก: $sevonly"
-  [ -z "$orphans" ] || bad "กฎอ้าง ID ที่ไม่มีในแคตตาล็อก (พิมพ์ผิด หรือข้อถูกลบไปแล้ว): $orphans"
+  [ -z "$sevonly" ] || bad "severity in hell-rules does not match the catalog: $sevonly"
+  [ -z "$orphans" ] || bad "rules cite IDs that are not in the catalog (mistyped, or the entry was deleted): $orphans"
 fi
 
-# 13 — pattern ที่จับข้ามบรรทัด (มี \n เป็นสิ่งที่ต้อง match) ต้องประกาศ multiline: true
-#      เหตุผลเดียวกับข้อ 9: rg ปกติ parse error แล้วถ้าตัวรันกลืน error gate จะรายงาน 0
-#      ทั้งที่มีของจริง — วัดแล้ว SQL-26 หายไป 11 hit ใน 7 ไฟล์
-#      ต้องตัด [^...] ออกก่อนตรวจ เพราะ [^\n] "กัน" บรรทัดใหม่ ไม่ได้ "match" มัน จึงไม่ต้องใช้ -U
+# 13 — a pattern that matches across lines (it must match a \n) must declare multiline: true
+#      Same reason as check 9: plain rg fails to parse it, and if the runner swallows the error the
+#      gate reports 0 while real hits exist — measured: SQL-26 lost 11 hits in 7 files.
+#      Strip [^...] first, because [^\n] *excludes* a newline rather than matching it, so it needs no -U.
 if [ -f "$rules" ]; then
   nomulti=$(awk '
     /^  - id: / { if (id != "" && need && !ml) printf "%s ", id; id = $3; need = 0; ml = 0; next }
     /multiline: true/ { ml = 1 }
     /pattern:/ {
       bs = sprintf("%c", 92)
-      esc = bs bs "n"                          # สามอักขระดิบที่อยู่ในไฟล์
+      esc = bs bs "n"                          # the three raw characters in the file
       s = $0
-      while ((a = index(s, "[^")) > 0) {       # ตัด negated class ทิ้งก่อน
+      while ((a = index(s, "[^")) > 0) {       # strip negated classes first
         rest = substr(s, a + 2)
         b = index(rest, "]")
         if (b == 0) break
@@ -181,16 +186,17 @@ if [ -f "$rules" ]; then
     }
     END { if (id != "" && need && !ml) printf "%s ", id }
   ' "$rules")
-  [ -z "$nomulti" ] || bad "pattern จับข้ามบรรทัดแต่ไม่ได้ประกาศ multiline: true — gate จะเงียบบน rg ปกติ: $nomulti"
+  [ -z "$nomulti" ] || bad "pattern matches across lines but does not declare multiline: true — the gate goes silent on plain rg: $nomulti"
 fi
 
-# 14 — ทุกค่าใน "ใช้กับ" ต้องปรากฏในรายการที่คนใช้กรอง *ก่อน* อ่านแถว ทั้งสองที่
-#      legend หัวแคตตาล็อก (คนเปิดอ่านแถวเอง) และตาราง `ใช้กับ` ใน SKILL.md (agent กรองก่อนเปิด)
-#      สองที่นี้เป็นสำเนาโดยตั้งใจ เพราะอยู่คนละจังหวะโหลด แต่ต้องครบเท่ากันเสมอ
-#      ข้อ 11 ตรวจว่าค่าที่ *ใช้* อยู่ในชุดที่อนุญาต ข้อนี้ตรวจกลับทาง: ค่าที่อนุญาตแล้วมีคนใช้จริง
-#      ต้องมีคนบอกผู้อ่านด้วย — วัดแล้วพลาดมาจริง `mobile` กับ `ML` ขึ้นไปสองคอมมิตแล้ว
-#      legend ยังจบที่ `.NET` และ `PII` หายจาก README ทั้งสองภาษา
-#      "เลขข้างหลังถูกไหม" เป็นคนละเรื่อง อยู่ที่ build-summary.py ไม่ใช่ที่นี่
+# 14 — every "Applies to" value in use must appear in both lists readers filter with *before*
+#      reading rows: the catalog legend (people reading rows themselves) and the `Applies to` table
+#      in SKILL.md (the agent filters before opening the catalog). The two are copies on purpose,
+#      loaded at different times, but must always be equally complete.
+#      Check 11 asks whether each value *used* is allowed; this asks the reverse: an allowed value
+#      in real use must be announced to the reader. It really happened: `mobile` and `ML` shipped
+#      two commits while the legend still ended at `.NET`, and `PII` vanished from both READMEs.
+#      Whether the number next to each is right is a different question, owned by build-summary.py.
 if [ -f "$skillmd" ]; then
   gap=$(awk '
     FNR == NR {
@@ -217,16 +223,16 @@ if [ -f "$skillmd" ]; then
         if (index(legend, q v q) == 0) a = a v " "
         if (index(skill,  q v q) == 0) b = b v " "
       }
-      if (a != "") printf "legend หัวแคตตาล็อกขาด: %s", a
-      if (b != "") printf "ตาราง ใช้กับ ใน SKILL.md ขาด: %s", b
+      if (a != "") printf "catalog legend is missing: %s", a
+      if (b != "") printf "the Applies to table in SKILL.md is missing: %s", b
     }' "$CATALOG" "$skillmd")
-  [ -z "$gap" ] || bad "มีค่า 'ใช้กับ' ที่ใช้จริงแต่ไม่มีในรายการที่ผู้อ่านใช้กรอง — $gap"
+  [ -z "$gap" ] || bad "'Applies to' values in real use are missing from a list readers filter with — $gap"
 fi
 
 if [ "$fail" -eq 0 ]; then
-  say "OK    $total ข้อ · $ncat หมวด · P1 $p1 · P2 $p2 · P3 $p3 · สอดคล้องกันทั้งหมด"
+  say "OK    $total entries · $ncat categories · P1 $p1 · P2 $p2 · P3 $p3 · all consistent"
 else
   say ""
-  say "แคตตาล็อกไม่สอดคล้องกับตัวเอง — แก้ก่อน commit"
+  say "The catalog disagrees with itself — fix it before committing"
 fi
 exit "$fail"

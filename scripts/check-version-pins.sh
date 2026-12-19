@@ -1,69 +1,72 @@
 #!/usr/bin/env bash
-# คำสั่งติดตั้งที่ "ใช้อยู่ตอนนี้" ต้องปักรุ่นเดียวกัน และตรงกับรุ่นล่าสุดใน CHANGELOG.md
+# The install commands "in use now" must all pin the same version, and it must be the newest
+# version in CHANGELOG.md.
 #
-# ⛔ แยก **ทะเบียน** ออกจาก **บันทึก** ให้ชัด — จุดที่ตัวตรวจรุ่นแรกพลาด
-#    ทะเบียน (ต้องตรงกับรุ่นปัจจุบัน เขียนทับได้):
-#      · README.md / README.en.md — บรรทัดคำสั่งติดตั้ง
-#      · CHANGELOG.md — เฉพาะส่วนหัว **ก่อน** หัวข้อรุ่นแรก
-#    บันทึก (ห้ามแตะ):
-#      · CHANGELOG.md ใต้หัวข้อ `## [x.y.z]` — สำเนาของคำสั่งตอนรุ่นนั้น
-#      · เวอร์ชันของเครื่องมืออื่น เช่น "GitHub CLI v2.90.0" ไม่ใช่การปักรุ่นของรีโปนี้
+# Keep **registers** apart from **records** — the point where the first version of this checker went wrong.
+#    Registers (must match the current version; may be overwritten):
+#      · README.md / README.th.md — the install command lines
+#      · CHANGELOG.md — only the head, **before** the first version heading
+#    Records (never touch):
+#      · CHANGELOG.md under a `## [x.y.z]` heading — copies of the command as of that release
+#      · versions of other tools, such as "GitHub CLI v2.90.0", which are not pins of this repo
 #
-# ทำไมไม่ผูกกับ git tag: tag ยังไม่มีตอนคอมมิต release จึงเช็คไม่ได้ในจังหวะที่ต้องเช็ค
-# หัวข้อรุ่นล่าสุดใน CHANGELOG คือสิ่งที่ตัดสินว่ากำลังจะปล่อยอะไร — ผูกกับตัวนั้น
+# Why not tie it to a git tag: the tag does not exist yet when the release commit is made, so it
+# cannot be checked at the moment the check matters. The newest heading in CHANGELOG decides what
+# is about to ship, so the check ties to that.
 #
-# 🪤 **รุ่นแรกของไฟล์นี้เงียบเองสองทาง** (จับได้ตอนรีวิวตัวเอง 2026-08-26):
-#    ลบ README.md ทั้งไฟล์ -> exit 0 · ลบเฉพาะบล็อกคำสั่งติดตั้ง -> `OK 4 จุด` exit 0
-#    เพราะนับ "ยอดรวมทุกไฟล์" ถ้าไฟล์หนึ่งให้ 0 แต่ไฟล์อื่นให้ 4 มันก็ยังผ่าน
-#    ⇒ ต้องนับ **ต่อไฟล์** และใช้ค่าคงตัวเชิงโครงสร้าง ไม่ใช่ตัวเลขฮาร์ดโค้ด
-#      (ฮาร์ดโค้ด "README ต้องมี 3 จุด" คือบั๊กเดียวกับที่ test-build-summary เคยมี)
-#      ค่าคงตัวที่ใช้: สอง README ต้องมีจำนวนจุดเท่ากันและมากกว่าศูนย์ · หัว CHANGELOG ต้องมีอย่างน้อยหนึ่ง
+# Trap: **the first version of this file went silent two ways** (caught in self-review 2026-08-26):
+#    delete README.md entirely -> exit 0 · delete only the install block -> `OK 4 points` exit 0,
+#    because it counted "the total over all files": one file giving 0 while another gave 4 still passed.
+#    => count **per file** and use structural invariants, not hard-coded numbers
+#       (hard-coding "the README must have 3 points" is the same bug test-build-summary once had).
+#       Invariants used: both READMEs have the same, non-zero number of points · the CHANGELOG head
+#       has at least one.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
 fail() { echo "FAIL  $1"; exit 1; }
 
-for f in CHANGELOG.md README.md README.en.md; do
-  [ -f "$f" ] || fail "ไม่พบ $f — ไฟล์ถูกย้ายหรือเปลี่ยนชื่อ ตัวตรวจนี้จะเงียบถ้าไม่ดัง"
+for f in CHANGELOG.md README.md README.th.md; do
+  [ -f "$f" ] || fail "$f not found — the file was moved or renamed; this checker would go silent if it did not say so"
 done
 
 want=$(grep -oE '^## \[[0-9]+\.[0-9]+\.[0-9]+\]' CHANGELOG.md | head -1 | tr -d '#[] ')
-[ -n "$want" ] || fail "หาหัวข้อรุ่นใน CHANGELOG.md ไม่เจอ — รูปแบบเปลี่ยน ตัวตรวจนี้กำลังเงียบ"
+[ -n "$want" ] || fail "no version heading found in CHANGELOG.md — the format changed and this checker is going silent"
 
-# บรรทัดที่เป็นคำสั่งติดตั้งของรีโปนี้เท่านั้น — ไม่จับเวอร์ชันเครื่องมืออื่น
-PIN='(--branch|--pin) v[0-9]+\.[0-9]+\.[0-9]+|nohell-skill\.git#v[0-9]+\.[0-9]+\.[0-9]+'
+# Only lines that install this repo — versions of other tools are not caught
+PIN='(--branch|--pin) v[0-9]+\.[0-9]+\.[0-9]+|senior-engineer-skills\.git#v[0-9]+\.[0-9]+\.[0-9]+'
 
-# หัว CHANGELOG = ทุกอย่างก่อนหัวข้อรุ่นแรก
+# CHANGELOG head = everything before the first version heading
 changelog_head() { awk '/^## \[[0-9]+\.[0-9]+\.[0-9]+\]/{exit} {print}' CHANGELOG.md; }
 
-# 🪤 รุ่นก่อนหน้าเรียกตัวตรวจใน `$(...)` ซึ่งเป็น subshell — ธง bad ไม่ทะลุกลับ
-#    ผลคือมันพิมพ์ FAIL ทางจอแล้วคืน exit 0 ซึ่งเป็นความเงียบชนิดที่แย่ที่สุด
-#    เพราะ CI อ่าน exit code ไม่ใช่จอ ⇒ ลูปตัดสินต้องอยู่ใน shell หลักเท่านั้น
-pins_of() {               # $1 ชื่อรายงาน · $2 เนื้อหา — พิมพ์ "ชื่อ<TAB>บรรทัด" ต่อจุดที่เจอ
+# Trap: an earlier version ran the checks inside `$(...)`, a subshell, so the bad flag never came
+#    back. It printed FAIL on screen and returned exit 0 — the worst kind of silence, because CI
+#    reads the exit code, not the screen. => the deciding loop stays in the main shell only.
+pins_of() {               # $1 report name · $2 content — prints "name<TAB>line" per point found
   printf '%s' "$2" | grep -E "$PIN" 2>/dev/null | while IFS= read -r l; do
     printf '%s\t%s\n' "$1" "$l"
   done
 }
 
 reg=$( { pins_of "README.md" "$(cat README.md)"
-         pins_of "README.en.md" "$(cat README.en.md)"
-         pins_of "CHANGELOG.md (หัว)" "$(changelog_head)"; } )
+         pins_of "README.th.md" "$(cat README.th.md)"
+         pins_of "CHANGELOG.md (head)" "$(changelog_head)"; } )
 
-n_th=$(printf '%s\n' "$reg" | grep -c '^README\.md	' || true)
-n_en=$(printf '%s\n' "$reg" | grep -c '^README\.en\.md	' || true)
+n_en=$(printf '%s\n' "$reg" | grep -c '^README\.md	' || true)
+n_th=$(printf '%s\n' "$reg" | grep -c '^README\.th\.md	' || true)
 n_cl=$(printf '%s\n' "$reg" | grep -c '^CHANGELOG\.md ' || true)
 
 bad=0
 while IFS=$'\t' read -r name line; do
   [ -z "${line:-}" ] && continue
   got=$(printf '%s' "$line" | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | head -1)
-  [ "$got" = "v$want" ] || { echo "FAIL  $name ปัก $got ไม่ใช่ v$want"; bad=1; }
+  [ "$got" = "v$want" ] || { echo "FAIL  $name pins $got, not v$want"; bad=1; }
 done < <(printf '%s\n' "$reg")
 
-[ "$n_th" -gt 0 ] || fail "README.md ไม่มีบรรทัดคำสั่งติดตั้งเลย — บล็อกถูกลบหรือ reword"
-[ "$n_en" -gt 0 ] || fail "README.en.md ไม่มีบรรทัดคำสั่งติดตั้งเลย — บล็อกถูกลบหรือ reword"
-[ "$n_cl" -gt 0 ] || fail "หัว CHANGELOG.md ไม่มีคำสั่งติดตั้ง — วลีถูก reword"
-[ "$n_th" = "$n_en" ] || fail "README.md มี $n_th จุด แต่ README.en.md มี $n_en จุด — สองภาษาเดินจากกันแล้ว"
+[ "$n_en" -gt 0 ] || fail "README.md has no install command line at all — the block was deleted or reworded"
+[ "$n_th" -gt 0 ] || fail "README.th.md has no install command line at all — the block was deleted or reworded"
+[ "$n_cl" -gt 0 ] || fail "the CHANGELOG.md head has no install command — the phrase was reworded"
+[ "$n_en" = "$n_th" ] || fail "README.md has $n_en points but README.th.md has $n_th — the two languages have drifted apart"
 
 [ "$bad" -eq 0 ] || exit 1
-echo "OK    ปักรุ่นตรงกัน $((n_th + n_en + n_cl)) จุด · v$want  (th $n_th · en $n_en · changelog $n_cl)"
+echo "OK    $((n_en + n_th + n_cl)) pins agree · v$want  (en $n_en · th $n_th · changelog $n_cl)"

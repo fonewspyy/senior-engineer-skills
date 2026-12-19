@@ -1,749 +1,754 @@
-# HELL CATALOG — 498 เรื่องที่ไม่อยากให้เกิดในระบบ enterprise
+# HELL CATALOG — 498 things you never want in a production system
 
-> วิธีอ่าน: **อาการ** คือสิ่งที่จะเห็นตอนเจอของจริง · **กฎแทน** คือสิ่งที่ต้องทำแทน (บังคับได้ ไม่ใช่คำแนะนำลอยๆ)
-> ระดับ: P1 = ข้อมูลผิด/ล่ม/รั่ว · P2 = แก้ไม่ไหวระยะยาว · P3 = ชีวิตแย่ลง
-> **ใช้กับ** คือเงื่อนไขที่ทำให้ข้อนั้นเกี่ยวกับคุณ — อ่านเฉพาะแถวที่ตรงกับ stack ของคุณ
-> `ทุกที่` (369) ไม่ขึ้นกับภาษาหรือฐานข้อมูล · `RDBMS` (51) ฐานข้อมูลเชิงสัมพันธ์ใดก็ได้ ·
-> `SQL Server` (15) และ `มี SP` (7) เฉพาะร้านที่ใช้ T-SQL หรือทำงานผ่าน stored procedure ·
-> `เว็บ` (17) · `TS/JS` (2) · `.NET` (1) ·
-> `mobile` (13) มีแอปที่ต้องทำงานตอนไม่มีเน็ต · `ML` (13) มีโมเดลที่ตัดสินใจแทนคน ·
-> `PII` (10) ระบบเก็บข้อมูลส่วนบุคคลของคนจริง
+> How to read it: **Symptom** is what you see when you meet the real thing · **Rule instead** is what to do instead (enforceable, not vague advice)
+> Levels: P1 = data wrong / system down / data leaked · P2 = unmaintainable in the long run · P3 = makes life worse
+> **Applies to** is the condition that makes an entry relevant to you — read only the rows that match your stack
+> `everywhere` (369) does not depend on language or database · `RDBMS` (51) any relational database ·
+> `SQL Server` (15) and `SP shops` (7) only for shops on T-SQL or with logic in stored procedures ·
+> `web` (17) · `TS/JS` (2) · `.NET` (1) ·
+> `mobile` (13) an app that must work offline · `ML` (13) a model that makes decisions for people ·
+> `PII` (10) the system stores personal data of real people
 >
-> ตัวอย่าง: ร้าน Python + PostgreSQL อ่าน `ทุกที่` + `RDBMS` = 420 ข้อ ข้ามอีก 78 ข้อไปได้เลย
+> Example: a Python + PostgreSQL shop reads `everywhere` + `RDBMS` = 420 entries and skips the other 78.
 
 ---
 
-## ARCH — สถาปัตยกรรมและขอบเขต (21)
+## ARCH — Architecture and boundaries (21)
 
-| ID | P | Hell | อาการ | กฎแทน | ใช้กับ |
+| ID | P | Hell | Symptom | Rule instead | Applies to |
 |---|---|---|---|---|---|
-| ARCH-01 | P3 | God Module / God Service | ไฟล์เดียวรู้ทุกเรื่องของระบบ แก้ทีกระทบทุกฟีเจอร์ | หนึ่งโมดูล = หนึ่งเหตุผลที่จะเปลี่ยน แตกตาม use case ไม่ใช่ตาม technical layer | ทุกที่ |
-| ARCH-02 | P3 | Big Ball of Mud | ไม่มี layer ชัด ใครเรียกใครก็ได้ | บังคับทิศทาง dependency ทางเดียว (UI→app→domain→infra) ตรวจด้วย fitness function | ทุกที่ |
-| ARCH-03 | P3 | Distributed Monolith | แยก service แล้วแต่ต้อง deploy พร้อมกันเสมอ | ถ้า deploy แยกไม่ได้ ให้รวมกลับเป็น monolith ที่มีขอบเขตในตัว | ทุกที่ |
-| ARCH-04 | P1 | Shared Database Integration | หลายระบบเขียน table เดียวกันตรงๆ | เจ้าของ table มีคนเดียว คนอื่นเข้าผ่าน API/event/read-only view | ทุกที่ |
-| ARCH-05 | P2 | Chatty boundary | เรียกข้าม service ในลูป (N+1 ข้ามเน็ต) | ออกแบบ endpoint แบบ batch/aggregate ให้ตรงกับ use case | ทุกที่ |
-| ARCH-06 | P3 | Circular dependency | A ต้องรู้จัก B และ B ต้องรู้จัก A | ยกส่วนที่ใช้ร่วมออกเป็นโมดูลที่สาม หรือกลับทิศด้วย interface/event | ทุกที่ |
-| ARCH-07 | P3 | Layering violation | Controller ยิง SQL ตรง / UI ถือ business rule | rule อยู่ชั้น domain เท่านั้น ชั้นนอกทำแค่แปลง input/output | ทุกที่ |
-| ARCH-08 | P1 | Logic กระจาย 3 ที่ | rule เดียวกันอยู่ทั้ง UI, API, SP ไม่รู้อันไหนจริง | เลือกที่เดียวเป็นเจ้าของ ที่เหลือเรียกใช้หรือลบ พร้อมเขียน ADR | ทุกที่ |
-| ARCH-09 | P3 | Anemic domain + transaction script ปนกัน | บาง flow ผ่าน domain บาง flow ยิงตรง ไม่มีมาตรฐาน | เลือกสไตล์เดียวต่อ bounded context แล้วบังคับใน review | ทุกที่ |
-| ARCH-10 | P3 | Framework leak ถึง domain | entity ธุรกิจ inherit จาก ORM/framework base class | domain ต้อง compile ได้โดยไม่ต้องมี framework | ทุกที่ |
-| ARCH-11 | P3 | Premature microservices | ทีม 2 คน มี 9 service | เริ่มที่ modular monolith แตกออกเมื่อมีเหตุผลด้าน scale/ทีมจริง | ทุกที่ |
-| ARCH-12 | P3 | ไม่มี bounded context | "Order" หมายคนละอย่างในแต่ละโมดูล | ทำ glossary ต่อ context และตั้งชื่อให้ต่างกันถ้าความหมายต่างกัน | ทุกที่ |
-| ARCH-13 | P3 | Golden Hammer | ทุกปัญหาแก้ด้วย SP / ทุกอย่างต้องเป็น event | เลือกเครื่องมือตามปัญหา และบันทึกเหตุผลใน ADR | ทุกที่ |
-| ARCH-14 | P3 | Hidden coupling ผ่าน trigger | insert ที่หนึ่ง ข้อมูลอีกสามที่เปลี่ยนโดยไม่มีใครรู้ | ผลข้างเคียงต้องอยู่ใน code path ที่อ่านได้ ไม่ซ่อนใน trigger | ทุกที่ |
-| ARCH-15 | P1 | Integration ผ่าน shared folder | ระบบคุยกันด้วยไฟล์ที่วางใน share drive | ใช้ API/queue ที่มี contract ถ้าจำเป็นต้องใช้ไฟล์ ต้องมี manifest + ack | ทุกที่ |
-| ARCH-16 | P3 | ไม่มี seam ให้เทส | ทุกอย่าง new ตรงในฟังก์ชัน แยกไม่ออก | inject dependency ที่ขอบ I/O ทุกจุด | ทุกที่ |
-| ARCH-17 | P3 | Vendor SDK เรียกตรงทุกที่ | เปลี่ยนเจ้า = แก้ 80 ไฟล์ | ห่อด้วย adapter บางๆ ที่เดียว | ทุกที่ |
-| ARCH-18 | P3 | In-house rule engine / DSL | สร้างภาษาใหม่ที่ debug ไม่ได้และไม่มีเอกสาร | ใช้โค้ดปกติจนกว่าจะพิสูจน์ได้ว่าคนนอกทีมต้องแก้ rule เองจริง | ทุกที่ |
-| ARCH-19 | P3 | Feature flag ถาวร | flag ที่อยู่มา 2 ปี กลายเป็น branch logic ถาวร | ทุก flag มีวันหมดอายุและเจ้าของ เลยกำหนดต้องลบหรือทำให้เป็นค่าคงที่ | ทุกที่ |
-| ARCH-20 | P3 | Fork ทั้งระบบให้ลูกค้ารายใหม่ | มี 4 สาขาที่แก้ bug ต้องแก้ 4 รอบ | ทำ configuration/tenancy ในฐานเดียว ห้ามแยก branch ตามลูกค้า | ทุกที่ |
-| ARCH-21 | P2 | Read/Write rule ไม่สมมาตร | `CanConfirm()` บอกว่าทำได้ แต่ command จริงใช้เงื่อนไขอีกชุด ปุ่มกดได้แล้ว error / ปุ่มเทาทั้งที่ทำได้ | ตัวตัดสินมีนิยามเดียว ฝั่งอ่าน (ปุ่ม/รายการ/ตัวกรอง) ต้องเรียกนิยามเดียวกับฝั่งเขียน ห้ามเขียนเงื่อนไขซ้ำที่ query | ทุกที่ |
+| ARCH-01 | P3 | God Module / God Service | One file knows everything about the system; every change touches every feature | One module = one reason to change. Split by use case, not by technical layer | everywhere |
+| ARCH-02 | P3 | Big Ball of Mud | No clear layers; anything calls anything | Enforce one-way dependency direction (UI→app→domain→infra), checked by a fitness function | everywhere |
+| ARCH-03 | P3 | Distributed Monolith | Services are split but must always deploy together | If they cannot deploy independently, merge back into a monolith with internal boundaries | everywhere |
+| ARCH-04 | P1 | Shared Database Integration | Several systems write the same table directly | A table has exactly one owner; others go through an API, events or a read-only view | everywhere |
+| ARCH-05 | P2 | Chatty boundary | Cross-service calls inside a loop (N+1 over the network) | Design batch/aggregate endpoints that match the use case | everywhere |
+| ARCH-06 | P3 | Circular dependency | A must know B and B must know A | Extract the shared part into a third module, or invert the direction with an interface/event | everywhere |
+| ARCH-07 | P3 | Layering violation | Controller runs SQL directly / UI holds business rules | Rules live in the domain layer only; outer layers only translate input/output | everywhere |
+| ARCH-08 | P1 | Logic in three places | The same rule lives in UI, API and SP; nobody knows which is authoritative | Pick one owner; the others call it or are deleted. Record the decision in an ADR | everywhere |
+| ARCH-09 | P3 | Anemic domain mixed with transaction script | Some flows go through the domain, others hit storage directly; no standard | Choose one style per bounded context and enforce it in review | everywhere |
+| ARCH-10 | P3 | Framework leak into the domain | Business entities inherit from an ORM/framework base class | The domain must compile without the framework | everywhere |
+| ARCH-11 | P3 | Premature microservices | A team of 2 runs 9 services | Start with a modular monolith; split when there is a real scale or team reason | everywhere |
+| ARCH-12 | P3 | No bounded contexts | "Order" means something different in each module | Keep a glossary per context; give different names to different meanings | everywhere |
+| ARCH-13 | P3 | Golden Hammer | Every problem is solved with an SP / everything must be an event | Choose the tool for the problem and record the reasoning in an ADR | everywhere |
+| ARCH-14 | P3 | Hidden coupling through triggers | One insert silently changes data in three other places | Side effects belong in a readable code path, not hidden in triggers | everywhere |
+| ARCH-15 | P1 | Integration through a shared folder | Systems talk by dropping files on a network share | Use an API/queue with a contract; if files are unavoidable, require a manifest + ack | everywhere |
+| ARCH-16 | P3 | No seams for testing | Everything is `new`-ed inside functions and cannot be isolated | Inject dependencies at every I/O boundary | everywhere |
+| ARCH-17 | P3 | Vendor SDK called everywhere | Switching vendors = editing 80 files | Wrap it in one thin adapter | everywhere |
+| ARCH-18 | P3 | In-house rule engine / DSL | A new language nobody can debug and nobody documented | Use plain code until it is proven that people outside the team really must edit rules themselves | everywhere |
+| ARCH-19 | P3 | Permanent feature flag | A 2-year-old flag has become permanent branching logic | Every flag has an expiry date and an owner; past expiry it is removed or made constant | everywhere |
+| ARCH-20 | P3 | Forking the whole system per new customer | 4 forks, so every bug is fixed 4 times | Build configuration/tenancy on one codebase; never branch per customer | everywhere |
+| ARCH-21 | P2 | Asymmetric read/write rule | `CanConfirm()` says yes but the real command uses a different condition: the button is enabled and then errors / the button is greyed out though the action is allowed | One definition decides. The read side (buttons, lists, filters) calls the same definition as the write side; never re-implement the condition in a query | everywhere |
 
 ---
 
-## SQL — Stored Procedure / T-SQL (34)
+## SQL — Stored procedures / T-SQL (34)
 
-| ID | P | Hell | อาการ | กฎแทน | ใช้กับ |
+| ID | P | Hell | Symptom | Rule instead | Applies to |
 |---|---|---|---|---|---|
-| SQL-01 | P3 | God SP | SP เดียวมี `@ActionType` 20+ แบบ ยาวหลายพันบรรทัด | แตกตาม action เป็น SP ย่อยที่ทำเรื่องเดียว เหลือตัวหน้าเป็น router บางๆ ระหว่างเปลี่ยนผ่าน | มี SP |
-| SQL-02 | P1 | Duplicated logic ข้าม SP | สูตรคำนวณเดียวกันอยู่ 5 SP แก้ไม่ครบทุกครั้ง | ยกเป็น view/inline TVF/SP เดียว แล้วให้ที่เหลือเรียก ตรวจซ้ำด้วย hash ของ body | มี SP |
-| SQL-03 | P3 | ชื่อ SP ไม่มีระบบ | `sp_Report_New_Final_2`, `usp_GetData1` | บังคับ convention `<โดเมน>_<การกระทำ>_<เป้าหมาย>` และ rename ของเก่าเมื่อแตะ | มี SP |
-| SQL-04 | P1 | Dynamic SQL ต่อสตริง | `SET @sql = @sql + ' WHERE name=''' + @n + ''''` | `sp_executesql` พร้อม parameter เสมอ ห้ามเอา input ต่อเข้า string | RDBMS |
-| SQL-05 | P1 | `SELECT *` ใน SP/View | เพิ่มคอลัมน์แล้วรายงานเพี้ยน/พัง | ระบุคอลัมน์ทุกครั้ง โดยเฉพาะสิ่งที่ downstream พึ่ง | RDBMS |
-| SQL-06 | P2 | Cursor ที่แทนด้วย set-based ได้ | ลูปทีละแถวเพื่อ update ล้านแถว | เขียนเป็น set-based ถ้าจำเป็นต้องลูปจริง ต้องมีเหตุผลเขียนไว้บนหัว SP | RDBMS |
-| SQL-07 | P3 | Nested SP ลึกเกิน 3 ชั้น | ไล่ไม่จบว่าใครเรียกใคร ใครเปิด transaction | จำกัดความลึก และทำ call graph เก็บไว้ใน repo | มี SP |
-| SQL-08 | P2 | Scalar UDF ใน WHERE/SELECT | query ช้าผิดปกติ ไม่ขึ้น parallel plan | แปลงเป็น inline TVF หรือ expression ตรง | SQL Server |
-| SQL-09 | P2 | Multi-statement TVF | optimizer เดา cardinality ผิด แผนพัง | ใช้ inline TVF | SQL Server |
-| SQL-10 | P2 | Non-SARGable predicate | `WHERE CONVERT(varchar,d)=...`, `WHERE YEAR(d)=2026` | เขียนเป็นช่วง `d >= @from AND d < @to` ให้ใช้ index ได้ | RDBMS |
-| SQL-11 | P2 | Implicit conversion | เทียบ `varchar` กับ `nvarchar` แล้ว index scan ทั้งตาราง | ให้ชนิดข้อมูลของ parameter ตรงกับคอลัมน์เสมอ | RDBMS |
-| SQL-12 | P3 | แก้ parameter sniffing ด้วย `WITH RECOMPILE` ทุกตัว | CPU สูงตลอด ไม่มีใครรู้ว่าทำไม | วิเคราะห์ก่อน แล้วเลือก `OPTIMIZE FOR` / แยก SP / local variable ให้ตรงเคส | SQL Server |
-| SQL-13 | P1 | Business logic ใน trigger | ยอดเปลี่ยนเองโดยไม่มีใครเรียก | ย้ายออกมาที่ code path ที่มองเห็น trigger เหลือแค่ audit ถ้าจำเป็น | RDBMS |
-| SQL-14 | P1 | Trigger ที่เขียนแบบ single-row | insert หลายแถวแล้วข้อมูลผิดเงียบๆ | trigger ต้องทำงานแบบ set-based กับ `inserted`/`deleted` เสมอ | SQL Server |
-| SQL-15 | P1 | `NOLOCK` เป็นค่า default | รายงานอ่านข้อมูลที่ rollback ไปแล้ว/นับซ้ำ | เปิด RCSI แล้วเลิกใช้ `NOLOCK` เก็บไว้เฉพาะเคสที่ยอมรับความคลาดเคลื่อนเป็นลายลักษณ์อักษร | SQL Server |
-| SQL-16 | P2 | CATCH ที่กลืน error | `BEGIN CATCH END CATCH` หรือ `RETURN 0` เสมอ | CATCH ต้อง rollback + log + `THROW` ต่อเสมอ | SQL Server |
-| SQL-17 | P2 | ไม่มี `XACT_ABORT` / rollback ไม่ครบ | error กลางทางแล้ว transaction ค้าง ล็อกทั้งระบบ | ตั้ง `SET XACT_ABORT ON` และตรวจ `XACT_STATE()` ใน CATCH ทุก SP ที่มี transaction | SQL Server |
-| SQL-18 | P2 | temp table vs table variable ใช้มั่ว | ชุดใหญ่ใส่ table variable แล้วแผนพัง | ชุดเล็กมากใช้ table variable ชุดใหญ่ใช้ `#temp` และเขียนเหตุผลไว้ | SQL Server |
-| SQL-19 | P3 | Magic status ใน SP | `WHERE Status IN ('01','02','99')` | ใช้ตาราง lookup + ชื่อคงที่ที่ใช้ร่วมกับฝั่งแอป | RDBMS |
-| SQL-20 | P2 | Debug code ค้าง | `PRINT`, `SELECT * FROM #tmp`, `IF @Debug=1` ใน production | ห้าม merge SP ที่มี debug output เอาออกให้หมดก่อน deploy | RDBMS |
-| SQL-21 | P3 | Commented-out block ยาว | โค้ดเก่า 200 บรรทัดถูก comment ทิ้ง | ลบ ให้ git จำแทน | RDBMS |
-| SQL-22 | P3 | SP ทำทุกอย่าง | คำนวณ + เขียน log + ส่งเมล + สร้างรายงาน ในตัวเดียว | แยกผลข้างเคียงออกจาก core write ใช้ outbox ถ้าต้อง trigger งานต่อ | มี SP |
-| SQL-23 | P3 | DDL บน prod โดยไม่มี migration | แก้ผ่าน SSMS แล้วลืมบันทึก | ทุก DDL ผ่าน migration script ที่อยู่ใน git และรันซ้ำได้ | RDBMS |
-| SQL-24 | P3 | SP ไม่อยู่ใน version control | source of truth คือ production | dump SP ทั้งหมดเข้า repo และตั้ง drift check เทียบ prod เป็นระยะ | มี SP |
-| SQL-25 | P3 | คืน result set หลายชุดโดยไม่ประกาศ | client เดาว่าชุดไหนคืออะไร | ประกาศ contract ของ result set ไว้บนหัว SP หรือคืนชุดเดียว | มี SP |
-| SQL-26 | P2 | `WHILE` loop update ทีละแถว | job ที่ควรจบ 1 นาที ใช้ 3 ชั่วโมง | แปลงเป็น batch update แบบ set-based มี batch size คุมได้ | RDBMS |
-| SQL-27 | P3 | ตั้งชื่อขึ้นต้น `sp_` | เสียเวลา lookup ที่ master ก่อนทุกครั้ง | ใช้ prefix อื่น เช่น `usp_` หรือชื่อโดเมน | SQL Server |
-| SQL-28 | P2 | Join 15 ตารางเพราะไม่มี single source | ทุกรายงานต้อง join ชุดใหญ่เหมือนกันซ้ำๆ | สร้างตาราง/วิว master ที่เป็นแหล่งเดียวแล้วให้ทุกที่ใช้ | RDBMS |
-| SQL-29 | P2 | ฟิลด์ใน JSON payload ที่เปลี่ยนพฤติกรรมของ SP | `"action":"create\|update\|cancel"` ใน `@iJson` — คือ `@ActionType` ที่ย้ายไปซ่อนในที่ที่ไม่มีเครื่องมือไหนมองเห็น God SP จึงงอกกลับมาโดยไม่มีใครนับได้ | payload พา *ข้อมูล* เท่านั้น ห้ามพา *คำสั่ง* การกระทำต่างกันคือ SP คนละตัว | RDBMS |
-| SQL-30 | P2 | `OPENJSON` ที่ไม่มี `WITH` | ทุกค่าออกมาเป็น `nvarchar(4000)` พอ join กับคอลัมน์จริงเกิด implicit conversion แล้ว scan ทั้งตารางโดยไม่มีใครสังเกต | บังคับใช้ `WITH` เสมอ และชนิดในนั้นต้องตรงกับคอลัมน์ปลายทางเป๊ะทั้งชนิดและความยาว | SQL Server |
-| SQL-31 | P3 | JSON payload ที่ไม่มีสัญญาประกาศไว้ | ลายเซ็นของ SP บอกแค่ว่ารับ `nvarchar(max)` ไม่มีใครรู้ว่าข้างในต้องมีอะไร และคีย์ที่พิมพ์ผิดกลายเป็น NULL เงียบ ๆ | เขียนรูปแบบ JSON ไว้ที่หัว SP · ปฏิเสธคีย์ที่ไม่รู้จักด้วย allowlist · ตรวจฟิลด์บังคับให้ครบก่อนเริ่มทำงาน | RDBMS |
-| SQL-32 | P2 | OR คร่อมหลายคอลัมน์ | `WHERE A=@x OR B=@x OR C=@x` บนคอลัมน์ที่มี index แยกกันคนละตัว แต่แผนกลายเป็น scan ทั้งตารางแทนที่จะรวมผลจาก index seek — วัดจริง logical reads พุ่งจาก 20 เป็น 21,014 ทั้งที่แต่ละเงื่อนไขเดี่ยว ๆ sargable ปกติ | แยกเป็น `UNION ALL` ทีละเงื่อนไข ให้แต่ละท่อน seek index ของคอลัมน์ตัวเอง (ใช้ `UNION` ถ้าคีย์อาจซ้ำข้ามคอลัมน์) ห้ามฝาก `OR` ข้ามคอลัมน์ให้ optimizer ตัดสินใจเอง | RDBMS |
-| SQL-33 | P1 | `SELECT *` บน `OPENJSON` ที่ซ้อนชั้นด้วย `OUTER APPLY` | คอลัมน์ `AS JSON` ที่ใช้ *ขับ* `APPLY` (เช่น `DO_DATA`, `ITEM_DATA`) เป็นคอลัมน์ของผลลัพธ์ด้วย `SELECT *` จึงลาก JSON ดิบทั้งก้อนติดไปกับ **ทุกแถว** — payload 4 MB กลายเป็น #temp 8.77 GB, parse 234 วินาที, spill tempdb 1.1 GB ขณะ memory grant ค้างที่ 137 KB | ระบุคอลัมน์ให้ชัดเสมอและ **ตัดคอลัมน์ `AS JSON` ทิ้ง** · เติม `OPTION (MAXDOP 1)` เพราะ `OPENJSON` ให้ cardinality estimate คงที่ (50 ต่อชั้น) แผน parallel จึงกระจายงานผิดขนาด · วัดจริง 234,000 ms -> 400 ms | SQL Server |
-| SQL-34 | P1 | เขียนสถานะ "สำเร็จ" ลง log โดยไม่นับแถวที่เขียนจริง | `EXEC` ไม่ throw จึงประทับว่า OK — แต่ไม่มีใครนับว่ามีแถวลงปลายทางกี่แถว เส้นทางที่เขียน 0 แถวกับเส้นทางที่เขียนครบ **หน้าตาเหมือนกันทุกประการ** ทำให้สอบสวนย้อนหลังไม่ได้เลย (ใกล้เคียง TOOL-04 แต่คนละชั้น: อันนั้นคือเครื่องมือ/CI อันนี้อยู่ใน write path ของฐานข้อมูล) | สถานะสำเร็จต้องพก **จำนวน** ไปด้วยเสมอ เช่น `OK 6/6` เทียบ `@@ROWCOUNT` กับจำนวนที่ตั้งใจจะเขียน · ถ้าไม่เท่ากันต้องเห็นได้จากคอลัมน์เดียวโดยไม่ต้องไล่ log | RDBMS |
+| SQL-01 | P3 | God SP | One SP with 20+ `@ActionType` values, thousands of lines long | Split by action into single-purpose SPs; keep the front SP as a thin router during the transition | SP shops |
+| SQL-02 | P1 | Logic duplicated across SPs | The same formula lives in 5 SPs and is never all updated | Extract to one view/inline TVF/SP and have the rest call it; detect duplicates by hashing SP bodies | SP shops |
+| SQL-03 | P3 | No SP naming system | `sp_Report_New_Final_2`, `usp_GetData1` | Enforce a `<domain>_<action>_<target>` convention and rename old ones when touched | SP shops |
+| SQL-04 | P1 | Dynamic SQL by string concatenation | `SET @sql = @sql + ' WHERE name=''' + @n + ''''` | Always `sp_executesql` with parameters; never concatenate input into the string | RDBMS |
+| SQL-05 | P1 | `SELECT *` in an SP/view | Adding a column skews or breaks reports | Always list columns, especially those downstream consumers rely on | RDBMS |
+| SQL-06 | P2 | Cursor where set-based works | Row-by-row loop to update a million rows | Write it set-based; if a loop is truly needed, document why in the SP header | RDBMS |
+| SQL-07 | P3 | SPs nested more than 3 deep | Impossible to trace who calls whom and who opens the transaction | Cap the depth and keep a call graph in the repo | SP shops |
+| SQL-08 | P2 | Scalar UDF in WHERE/SELECT | Abnormally slow queries; no parallel plan | Convert to an inline TVF or a direct expression | SQL Server |
+| SQL-09 | P2 | Multi-statement TVF | Optimizer misestimates cardinality; bad plan | Use an inline TVF | SQL Server |
+| SQL-10 | P2 | Non-SARGable predicate | `WHERE CONVERT(varchar,d)=...`, `WHERE YEAR(d)=2026` | Write a range `d >= @from AND d < @to` so the index can be used | RDBMS |
+| SQL-11 | P2 | Implicit conversion | Comparing `varchar` to `nvarchar` causes a full index scan | Parameter types always match the column type | RDBMS |
+| SQL-12 | P3 | Fixing parameter sniffing with `WITH RECOMPILE` everywhere | CPU constantly high and nobody knows why | Analyse first, then pick `OPTIMIZE FOR` / split the SP / local variable to fit the case | SQL Server |
+| SQL-13 | P1 | Business logic in triggers | Balances change without anyone calling anything | Move it into a visible code path; keep triggers for audit only, if at all | RDBMS |
+| SQL-14 | P1 | Trigger written for a single row | Multi-row inserts silently produce wrong data | Triggers always work set-based over `inserted`/`deleted` | SQL Server |
+| SQL-15 | P1 | `NOLOCK` as the default | Reports read rolled-back data or count rows twice | Enable RCSI and drop `NOLOCK`; keep it only where inaccuracy is accepted in writing | SQL Server |
+| SQL-16 | P2 | CATCH that swallows errors | `BEGIN CATCH END CATCH` or always `RETURN 0` | CATCH always rolls back + logs + `THROW`s | SQL Server |
+| SQL-17 | P2 | No `XACT_ABORT` / incomplete rollback | A mid-way error leaves a transaction open and locks the system | `SET XACT_ABORT ON` and check `XACT_STATE()` in CATCH in every SP that has a transaction | SQL Server |
+| SQL-18 | P2 | Temp table vs table variable chosen at random | A large set in a table variable produces a bad plan | Table variables for very small sets, `#temp` for large ones; write down why | SQL Server |
+| SQL-19 | P3 | Magic status values in SPs | `WHERE Status IN ('01','02','99')` | Use a lookup table + named constants shared with the application | RDBMS |
+| SQL-20 | P2 | Leftover debug code | `PRINT`, `SELECT * FROM #tmp`, `IF @Debug=1` in production | Do not merge SPs with debug output; remove it all before deploy | RDBMS |
+| SQL-21 | P3 | Long commented-out blocks | 200 lines of old code commented out | Delete it; git remembers | RDBMS |
+| SQL-22 | P3 | SP that does everything | Calculates + logs + sends mail + builds a report in one SP | Separate side effects from the core write; use an outbox to trigger follow-up work | SP shops |
+| SQL-23 | P3 | DDL on prod without a migration | Changed through SSMS and never recorded | Every DDL goes through a re-runnable migration script in git | RDBMS |
+| SQL-24 | P3 | SPs not in version control | Production is the source of truth | Dump all SPs into the repo and run a periodic drift check against prod | SP shops |
+| SQL-25 | P3 | Multiple undeclared result sets | The client guesses which set is which | Declare the result-set contract in the SP header, or return one set | SP shops |
+| SQL-26 | P2 | `WHILE` loop updating row by row | A job that should take 1 minute takes 3 hours | Convert to set-based batch updates with a controllable batch size | RDBMS |
+| SQL-27 | P3 | Names starting with `sp_` | Every call first wastes a lookup in master | Use another prefix such as `usp_` or the domain name | SQL Server |
+| SQL-28 | P2 | 15-table joins because there is no single source | Every report repeats the same large join | Build one master table/view as the single source and have everything use it | RDBMS |
+| SQL-29 | P2 | A JSON payload field that changes SP behaviour | `"action":"create/update/cancel"` inside `@iJson` is `@ActionType` moved somewhere no tool can see it, so the God SP grows back uncounted | The payload carries *data* only, never *commands*. Different actions are different SPs | RDBMS |
+| SQL-30 | P2 | `OPENJSON` without `WITH` | Every value comes out as `nvarchar(4000)`; joining to real columns triggers implicit conversion and an unnoticed full scan | Always use `WITH`, with types matching the target columns exactly in type and length | SQL Server |
+| SQL-31 | P3 | JSON payload with no declared contract | The SP signature only says `nvarchar(max)`; nobody knows what must be inside, and a mistyped key silently becomes NULL | Document the JSON shape in the SP header · reject unknown keys with an allowlist · check all required fields before doing any work | RDBMS |
+| SQL-32 | P2 | OR across several columns | `WHERE A=@x OR B=@x OR C=@x` on columns with separate indexes produces a full scan instead of combined index seeks; measured logical reads jumped from 20 to 21,014 although each condition alone is sargable | Split into `UNION ALL`, one condition per branch, so each seeks its own column's index (use `UNION` if keys can repeat across columns). Do not leave cross-column `OR` to the optimizer | RDBMS |
+| SQL-33 | P1 | `SELECT *` over nested `OPENJSON` with `OUTER APPLY` | The `AS JSON` columns that *drive* the `APPLY` (e.g. `DO_DATA`, `ITEM_DATA`) are also result columns, so `SELECT *` drags the whole raw JSON onto **every row**: a 4 MB payload became an 8.77 GB #temp, 234 s to parse, 1.1 GB tempdb spill while the memory grant stayed at 137 KB | Always list columns explicitly and **drop the `AS JSON` columns** · add `OPTION (MAXDOP 1)` because `OPENJSON` has a fixed cardinality estimate (50 per level), so parallel plans size the work wrongly · measured 234,000 ms -> 400 ms | SQL Server |
+| SQL-34 | P1 | Logging "success" without counting rows actually written | `EXEC` did not throw, so it is stamped OK, but nobody counts how many rows reached the target. A path that wrote 0 rows and one that wrote all **look identical**, so later investigation is impossible (close to TOOL-04 but a different layer: that is tooling/CI, this is the database write path) | A success status always carries a **count**, e.g. `OK 6/6`, comparing `@@ROWCOUNT` with the intended number · a mismatch must be visible from one column without digging through logs | RDBMS |
 
 ---
 
-## DATA — โครงสร้างข้อมูลและ schema (26)
+## DATA — Data structures and schema (26)
 
-| ID | P | Hell | อาการ | กฎแทน | ใช้กับ |
+| ID | P | Hell | Symptom | Rule instead | Applies to |
 |---|---|---|---|---|---|
-| DATA-01 | P1 | ไม่มี primary key | ลบแถวซ้ำไม่ได้ แก้แถวผิดตัว | ทุกตารางมี PK ใช้ surrogate key ถ้า natural key เปลี่ยนได้ | RDBMS |
-| DATA-02 | P3 | ทุกคอลัมน์ nullable | ไม่รู้ว่า null แปลว่า "ไม่มี" หรือ "ยังไม่กรอก" | ตั้ง `NOT NULL` เป็นค่าเริ่มต้น อนุญาต null เฉพาะที่มีความหมายชัด | ทุกที่ |
-| DATA-03 | P3 | ทุกอย่างเป็น `nvarchar(255)` | เก็บเลข วันที่ flag เป็นสตริงหมด | เลือก type ตามความหมายจริงและใส่ constraint | RDBMS |
-| DATA-04 | P1 | `FLOAT` เก็บเงิน | ยอดรวมคลาดเคลื่อนสตางค์ กระทบงบ | `DECIMAL(19,4)` หรือเก็บเป็นจำนวนเต็มหน่วยย่อย | ทุกที่ |
-| DATA-05 | P1 | วันที่เก็บเป็นสตริง | `'25/08/2569'` เทียบ/เรียง/คำนวณไม่ได้ | ใช้ `date`/`datetime2` เก็บ ค.ศ. เสมอ แปลงเป็น พ.ศ. ตอนแสดงผล | RDBMS |
-| DATA-06 | P3 | EAV แทน schema จริง | ตาราง key-value ที่ query ทีต้อง pivot ทุกครั้ง | ทำ schema จริงสำหรับ field ที่รู้จัก เหลือ EAV เฉพาะส่วน custom จริงๆ | ทุกที่ |
-| DATA-07 | P3 | คอลัมน์ `Field1..Field20` / `Spare1..Spare5` | ไม่มีใครรู้ว่าคอลัมน์ไหนเก็บอะไร | ตั้งชื่อตามความหมาย ถ้าจำเป็นต้องยืดหยุ่นใช้ JSON คอลัมน์เดียวที่มี schema กำกับ | ทุกที่ |
-| DATA-08 | P3 | JSON blob ที่มี business rule ข้างใน | query ด้วย `LIKE '%status%'` | ดึง field ที่ query บ่อยออกมาเป็นคอลัมน์จริง + index | ทุกที่ |
-| DATA-09 | P3 | ค่าหลายค่าในคอลัมน์เดียว | `'A,B,C'` แล้วต้อง split ทุกครั้ง | ทำตารางลูก 1-to-many | ทุกที่ |
-| DATA-10 | P1 | ไม่มี foreign key เพราะ "ช้า" | มี orphan row ที่ไม่มีวันหาย | ใส่ FK แล้ว index ที่คอลัมน์ FK ถ้าต้องปิดจริง ต้องมี job ตรวจ integrity แทน | RDBMS |
-| DATA-11 | P1 | Soft delete ที่ครึ่งระบบไม่กรอง | ของที่ลบแล้วโผล่ในรายงานบางหน้า | เข้าถึงผ่าน view/repository ที่กรองให้เสมอ ห้าม query ตารางดิบตรง | ทุกที่ |
-| DATA-12 | P1 | Master data ซ้ำหลายที่ | ลูกค้าเดียวกันอยู่ 4 ตาราง ชื่อไม่ตรงกัน | รวมเป็นตารางเดียว ที่เหลืออ้าง id พร้อมแผนย้ายข้อมูล | ทุกที่ |
-| DATA-13 | P1 | Denormalize โดยไม่มีตัว sync | ยอดสรุปไม่ตรงกับรายการจริง | ถ้า denormalize ต้องมี job/trigger/event ที่ rebuild ได้ และมีตัวตรวจสอบความตรง | ทุกที่ |
-| DATA-14 | P3 | Status คอลัมน์เดียวเก็บหลายมิติ | ปนทั้งสถานะ เหตุผล และประเภท | แยกคอลัมน์ตามมิติ และทำ state machine ที่เขียนไว้ชัด | ทุกที่ |
-| DATA-15 | P1 | ไม่มี audit column | ไม่รู้ว่าใครแก้เมื่อไร | ทุกตาราง transaction มี `created_at/by`, `updated_at/by` และเขียนจริงทุก path | ทุกที่ |
-| DATA-16 | P1 | audit column ที่ไม่เคยถูกเขียน | มีคอลัมน์แต่เป็น null หมด | บังคับใน layer เดียวที่ทุก write ต้องผ่าน | ทุกที่ |
-| DATA-17 | P3 | ตาราง `Temp_`/`Backup_`/`Old_` ใน production | ไม่มีใครกล้าลบเพราะไม่รู้ว่าใครใช้ | ตั้งกติกาชื่อ + วันหมดอายุ ตรวจการใช้งานจริงก่อนลบ | ทุกที่ |
-| DATA-18 | P2 | Index ล้นและซ้ำซ้อน | write ช้าลงเรื่อยๆ โดยไม่มีใครสังเกต | ตรวจ index ที่ไม่ถูกใช้เป็นรอบ และรวม index ที่ซ้อนกัน | ทุกที่ |
-| DATA-19 | P2 | ไม่มี index บน FK ที่ join ตลอด | ลบแถวแม่ทีล็อกทั้งตาราง | index ทุก FK ที่ใช้ join/ลบเป็นประจำ | RDBMS |
-| DATA-20 | P2 | GUID สุ่มเป็น clustered PK | page split ตลอด ตารางบวม | ใช้ int/bigint identity หรือ sequential GUID เป็น clustered key | RDBMS |
-| DATA-21 | P2 | `int` identity ใกล้ล้น | วันหนึ่ง insert ไม่ได้กลางดึก | ตรวจ headroom ของ identity เป็นรอบ และเลือก `bigint` ตั้งแต่แรกสำหรับตาราง transaction | RDBMS |
-| DATA-22 | P2 | Collation ปนกัน | join แล้ว error หรือเทียบสตริงไม่ตรง | กำหนด collation เดียวทั้ง instance และระบุใน migration | RDBMS |
-| DATA-23 | P3 | Lookup ค่าถูก hard-code ทั้งใน DB และ code | เพิ่มสถานะใหม่ต้องแก้ 6 ที่ | มีที่เดียวเป็นเจ้าของ แล้ว generate ฝั่ง code จากที่นั่น | ทุกที่ |
-| DATA-24 | P2 | ข้อมูลย้อนหลังอยู่ตารางเดียวกับ hot data | query ช้าลงทุกเดือนโดยไม่มีใครแก้ | แยก archive/partition ตามช่วงเวลา พร้อมนโยบายเก็บรักษา | RDBMS |
-| DATA-25 | P1 | ไม่มี unique constraint บน business key | เลขที่เอกสารซ้ำเข้ามาได้ | ใส่ unique constraint ที่ระดับฐานข้อมูล ไม่พึ่งการเช็คในแอปอย่างเดียว | RDBMS |
-| DATA-26 | P1 | คอลัมน์เวลาที่ถูกเขียนทับทุกครั้งที่ sync แต่ถูกอ่านว่า "เกิดขึ้นเมื่อไหร่" | ตัวเขียนใช้ DELETE+INSERT ทั้งชุดทุกรอบ `updated_at` จึงเป็น *รอบล่าสุด* ไม่ใช่ *ครั้งแรกที่สำเร็จ* — พอเอาไปวัด lag ได้ตัวเลขที่ปนเปื้อน (วัดได้ 6.5 วัน ทั้งที่ของจริงลงตั้งแต่วันแรก) และยิ่งของถูกส่งซ้ำบ่อยยิ่งดูช้า | แยกให้ชัดระหว่าง "เวลาที่แถวถูกแตะล่าสุด" กับ "เวลาที่เหตุการณ์เกิด" · ถ้าจะวัด lag ต้องใช้แหล่งที่เขียนครั้งเดียวต่อเหตุการณ์ (append-only) · ก่อนเชื่อคอลัมน์เวลา ให้ถามว่า *ใครเขียนมัน และเขียนกี่ครั้ง* | ทุกที่ |
+| DATA-01 | P1 | No primary key | Duplicates cannot be removed; updates hit the wrong row | Every table has a PK; use a surrogate key if the natural key can change | RDBMS |
+| DATA-02 | P3 | Every column nullable | Nobody knows whether null means "none" or "not filled in yet" | Default to `NOT NULL`; allow null only where it has a clear meaning | everywhere |
+| DATA-03 | P3 | Everything is `nvarchar(255)` | Numbers, dates and flags all stored as strings | Pick the type by real meaning and add constraints | RDBMS |
+| DATA-04 | P1 | `FLOAT` for money | Totals drift by cents and hit the financial statements | `DECIMAL(19,4)` or an integer count of the minor unit | everywhere |
+| DATA-05 | P1 | Dates stored as strings | `'25/08/2026'` cannot be compared, sorted or computed | Use `date`/`datetime2` in the Gregorian calendar; convert to a local calendar or format only for display (e.g. the Thai Buddhist year) | RDBMS |
+| DATA-06 | P3 | EAV instead of a real schema | A key-value table that must be pivoted for every query | Real schema for known fields; keep EAV only for genuinely custom parts | everywhere |
+| DATA-07 | P3 | Columns `Field1..Field20` / `Spare1..Spare5` | Nobody knows what each column holds | Name by meaning; if flexibility is needed, use one JSON column with a schema | everywhere |
+| DATA-08 | P3 | JSON blob holding business rules | Queried with `LIKE '%status%'` | Pull frequently queried fields out into real columns + indexes | everywhere |
+| DATA-09 | P3 | Several values in one column | `'A,B,C'` that must be split every time | Use a 1-to-many child table | everywhere |
+| DATA-10 | P1 | No foreign keys because they are "slow" | Orphan rows that never go away | Add FKs and index the FK columns; if one must be off, run an integrity-check job instead | RDBMS |
+| DATA-11 | P1 | Soft delete that half the system does not filter | Deleted items appear in some reports | Always access through a view/repository that filters; never query the raw table | everywhere |
+| DATA-12 | P1 | Master data duplicated in several places | The same customer in 4 tables with mismatched names | Merge into one table; the rest reference its id, with a data migration plan | everywhere |
+| DATA-13 | P1 | Denormalisation with no sync mechanism | Summary totals do not match the detail rows | Denormalised data needs a rebuildable job/trigger/event and a consistency check | everywhere |
+| DATA-14 | P3 | One status column holding several dimensions | Status, reason and type mixed together | One column per dimension, plus an explicitly written state machine | everywhere |
+| DATA-15 | P1 | No audit columns | Nobody knows who changed what and when | Every transactional table has `created_at/by`, `updated_at/by`, written on every path | everywhere |
+| DATA-16 | P1 | Audit columns never written | The columns exist but are all null | Enforce them in the one layer every write must pass through | everywhere |
+| DATA-17 | P3 | `Temp_`/`Backup_`/`Old_` tables in production | Nobody dares delete them because nobody knows who uses them | Naming rule + expiry date; check real usage before deleting | everywhere |
+| DATA-18 | P2 | Too many and overlapping indexes | Writes get slower and nobody notices | Periodically review unused indexes and merge overlapping ones | everywhere |
+| DATA-19 | P2 | No index on a frequently joined FK | Deleting a parent row locks the whole table | Index every FK used for joins or regular deletes | RDBMS |
+| DATA-20 | P2 | Random GUID as clustered PK | Constant page splits; bloated table | Use an int/bigint identity or a sequential GUID as the clustered key | RDBMS |
+| DATA-21 | P2 | `int` identity close to overflow | One night inserts stop working | Monitor identity headroom periodically and choose `bigint` from the start for transactional tables | RDBMS |
+| DATA-22 | P2 | Mixed collations | Joins error out or string comparisons mismatch | One collation for the whole instance, stated in migrations | RDBMS |
+| DATA-23 | P3 | Lookup values hard-coded in both DB and code | Adding a new status means editing 6 places | One owner; generate the code side from it | everywhere |
+| DATA-24 | P2 | Historical data in the same table as hot data | Queries get slower every month and nobody fixes it | Archive/partition by time, with a retention policy | RDBMS |
+| DATA-25 | P1 | No unique constraint on the business key | Duplicate document numbers get in | Put a unique constraint in the database; do not rely on application checks alone | RDBMS |
+| DATA-26 | P1 | A timestamp overwritten on every sync but read as "when it happened" | The writer does DELETE+INSERT of the whole set each run, so `updated_at` is the *latest run*, not the *first success*. Measuring lag with it gives polluted numbers (6.5 days measured when the data actually landed on day one), and the more often an item is resent the slower it looks | Distinguish "when the row was last touched" from "when the event happened" · measure lag from a source written once per event (append-only) · before trusting a timestamp column, ask *who writes it, and how many times* | everywhere |
 
 ---
 
-## TXN — Transaction และ concurrency (19)
+## TXN — Transactions and concurrency (19)
 
-| ID | P | Hell | อาการ | กฎแทน | ใช้กับ |
+| ID | P | Hell | Symptom | Rule instead | Applies to |
 |---|---|---|---|---|---|
-| TXN-01 | P2 | Transaction ครอบการเรียกภายนอก | HTTP ค้าง → ล็อกค้างทั้งตาราง | commit ก่อน แล้วค่อยยิงงานภายนอกผ่าน outbox | ทุกที่ |
-| TXN-02 | P2 | Long-running transaction | ครอบลูปทั้งก้อนเป็นนาที | แบ่ง batch เล็ก commit เป็นช่วง พร้อมจุด resume | ทุกที่ |
-| TXN-03 | P1 | Read-modify-write ไม่มี concurrency control | สองคนแก้พร้อมกัน คนหลังทับคนแรกเงียบๆ | ใช้ `rowversion`/optimistic lock แล้วแจ้ง conflict ให้ผู้ใช้ | ทุกที่ |
-| TXN-04 | P2 | Lock order ไม่คงที่ | deadlock สุ่มตอนคนใช้เยอะ | กำหนดลำดับการเข้าถึงตารางให้เหมือนกันทุก path | RDBMS |
-| TXN-05 | P2 | ไม่มี retry สำหรับ deadlock | ผู้ใช้เห็น error 1205 ดิบ | retry เฉพาะ error ที่ retry ได้ พร้อม backoff และจำกัดจำนวนครั้ง | RDBMS |
-| TXN-06 | P1 | Retry โดยไม่ idempotent | กดซ้ำ/retry แล้วยอดเข้าสองครั้ง — รวมถึงกรณีที่ *มี* กุญแจกันซ้ำแล้วแต่กุญแจเปลี่ยนทุกครั้งที่ลองใหม่ ซึ่งไม่ได้กันอะไรเลย | ใช้ idempotency key หรือ unique constraint กันซ้ำที่ฐานข้อมูล **กุญแจต้องเกิดที่จุดที่ผู้ใช้ลงมือ ไม่ใช่ตอนกำลังจะส่ง และต้องเป็นค่าเดิมทุกครั้งที่ลองใหม่** | ทุกที่ |
-| TXN-07 | P1 | Running number จาก `MAX(id)+1` | เลขที่เอกสารชนกันตอนคนใช้พร้อมกัน | ใช้ sequence/identity หรือตารางตัวนับที่ล็อกถูกวิธี | RDBMS |
-| TXN-08 | P2 | Application lock ด้วย flag ในตาราง | process ตายแล้ว flag ค้าง ระบบหยุดทั้งคืน | ใช้ lock ที่มี timeout/lease และปล่อยอัตโนมัติเมื่อหมดอายุ | ทุกที่ |
-| TXN-09 | P1 | เข้าใจ isolation level ผิด | คิดว่า READ COMMITTED กัน race ได้ | เขียน invariant ที่ต้องการให้ชัด แล้วเลือกกลไก (constraint/lock/version) ให้ตรง | RDBMS |
-| TXN-10 | P1 | `NOLOCK` บนรายงานการเงิน | ตัวเลขปิดงบไม่ตรงแบบสุ่ม | รายงานการเงินอ่านด้วย snapshot/RCSI เท่านั้น | SQL Server |
-| TXN-11 | P2 | `sp_getapplock` ที่ไม่ release ใน error path | ระบบค้างจนกว่าจะ restart | release ใน `finally`/CATCH เสมอ และตั้ง timeout | SQL Server |
-| TXN-12 | P2 | Distributed transaction ข้ามระบบ | 2PC ที่ไม่มีใคร monitor และค้างเป็นระยะ | ออกแบบเป็น saga + compensating action แทน | ทุกที่ |
-| TXN-13 | P1 | ไม่มี compensating action | พังกลางทางแล้วข้อมูลค้างครึ่งทาง | ทุก multi-step write ต้องมีทางกลับหรือทางเดินหน้าให้จบ | ทุกที่ |
-| TXN-14 | P2 | Batch update ล้านแถวใน tx เดียว | log เต็ม บล็อกทั้งระบบ | แบ่ง batch พร้อม `WAITFOR DELAY` เล็กน้อยและ checkpoint | RDBMS |
-| TXN-15 | P1 | UI กดปุ่มซ้ำได้ | เอกสารซ้ำจากการดับเบิลคลิก | disable ปุ่มระหว่างส่ง + idempotency key ฝั่ง server | ทุกที่ |
-| TXN-16 | P1 | Consumer ที่ไม่รองรับ at-least-once | ข้อความส่งซ้ำแล้วยอดซ้ำ | ตรวจ event id ที่ประมวลผลแล้วก่อนทำงาน | ทุกที่ |
-| TXN-17 | P1 | Check-then-act ข้าม request | เช็คว่ายังว่าง แล้วค่อยจอง ระหว่างนั้นคนอื่นแทรก | ทำการเช็คและเขียนในคำสั่งเดียว หรือใช้ constraint ตัดสิน | ทุกที่ |
-| TXN-18 | P3 | ไม่มีนโยบาย transaction ที่ชัด | บาง SP เปิด tx เอง บางตัวคาดว่าคนเรียกเปิดให้ | กำหนดว่าใครเป็นเจ้าของ transaction (ชั้นนอกสุดเท่านั้น) แล้วบังคับทั้งระบบ | ทุกที่ |
-| TXN-19 | P1 | MERGE ไม่ atomic ในตัวเอง | `MERGE ... WHEN NOT MATCHED THEN INSERT` ที่ไม่มี `WITH (HOLDLOCK)` — สอง request พร้อมกันเห็น `NOT MATCHED` ทั้งคู่ ได้ PK violation กลางอากาศ หรือถ้าคีย์ที่ join ไม่มี unique constraint คุม กลายเป็นสองแถวซ้ำเงียบ ๆ ไม่มี error | ใส่ `WITH (HOLDLOCK)` ที่ target table ของทุก `MERGE` ที่คีย์ใน `ON` อาจถูกเขียนพร้อมกัน (หรือรัน tx ที่ `SERIALIZABLE`) และต้องมี unique constraint หนุนคีย์นั้นเป็นด่านสุดท้ายเสมอ — "หนึ่งสเตทเมนต์" ไม่ได้แปลว่า atomic | SQL Server |
+| TXN-01 | P2 | Transaction wrapping an external call | HTTP hangs → table locks hang | Commit first, then fire the external work through an outbox | everywhere |
+| TXN-02 | P2 | Long-running transaction | A whole loop wrapped for minutes | Split into small batches committed in stages, with a resume point | everywhere |
+| TXN-03 | P1 | Read-modify-write with no concurrency control | Two people edit at once; the second silently overwrites the first | Use `rowversion`/optimistic locking and report the conflict to the user | everywhere |
+| TXN-04 | P2 | Inconsistent lock order | Random deadlocks under load | Access tables in the same order on every path | RDBMS |
+| TXN-05 | P2 | No retry on deadlock | Users see raw error 1205 | Retry only retryable errors, with backoff and a capped attempt count | RDBMS |
+| TXN-06 | P1 | Retry without idempotency | A double click or retry posts the amount twice, including when a dedup key *exists* but changes on every attempt, which protects nothing | Use an idempotency key or a unique constraint in the database. **The key is created at the moment the user acts, not just before sending, and stays the same on every retry** | everywhere |
+| TXN-07 | P1 | Running number from `MAX(id)+1` | Document numbers collide under concurrent use | Use a sequence/identity or a correctly locked counter table | RDBMS |
+| TXN-08 | P2 | Application lock via a flag in a table | The process dies, the flag stays set, the system stops all night | Use a lock with a timeout/lease that releases automatically on expiry | everywhere |
+| TXN-09 | P1 | Misunderstood isolation level | Believing READ COMMITTED prevents races | State the required invariant explicitly, then pick the matching mechanism (constraint/lock/version) | RDBMS |
+| TXN-10 | P1 | `NOLOCK` on financial reports | Closing figures randomly disagree | Financial reports read only via snapshot/RCSI | SQL Server |
+| TXN-11 | P2 | `sp_getapplock` not released on the error path | The system hangs until restart | Always release in `finally`/CATCH and set a timeout | SQL Server |
+| TXN-12 | P2 | Distributed transaction across systems | 2PC that nobody monitors and that periodically hangs | Design it as a saga + compensating actions | everywhere |
+| TXN-13 | P1 | No compensating action | Fails mid-way and data is left half-done | Every multi-step write has a way back or a way forward to completion | everywhere |
+| TXN-14 | P2 | Million-row batch update in one tx | Log fills up and blocks the system | Split into batches with a small `WAITFOR DELAY` and checkpoints | RDBMS |
+| TXN-15 | P1 | UI button can be pressed twice | Duplicate documents from double clicks | Disable the button while submitting + server-side idempotency key | everywhere |
+| TXN-16 | P1 | Consumer not built for at-least-once | A redelivered message doubles the amount | Check processed event ids before doing the work | everywhere |
+| TXN-17 | P1 | Check-then-act across requests | Check that a slot is free, then book it; someone else gets in between | Check and write in a single statement, or let a constraint decide | everywhere |
+| TXN-18 | P3 | No clear transaction policy | Some SPs open their own tx, others expect the caller to | Define who owns the transaction (the outermost layer only) and enforce it system-wide | everywhere |
+| TXN-19 | P1 | MERGE is not atomic by itself | `MERGE ... WHEN NOT MATCHED THEN INSERT` without `WITH (HOLDLOCK)`: two concurrent requests both see `NOT MATCHED` and hit a PK violation, or, without a unique constraint on the join key, silently create two duplicate rows with no error | Add `WITH (HOLDLOCK)` on the target of every `MERGE` whose `ON` key can be written concurrently (or run the tx at `SERIALIZABLE`), and always back that key with a unique constraint as the last line of defence. "One statement" does not mean atomic | SQL Server |
 
 ---
 
-## API — สัญญาและขอบเขตภายนอก (20)
+## API — Contracts and external boundaries (20)
 
-| ID | P | Hell | อาการ | กฎแทน | ใช้กับ |
+| ID | P | Hell | Symptom | Rule instead | Applies to |
 |---|---|---|---|---|---|
-| API-01 | P2 | ไม่มี versioning | แก้ทีลูกค้าเก่าพังทันที | ใส่เวอร์ชันตั้งแต่ตัวแรก และมีช่วงอยู่ร่วมของเวอร์ชันเก่า | ทุกที่ |
-| API-02 | P2 | Breaking change แบบเงียบ | ลบ field / เปลี่ยนชนิดโดยไม่บอกใคร | เพิ่มได้ ลบไม่ได้ ถ้าจะลบต้องประกาศ deprecation ล่วงหน้า | ทุกที่ |
-| API-03 | P2 | Response shape ไม่คงที่ | บางครั้งคืน object บางครั้งคืน array | shape เดียวเสมอ ไม่มีข้อมูลก็คืน array ว่าง | ทุกที่ |
-| API-04 | P2 | HTTP 200 พร้อม error ข้างใน | monitoring มองไม่เห็นว่าพัง | ใช้ status code ให้ตรงความหมาย | ทุกที่ |
-| API-05 | P2 | Error ไม่มี code ให้แยกแยะ | client ต้อง match ข้อความภาษาไทย | ทุก error มี `code` คงที่ + `message` สำหรับคน | ทุกที่ |
-| API-06 | P1 | Leak stack trace / SQL ออก client | บอกโครงสร้างภายในให้คนนอก | คืนข้อความกลางๆ + correlation id เก็บรายละเอียดไว้ใน log | ทุกที่ |
-| API-07 | P3 | Endpoint เดียวทำหลายอย่างตาม flag | `?mode=1..7` แต่ละโหมดคนละความหมาย | แยก endpoint ตาม use case | ทุกที่ |
-| API-08 | P2 | GET ที่มี side effect | เปิดหน้าแล้วข้อมูลเปลี่ยน / crawler ยิงซ้ำ | GET ต้อง safe เสมอ เปลี่ยนข้อมูลใช้ POST/PUT | เว็บ |
-| API-09 | P2 | ไม่มี pagination | ดึงทั้งตารางแล้ว timeout ตอนข้อมูลโต | บังคับ limit สูงสุด และคืน cursor/หน้า | ทุกที่ |
-| API-10 | P1 | Over-fetching | คืนทุกคอลัมน์รวม field ภายใน/ความลับ | ประกาศ DTO ที่ระบุ field ชัด ห้าม serialize entity ตรง | ทุกที่ |
-| API-11 | P1 | ไม่ validate input ที่ขอบ | เชื่อว่า UI ตรวจให้แล้ว | validate ที่ server ด้วย schema (เช่น Zod) ทุก endpoint | ทุกที่ |
-| API-12 | P3 | Contract อยู่ในหัวคน | ไม่มี OpenAPI/schema ให้อ้าง | สร้าง schema เป็น source of truth และ generate type ทั้งสองฝั่ง | ทุกที่ |
-| API-13 | P3 | Naming ปนกัน | ปน snake/camel/ตัวย่อ/ภาษาไทยคาราโอเกะ | เลือกแบบเดียวและใส่ใน linter | ทุกที่ |
-| API-14 | P1 | วันที่ส่งเป็นสตริงไม่มี timezone | ระบบปลายทางตีความคนละเขตเวลา | ใช้ ISO-8601 พร้อม offset เสมอ | ทุกที่ |
-| API-15 | P2 | ทุก field nullable ใน contract | client ต้องเช็ค null ทุกจุดหรือเสี่ยงพัง | ระบุ required/optional ให้ตรงความจริง | ทุกที่ |
-| API-16 | P2 | งานหนักทำแบบ sync | ผู้ใช้รอ 30 วินาทีแล้ว timeout | แปลงเป็น job + สถานะให้ poll หรือแจ้งกลับ | ทุกที่ |
-| API-17 | P2 | ไม่มี timeout / rate limit | ปลายทางช้า ต้นทางค้างตาม พังลามทั้งระบบ | ตั้ง timeout ทุก client call และ rate limit ทุก public endpoint | ทุกที่ |
-| API-18 | P2 | Endpoint สะท้อน schema ตรง 1:1 | เปลี่ยนตารางทีสัญญาพังตาม | ออกแบบ API ตาม use case ไม่ใช่ตามตาราง | ทุกที่ |
-| API-19 | P1 | Bulk endpoint ที่ partial failure แล้วคืน 200 | ครึ่งหนึ่งไม่เข้าแต่ไม่มีใครรู้ | คืนผลรายรายการ พร้อมสรุปจำนวนสำเร็จ/ล้มเหลว | ทุกที่ |
-| API-20 | P3 | Deprecated endpoint ที่ไม่มีวันตาย | รู้ว่าไม่ควรใช้แต่ยังไม่มีใครกล้าปิด | ทุกการ deprecate มีวันปิดจริง + ตัวนับว่าใครยังเรียกอยู่ | ทุกที่ |
+| API-01 | P2 | No versioning | Any change breaks existing clients immediately | Version from the first release and keep old versions alive for a coexistence period | everywhere |
+| API-02 | P2 | Silent breaking change | A field removed / a type changed without telling anyone | Additions are fine, removals are not; announce deprecation in advance before removing | everywhere |
+| API-03 | P2 | Unstable response shape | Sometimes an object, sometimes an array | Always one shape; no data returns an empty array | everywhere |
+| API-04 | P2 | HTTP 200 with an error inside | Monitoring cannot see the failure | Use status codes that match their meaning | everywhere |
+| API-05 | P2 | Errors without a distinguishing code | Clients must match on localized message text | Every error has a stable `code` + a human `message` | everywhere |
+| API-06 | P1 | Leaking stack traces / SQL to the client | Internal structure exposed to outsiders | Return a neutral message + correlation id; keep details in the log | everywhere |
+| API-07 | P3 | One endpoint doing several things by flag | `?mode=1..7`, each mode meaning something else | Separate endpoints per use case | everywhere |
+| API-08 | P2 | GET with side effects | Opening a page changes data / crawlers replay it | GET is always safe; changes use POST/PUT | web |
+| API-09 | P2 | No pagination | Fetches the whole table and times out as data grows | Enforce a maximum limit and return a cursor/page | everywhere |
+| API-10 | P1 | Over-fetching | Returns every column, including internal/secret fields | Declare DTOs with explicit fields; never serialize entities directly | everywhere |
+| API-11 | P1 | No input validation at the boundary | Trusting that the UI already validated | Validate on the server with a schema (e.g. Zod) on every endpoint | everywhere |
+| API-12 | P3 | Contract lives in people's heads | No OpenAPI/schema to refer to | Make the schema the source of truth and generate types for both sides | everywhere |
+| API-13 | P3 | Mixed naming | snake/camel/abbreviations/transliterated local words mixed together | Pick one style and enforce it in the linter | everywhere |
+| API-14 | P1 | Dates sent as strings with no timezone | Receiving systems interpret them in different zones | Always ISO-8601 with an offset | everywhere |
+| API-15 | P2 | Every field nullable in the contract | Clients must null-check everywhere or risk crashes | Mark required/optional truthfully | everywhere |
+| API-16 | P2 | Heavy work done synchronously | The user waits 30 seconds, then times out | Turn it into a job + status to poll or a callback | everywhere |
+| API-17 | P2 | No timeout / rate limit | A slow downstream hangs the caller and the failure cascades | Set a timeout on every client call and a rate limit on every public endpoint | everywhere |
+| API-18 | P2 | Endpoints mirror the schema 1:1 | Every table change breaks the contract | Design the API around use cases, not tables | everywhere |
+| API-19 | P1 | Bulk endpoint returns 200 on partial failure | Half the items did not go in and nobody knows | Return per-item results with a success/failure count summary | everywhere |
+| API-20 | P3 | Deprecated endpoint that never dies | Everyone knows not to use it but nobody dares turn it off | Every deprecation has a real shutdown date + a counter of who still calls it | everywhere |
 
 ---
 
-## CODE — โครงสร้างและความอ่านออก (27)
+## CODE — Structure and readability (27)
 
-| ID | P | Hell | อาการ | กฎแทน | ใช้กับ |
+| ID | P | Hell | Symptom | Rule instead | Applies to |
 |---|---|---|---|---|---|
-| CODE-01 | P3 | Spaghetti / if ซ้อน 8 ชั้น | ต้องเลื่อนซ้ายขวาเพื่ออ่านเงื่อนไข | early return + แยกเงื่อนไขเป็นฟังก์ชันที่มีชื่อ | ทุกที่ |
-| CODE-02 | P3 | ฟังก์ชันยาว 500 บรรทัด | ไม่มีใครถือทั้งก้อนไว้ในหัวได้ | หนึ่งฟังก์ชัน หนึ่งระดับของ abstraction | ทุกที่ |
-| CODE-03 | P3 | Boolean trap | `doThing(true, false, true)` | แยกเป็นฟังก์ชันคนละตัว หรือรับ object ที่มีชื่อ field | ทุกที่ |
-| CODE-04 | P3 | Magic number / magic string | `if (status == 7)` | ตั้งชื่อคงที่ที่สื่อความหมาย และรวมไว้ที่เดียว | ทุกที่ |
-| CODE-05 | P3 | Copy-paste ที่แก้ไปนิดหน่อย | เหมือนกัน 95% ต่างกันตรงที่สำคัญ | รวมเป็นฟังก์ชันเดียวที่รับพารามิเตอร์ หรือแยกให้ขาดจากกันจริงๆ พร้อมคอมเมนต์ว่าทำไม | ทุกที่ |
-| CODE-06 | P3 | Dead code | branch ที่เข้าไม่ถึงแต่ยังต้องอ่าน | ลบทิ้ง ตรวจด้วย coverage/telemetry ก่อนถ้าไม่มั่นใจ | ทุกที่ |
-| CODE-07 | P3 | Commented-out code | โค้ดเก่ากองอยู่ในไฟล์ | ลบ git จำให้แล้ว | ทุกที่ |
-| CODE-08 | P1 | ชื่อที่โกหก | `getUser()` ที่แอบเขียน log และแก้สถานะ | ชื่อต้องบอกทุกผลข้างเคียง ถ้าบอกไม่ได้แปลว่าฟังก์ชันทำมากเกินไป | ทุกที่ |
-| CODE-09 | P3 | ไฟล์ `utils`/`helper` ถังขยะ | 3,000 บรรทัดที่ไม่มีธีมร่วม | จัดกลุ่มตามโดเมน ไม่ใช่ตามคำว่า "ช่วย" | ทุกที่ |
-| CODE-10 | P3 | สืบทอดลึกแทน composition | แก้ base class ทีกระทบ 20 ตัวลูก | ใช้ composition เป็นค่าเริ่มต้น | ทุกที่ |
-| CODE-11 | P1 | Singleton ที่ถือ state ข้าม request | ข้อมูลของผู้ใช้คนหนึ่งโผล่ที่อีกคน | state ต้องอยู่ใน scope ของ request หรือใน store ที่ตั้งใจ | ทุกที่ |
-| CODE-12 | P2 | Global mutable state | พฤติกรรมเปลี่ยนตามลำดับการเรียก | ส่งค่าผ่านพารามิเตอร์ ถ้าต้องมี global ต้อง immutable | ทุกที่ |
-| CODE-13 | P3 | Side effect ใน getter/property | อ่านค่าแล้วข้อมูลเปลี่ยน | getter ต้องไม่เปลี่ยนอะไร | ทุกที่ |
-| CODE-14 | P3 | ใช้ exception เป็น control flow ปกติ | โยน/จับเป็นเรื่องปกติในเส้นทางที่คาดไว้แล้ว | เคสที่คาดไว้คืนเป็นผลลัพธ์ เก็บ exception ไว้กับเรื่องผิดปกติจริง | ทุกที่ |
-| CODE-15 | P3 | Premature abstraction | interface ที่มี implementation เดียวตลอดกาล | รอจนมีผู้ใช้จริงข้อที่สอง ค่อยยกเป็น abstraction | ทุกที่ |
-| CODE-16 | P3 | Over-configuration | option ที่ไม่มีใครเคยเปลี่ยนตั้งแต่เขียน | ตัดออก ค่าคงที่ในโค้ดอ่านง่ายกว่า config ที่ไม่มีใครใช้ | ทุกที่ |
-| CODE-17 | P3 | สไตล์ปนกันในไฟล์เดียว | tab/space, naming, quote คนละแบบ | formatter + linter บังคับใน CI ไม่ใช่ในหัวคนรีวิว | ทุกที่ |
-| CODE-18 | P3 | TODO/FIXME ไร้เจ้าของ | `// TODO: fix later` จากปี 2019 | รูปแบบบังคับ `TODO(<ชื่อ>, <วันหมดอายุ>): <อะไร>` และเก็บเข้า ledger | ทุกที่ |
-| CODE-19 | P3 | คอมเมนต์ที่บอก "อะไร" และล้าสมัย | อธิบายสิ่งที่โค้ดบอกอยู่แล้ว แต่ผิดไปแล้ว | คอมเมนต์เฉพาะ "ทำไม" และข้อจำกัดที่มองไม่เห็นจากโค้ด | ทุกที่ |
-| CODE-20 | P2 | `any`/`dynamic` ทั่วทั้งโปรเจกต์ | type system ปิดตา รวมถึง `as any` ที่ใช้ปิดปาก compiler — error หายไปแต่บั๊กยังอยู่ | TypeScript strict, ห้าม `any` โดยไม่มีคอมเมนต์เหตุผล ถ้าจำเป็นต้องแปลงชนิด ให้แก้ type ให้ตรงจริง หรือ validate ด้วย schema ที่ runtime | TS/JS |
-| CODE-21 | P1 | (เลิกใช้ 2026-08-23 — ดู CODE-20) `as any` ปิดปาก compiler | ถูกครอบด้วย CODE-20 ทั้งหมด วัดบน repo จริงแล้วนับซ้ำ 957 ครั้ง | ใช้ CODE-20 แทน ข้อนี้คงไว้เพื่อให้รายงานเก่าที่อ้าง CODE-21 ยังตีความได้ | TS/JS |
-| CODE-22 | P3 | เขียน util ที่ภาษามีให้แล้ว | date/string utility ของตัวเองที่มีบั๊กเฉพาะตัว | ใช้ของมาตรฐาน/ไลบรารีที่ติดตั้งอยู่แล้ว | ทุกที่ |
-| CODE-23 | P1 | `?.` และ `?? 0` กลบบั๊ก | ยอดเป็น 0 แทนที่จะ error ตอนข้อมูลหาย | แยกกรณี "ไม่มีจริง" กับ "ควรมีแต่หาย" ให้ชัด อย่างหลังต้อง error | ทุกที่ |
-| CODE-24 | P3 | Arrow code | ไม่ใช้ early return เลย ลึกลงเรื่อยๆ | ตรวจเงื่อนไขผิดปกติแล้ว return ออกก่อน | ทุกที่ |
-| CODE-25 | P3 | ปนภาษาในตัวระบุ | ตัวแปรไทยคาราโอเกะปนอังกฤษ | โค้ดเป็นอังกฤษ ข้อความผู้ใช้อยู่ในไฟล์แปล | ทุกที่ |
-| CODE-26 | P3 | Primitive obsession | ส่ง `string` ไปมาแทนชนิดที่มีความหมาย | สร้าง type เฉพาะสำหรับ id/หน่วยเงิน/รหัสสถานะ | ทุกที่ |
-| CODE-27 | P2 | คอมเมนต์ที่ก๊อปมาพร้อมโค้ด อธิบายความจริงของไฟล์ต้นทาง | คอมเมนต์บอกว่าค่านี้ใช้ที่ไหนหรือทำไมต้องมี ซึ่งเป็นจริงในไฟล์ที่มันถูกก๊อปมา แต่ไม่จริงในไฟล์นี้ ต่างจากคอมเมนต์ล้าสมัยเพราะมันผิดตั้งแต่วินาทีที่ก๊อป ไม่เคยจริงที่นี่เลย คนอ่านเชื่อคอมเมนต์แล้วไม่ตรวจ จึงเก็บโค้ดตายไว้ต่อ หรือแย่กว่านั้น เชื่อว่ามีการบังคับใช้ที่ไม่มีอยู่ | หลักฐานว่าค่าถูกใช้คือจุดที่อ่านมันจริง ไม่ใช่คอมเมนต์ที่บอกว่าใช้ ก๊อปบล็อกไหนมา ต้องนับจุดอ่านในไฟล์ปลายทางใหม่ทั้งหมด และคอมเมนต์ที่อ้างว่าใช้ที่ X ควรอ้างตำแหน่งจริง เพื่อให้ตรวจได้ว่ายังจริงอยู่ | ทุกที่ |
+| CODE-01 | P3 | Spaghetti / ifs nested 8 deep | Scroll sideways to read a condition | Early return + extract conditions into named functions | everywhere |
+| CODE-02 | P3 | 500-line function | Nobody can hold it in their head | One function, one level of abstraction | everywhere |
+| CODE-03 | P3 | Boolean trap | `doThing(true, false, true)` | Split into separate functions, or take an object with named fields | everywhere |
+| CODE-04 | P3 | Magic number / magic string | `if (status == 7)` | Use a named constant that conveys meaning, defined in one place | everywhere |
+| CODE-05 | P3 | Copy-paste with small edits | 95% identical, different exactly where it matters | Merge into one parameterised function, or separate them fully with a comment explaining why | everywhere |
+| CODE-06 | P3 | Dead code | Unreachable branches that still must be read | Delete it; check coverage/telemetry first if unsure | everywhere |
+| CODE-07 | P3 | Commented-out code | Old code piled up in the file | Delete it; git already remembers | everywhere |
+| CODE-08 | P1 | Lying names | `getUser()` that quietly writes logs and changes state | The name states every side effect; if it cannot, the function does too much | everywhere |
+| CODE-09 | P3 | `utils`/`helper` dumping ground | 3,000 lines with no common theme | Group by domain, not by the word "helper" | everywhere |
+| CODE-10 | P3 | Deep inheritance instead of composition | Changing the base class affects 20 subclasses | Composition by default | everywhere |
+| CODE-11 | P1 | Singleton holding state across requests | One user's data shows up for another | State lives in request scope or in a deliberate store | everywhere |
+| CODE-12 | P2 | Global mutable state | Behaviour depends on call order | Pass values as parameters; any global must be immutable | everywhere |
+| CODE-13 | P3 | Side effects in a getter/property | Reading a value changes data | Getters change nothing | everywhere |
+| CODE-14 | P3 | Exceptions as normal control flow | Throw/catch is routine on expected paths | Return expected cases as results; keep exceptions for the truly abnormal | everywhere |
+| CODE-15 | P3 | Premature abstraction | An interface with one implementation forever | Wait for a real second consumer before abstracting | everywhere |
+| CODE-16 | P3 | Over-configuration | Options nobody has changed since they were written | Remove them; a constant in code reads better than unused config | everywhere |
+| CODE-17 | P3 | Mixed styles in one file | Tabs/spaces, naming, quotes all different | Formatter + linter enforced in CI, not in the reviewer's head | everywhere |
+| CODE-18 | P3 | Ownerless TODO/FIXME | `// TODO: fix later` from 2019 | Required format `TODO(<name>, <expiry date>): <what>`, tracked in a ledger | everywhere |
+| CODE-19 | P3 | Stale comments that say "what" | They restate the code and are now wrong | Comment only "why" and constraints the code cannot show | everywhere |
+| CODE-20 | P2 | `any`/`dynamic` across the project | The type system is blinded, including `as any` to silence the compiler: the error disappears, the bug stays | TypeScript strict; no `any` without a comment giving the reason. If a cast is needed, fix the type to be accurate or validate with a runtime schema | TS/JS |
+| CODE-21 | P1 | (Retired 2026-08-23 — see CODE-20) `as any` to silence the compiler | Fully covered by CODE-20; measured on a real repo it double-counted 957 occurrences | Use CODE-20 instead. This entry stays so old reports citing CODE-21 remain interpretable | TS/JS |
+| CODE-22 | P3 | Writing utilities the language already provides | Home-grown date/string utilities with their own bugs | Use the standard library or a library already installed | everywhere |
+| CODE-23 | P1 | `?.` and `?? 0` hiding bugs | A total is 0 instead of an error when data is missing | Separate "genuinely absent" from "should exist but is missing"; the latter must error | everywhere |
+| CODE-24 | P3 | Arrow code | No early returns at all; ever deeper nesting | Check abnormal conditions and return early | everywhere |
+| CODE-25 | P3 | Mixed languages in identifiers | Transliterated local-language variables mixed with English | Code is in English; user-facing text lives in translation files | everywhere |
+| CODE-26 | P3 | Primitive obsession | Passing `string` around instead of meaningful types | Create dedicated types for ids, currency units, status codes | everywhere |
+| CODE-27 | P2 | A comment copied with code that describes the source file's truth | The comment says where a value is used or why it exists, which was true in the file it was copied from but not here. Unlike a stale comment, it was wrong from the moment of copying and never true here. Readers trust it without checking, so they keep dead code, or worse, believe in enforcement that does not exist | Proof that a value is used is the place that reads it, not a comment saying so. After copying a block, recount every read site in the destination file, and a comment claiming use at X should cite the real location so it can be checked | everywhere |
 
 ---
 
-## CACHE — state และแคช (12)
+## CACHE — State and caching (12)
 
-| ID | P | Hell | อาการ | กฎแทน | ใช้กับ |
+| ID | P | Hell | Symptom | Rule instead | Applies to |
 |---|---|---|---|---|---|
-| CACHE-01 | P1 | แคชไม่มีแผน invalidate | ข้อมูลเก่าค้างจนผู้ใช้โทรมาบอก | ทุกแคชต้องระบุว่าใครลบและเมื่อไหร่ ตั้งแต่ตอนใส่ | ทุกที่ |
-| CACHE-02 | P1 | Cache key ไม่มี scope ผู้ใช้/tenant | เห็นข้อมูลของคนอื่น | key ต้องมี tenant/user/permission ที่มีผลต่อผลลัพธ์ | ทุกที่ |
-| CACHE-03 | P1 | แคชกลายเป็นแหล่งความจริง | ล้างแคชแล้วข้อมูลหาย | แคชต้อง rebuild จากต้นทางได้เสมอ | ทุกที่ |
-| CACHE-04 | P1 | In-memory cache บนหลาย instance | ผลลัพธ์ต่างกันแล้วแต่ว่าเข้าเครื่องไหน | ใช้แคชร่วม หรือยอมรับความไม่ตรงอย่างเปิดเผยและ TTL สั้น | ทุกที่ |
-| CACHE-05 | P2 | ไม่มี TTL | หน่วยความจำโตเรื่อยๆ จนพัง | ทุก entry มี TTL และมีเพดานขนาด | ทุกที่ |
-| CACHE-06 | P2 | Cache stampede | แคชหมดอายุพร้อมกัน ยิง DB ถล่ม | ใส่ jitter ใน TTL + single-flight ตอน rebuild | ทุกที่ |
-| CACHE-07 | P1 | Session ใน memory + load balancer | ผู้ใช้หลุด login สุ่มๆ | เก็บ session ที่ store ร่วม หรือใช้ token ที่ไม่มี state | ทุกที่ |
-| CACHE-08 | P2 | เก็บไฟล์ state บน disk ของ app server | scale out แล้วหาไฟล์ไม่เจอ | ใช้ object storage/share ที่ทุก instance เห็นเหมือนกัน | ทุกที่ |
-| CACHE-09 | P2 | Static cache ที่ leak ข้ามเทส | เทสผ่านตอนรันเดี่ยว พังตอนรันรวม | reset state ระหว่างเทส หรือเลิกใช้ static | ทุกที่ |
-| CACHE-10 | P1 | Frontend เก็บสำเนา server state | หน้าจอไม่ตรงกับฐานข้อมูล | ใช้ data-fetching layer ที่จัดการ cache/invalidate ให้ | ทุกที่ |
-| CACHE-11 | P1 | Read model ที่ rebuild ไม่ได้ | ข้อมูลสรุปเพี้ยนแล้วแก้ไม่ได้นอกจากแก้มือ หรือค่าที่สรุปแล้วลดลงไม่ได้เลยเมื่อรายการต้นทางถูกยกเลิก | ทุก read model ต้องมีคำสั่ง rebuild จากศูนย์ และต้องคำนวณจากต้นทางล้วน **ห้ามเอาค่าเดิมของตัวเองมาร่วมคำนวณ** เช่น `MAX(ค่าเดิม, ค่าใหม่)` เพราะจะทำให้ค่าเดินทางเดียวและกู้ไม่ได้ | ทุกที่ |
-| CACHE-12 | P1 | ตารางสรุปที่อัปเดตด้วยมือ | ตัวเลขรายงานไม่ตรงกับ transaction | สร้างจาก job ที่รันซ้ำได้ พร้อมตัวตรวจความตรง | ทุกที่ |
+| CACHE-01 | P1 | Cache with no invalidation plan | Stale data lingers until a user calls to complain | Every cache states who evicts it and when, at the time it is added | everywhere |
+| CACHE-02 | P1 | Cache key without user/tenant scope | Users see other people's data | The key includes every tenant/user/permission that affects the result | everywhere |
+| CACHE-03 | P1 | Cache becomes the source of truth | Clearing the cache loses data | A cache can always be rebuilt from the source | everywhere |
+| CACHE-04 | P1 | In-memory cache on several instances | Results differ depending on which machine you hit | Use a shared cache, or accept the inconsistency openly with a short TTL | everywhere |
+| CACHE-05 | P2 | No TTL | Memory grows until the process dies | Every entry has a TTL and the cache has a size cap | everywhere |
+| CACHE-06 | P2 | Cache stampede | Entries expire together and hammer the DB | Add jitter to TTLs + single-flight on rebuild | everywhere |
+| CACHE-07 | P1 | In-memory sessions behind a load balancer | Users get logged out at random | Store sessions in a shared store, or use stateless tokens | everywhere |
+| CACHE-08 | P2 | State files on the app server's disk | After scaling out, files cannot be found | Use object storage/a share that every instance sees the same way | everywhere |
+| CACHE-09 | P2 | Static cache leaking between tests | Tests pass alone and fail together | Reset state between tests, or stop using statics | everywhere |
+| CACHE-10 | P1 | Frontend keeps its own copy of server state | The screen disagrees with the database | Use a data-fetching layer that manages caching/invalidation | everywhere |
+| CACHE-11 | P1 | Read model that cannot be rebuilt | Summaries drift and can only be fixed by hand, or a summarised value can never decrease when a source item is cancelled | Every read model has a rebuild-from-zero command and is computed purely from the source. **Never feed its own previous value into the calculation**, e.g. `MAX(old, new)`, which makes the value one-way and unrecoverable | everywhere |
+| CACHE-12 | P1 | Summary table updated by hand | Report figures do not match transactions | Build it from a re-runnable job with a consistency check | everywhere |
 
 ---
 
-## ERR — การจัดการข้อผิดพลาด (16)
+## ERR — Error handling (16)
 
-| ID | P | Hell | อาการ | กฎแทน | ใช้กับ |
+| ID | P | Hell | Symptom | Rule instead | Applies to |
 |---|---|---|---|---|---|
-| ERR-01 | P2 | `catch {}` ว่างเปล่า | ระบบพังแบบไม่มีร่องรอย | catch ต้องจัดการ แปลง หรือโยนต่อ เสมอ | ทุกที่ |
-| ERR-02 | P1 | catch แล้ว log แล้ว return null | ต้นทางเข้าใจว่าไม่มีข้อมูล | คืน error ที่ต้นทางแยกออกได้ว่า "ไม่มี" กับ "พัง" | ทุกที่ |
-| ERR-03 | P1 | คืนค่า default ที่ดูปกติเมื่อพัง | คืน 0 / รายการว่าง แล้วรายงานผิดเงียบ | ล้มเหลวต้องเห็นได้ ห้ามกลบด้วยค่าที่ดูปกติ | ทุกที่ |
-| ERR-04 | P3 | โยน exception ชนิดเดียวหมด | แยกไม่ออกว่าควร retry หรือควรบอกผู้ใช้ | นิยามชนิด error ตามการตอบสนอง (validation / conflict / transient / bug) | ทุกที่ |
-| ERR-05 | P2 | ข้อความ error ที่คนอ่านไม่รู้เรื่อง | "Object reference not set" ขึ้นหน้าผู้ใช้ | แปลงเป็นข้อความที่บอกว่าเกิดอะไรและทำอะไรต่อได้ | ทุกที่ |
-| ERR-06 | P2 | ไม่แยก error ที่คาดไว้กับที่ไม่คาด | alert ดังทุกครั้งที่ผู้ใช้กรอกผิด | validation ไม่ใช่ incident แยกช่องทางแจ้งเตือน | ทุกที่ |
-| ERR-07 | P2 | retry ทุก error รวม 4xx | ยิงซ้ำคำขอที่ยังไงก็ผิด | retry เฉพาะ transient error เท่านั้น | ทุกที่ |
-| ERR-08 | P2 | retry ไม่มี backoff | ปลายทางที่ช้าอยู่แล้วโดนถล่มจนตาย | exponential backoff + jitter | ทุกที่ |
-| ERR-09 | P2 | retry ไม่จำกัดจำนวน | ลูปไม่จบ กิน quota/คิว | ตั้ง max attempt แล้วส่งเข้าที่พักของงานที่ล้มเหลว | ทุกที่ |
-| ERR-10 | P2 | ไม่มี circuit breaker | ปลายทางล่ม ระบบเราล่มตาม | ตัดวงจรเมื่อพลาดถี่ แล้วให้บริการแบบลดทอน | ทุกที่ |
-| ERR-11 | P2 | ไม่ตั้ง timeout | thread ค้างจนหมด pool | ทุก I/O มี timeout ที่ตั้งใจ ไม่ใช้ค่า default ที่ไม่มีที่สิ้นสุด | ทุกที่ |
-| ERR-12 | P1 | ล้มเหลวเงียบแล้วข้อมูลผิด | ผู้ใช้เจอตอนปิดงบสิ้นเดือน | ข้อมูลผิดเงียบแย่กว่าล่ม ให้หยุดและแจ้งทันที | ทุกที่ |
-| ERR-13 | P2 | รูปแบบจัดการ error ต่างกันทุกไฟล์ | แต่ละคนเขียนคนละแบบ | มี error handler กลางที่เดียว | ทุกที่ |
-| ERR-14 | P2 | validation error กับ system error ใช้ code เดียวกัน | monitoring แยกไม่ออกว่าอันไหนคือปัญหาจริง | 4xx สำหรับ input, 5xx สำหรับความผิดของเรา | ทุกที่ |
-| ERR-15 | P3 | ไม่มี correlation id | ผู้ใช้แจ้งปัญหาแล้วตามไม่เจอว่าเกิดอะไร | สร้าง id ตั้งแต่ขอบเข้า ส่งต่อทุกชั้น และคืนให้ผู้ใช้ตอน error | ทุกที่ |
-| ERR-16 | P2 | Alert ยิงทุก error | คนชินแล้วปิดแจ้งเตือน | alert เฉพาะที่ต้องมีคนลงมือ ที่เหลือเข้า dashboard | ทุกที่ |
+| ERR-01 | P2 | Empty `catch {}` | The system fails without a trace | A catch always handles, translates or rethrows | everywhere |
+| ERR-02 | P1 | Catch, log, return null | The caller thinks there is no data | Return an error that lets the caller tell "none" from "broken" | everywhere |
+| ERR-03 | P1 | Returning a normal-looking default on failure | Returns 0 / an empty list and reports are silently wrong | Failure must be visible; never mask it with a normal-looking value | everywhere |
+| ERR-04 | P3 | One exception type for everything | Cannot tell whether to retry or to tell the user | Define error types by response (validation / conflict / transient / bug) | everywhere |
+| ERR-05 | P2 | Error messages humans cannot understand | "Object reference not set" shown to users | Translate into a message that says what happened and what to do next | everywhere |
+| ERR-06 | P2 | Expected and unexpected errors not separated | Alerts fire every time a user mistypes | Validation is not an incident; route alerts separately | everywhere |
+| ERR-07 | P2 | Retrying every error, including 4xx | Replaying requests that will always be wrong | Retry transient errors only | everywhere |
+| ERR-08 | P2 | Retry without backoff | An already slow downstream gets hammered to death | Exponential backoff + jitter | everywhere |
+| ERR-09 | P2 | Unlimited retries | Endless loops that eat quota/queue capacity | Set max attempts, then send to a dead-letter store for failed work | everywhere |
+| ERR-10 | P2 | No circuit breaker | A downstream outage takes us down too | Open the circuit on frequent failures and serve a degraded response | everywhere |
+| ERR-11 | P2 | No timeouts | Threads hang until the pool is exhausted | Every I/O has a deliberate timeout; never an infinite default | everywhere |
+| ERR-12 | P1 | Silent failure producing wrong data | Users find it at month-end close | Silently wrong data is worse than an outage; stop and alert immediately | everywhere |
+| ERR-13 | P2 | Different error handling in every file | Everyone writes it their own way | One central error handler | everywhere |
+| ERR-14 | P2 | Validation and system errors share a code | Monitoring cannot tell which is a real problem | 4xx for input, 5xx for our faults | everywhere |
+| ERR-15 | P3 | No correlation id | A user reports a problem and nobody can trace what happened | Create an id at the entry edge, pass it through every layer, and return it to the user on error | everywhere |
+| ERR-16 | P2 | Alert on every error | People get used to it and mute alerts | Alert only on what needs human action; the rest goes to a dashboard | everywhere |
 
 ---
 
-## OBS — log และการมองเห็นระบบ (14)
+## OBS — Logging and observability (14)
 
-| ID | P | Hell | อาการ | กฎแทน | ใช้กับ |
+| ID | P | Hell | Symptom | Rule instead | Applies to |
 |---|---|---|---|---|---|
-| OBS-01 | P3 | ไม่มี log ในเส้นทางสำคัญ | เกิดปัญหาแล้วไม่มีอะไรให้ดูเลย | ทุก write path สำคัญ log จุดเข้า ผลลัพธ์ และการตัดสินใจ | ทุกที่ |
-| OBS-02 | P3 | log ทุกอย่างจนหาไม่เจอ | ไฟล์วันละ 10GB ที่ไม่มีใครอ่าน · หรือที่เก็บ log มีเพดานแล้วตัดส่วนท้ายทิ้ง พอ log ทุกรายการ (เช่น พิมพ์ชื่อไฟล์ทีละไฟล์หลายหมื่นบรรทัด) ข้อความ error ตัวจริงที่อยู่ท้ายสุดก็หายทุกรอบ เหลือแค่ "failed" | log ตามระดับ และเก็บสิ่งที่ตอบคำถามได้จริง · งาน batch log สรุปหนึ่งบรรทัดต่อรอบ กับเฉพาะรายการที่ผิดพลาดพร้อม error · รู้เพดานของที่เก็บ log ปลายทาง และทำให้ error อยู่ในส่วนที่ไม่ถูกตัด | ทุกที่ |
-| OBS-03 | P3 | log ไม่มี timestamp/timezone/host | เรียงลำดับเหตุการณ์ไม่ได้ | มาตรฐานเดียวกันทุก service พร้อม timezone ชัดเจน | ทุกที่ |
-| OBS-04 | P3 | log เป็นข้อความอิสระ | ค้นด้วย regex เอาเอง | structured logging เป็น key-value/JSON | ทุกที่ |
-| OBS-05 | P1 | log ข้อมูลส่วนบุคคล/ความลับ | รหัสผ่าน token เลขบัตร อยู่ในไฟล์ log | มี masking ที่ชั้น logger และตรวจใน CI | ทุกที่ |
-| OBS-06 | P2 | ไม่มี trace ข้ามระบบ | รู้ว่าช้าแต่ไม่รู้ว่าช้าตรงไหน | ส่ง correlation/trace id ต่อกันทุก hop | ทุกที่ |
-| OBS-07 | P2 | ไม่มี metric | รู้ว่าระบบพังเพราะลูกค้าโทรมา | วัด rate/error/latency ของทุก endpoint และงานสำคัญ | ทุกที่ |
-| OBS-08 | P3 | วัดแต่ CPU ไม่วัดธุรกิจ | เครื่องปกติแต่ออเดอร์ไม่เข้ามา 2 ชั่วโมง | วัด business metric เช่น จำนวนเอกสารต่อชั่วโมง แล้วตั้ง alert | ทุกที่ |
-| OBS-09 | P2 | health check คืน 200 เสมอ | เครื่องตายแล้วยังรับ traffic | ตรวจ dependency สำคัญจริงใน health check | ทุกที่ |
-| OBS-10 | P2 | log เก็บบน local disk ไม่หมุน | disk เต็มแล้วระบบล่ม | rotate + ส่งออกไปที่รวมศูนย์ + ตั้งนโยบายเก็บ | ทุกที่ |
-| OBS-11 | P1 | ไม่มี audit trail | ไม่รู้ว่าใครแก้ยอดนี้ | บันทึกผู้กระทำ เวลา ค่าก่อน/หลัง สำหรับข้อมูลสำคัญ | ทุกที่ |
-| OBS-12 | P3 | dashboard ที่ไม่มีใครเปิด | สร้างไว้ตอนโปรเจกต์แรกแล้วลืม | dashboard ต้องผูกกับคำถามที่มีคนถามจริงเป็นประจำ | ทุกที่ |
-| OBS-13 | P2 | debug logging เปิดค้างใน production | ช้าและเปลืองที่เก็บ | ระดับ log มาจาก config และตรวจตอน deploy | ทุกที่ |
-| OBS-14 | P2 | ไม่มี SLO/เกณฑ์ | เถียงกันว่า "ช้า" แปลว่าอะไร | กำหนดเกณฑ์เป็นตัวเลข แล้ววัดเทียบ | ทุกที่ |
+| OBS-01 | P3 | No logging on critical paths | When something breaks there is nothing to look at | Every critical write path logs entry, outcome and decisions | everywhere |
+| OBS-02 | P3 | Logging everything so nothing can be found | 10 GB a day that nobody reads · or the log store has a size cap and truncates the tail, so when every item is logged (e.g. tens of thousands of lines, one per file name) the real error at the end is lost every run, leaving only "failed" | Log by level and keep what answers real questions · batch jobs log one summary line per run plus only the failed items with their errors · know the downstream log store's cap and keep errors in the part that is not truncated | everywhere |
+| OBS-03 | P3 | Logs without timestamp/timezone/host | Events cannot be put in order | One standard across all services, with an explicit timezone | everywhere |
+| OBS-04 | P3 | Free-text logs | Searched with ad-hoc regexes | Structured logging as key-value/JSON | everywhere |
+| OBS-05 | P1 | Logging personal data/secrets | Passwords, tokens, card numbers in log files | Masking in the logger layer, checked in CI | everywhere |
+| OBS-06 | P2 | No cross-system tracing | You know it is slow but not where | Propagate a correlation/trace id across every hop | everywhere |
+| OBS-07 | P2 | No metrics | You learn the system is down when a customer calls | Measure rate/errors/latency for every endpoint and critical job | everywhere |
+| OBS-08 | P3 | Measuring CPU, not the business | Machines look healthy but no orders arrived for 2 hours | Measure business metrics such as documents per hour, and alert on them | everywhere |
+| OBS-09 | P2 | Health check always returns 200 | A dead instance still receives traffic | The health check really tests critical dependencies | everywhere |
+| OBS-10 | P2 | Logs on local disk with no rotation | The disk fills and the system goes down | Rotate + ship to central storage + set a retention policy | everywhere |
+| OBS-11 | P1 | No audit trail | Nobody knows who changed this amount | Record actor, time and before/after values for important data | everywhere |
+| OBS-12 | P3 | Dashboards nobody opens | Built for the first project and forgotten | A dashboard is tied to a question people really ask regularly | everywhere |
+| OBS-13 | P2 | Debug logging left on in production | Slow and wastes storage | Log level comes from config and is checked at deploy | everywhere |
+| OBS-14 | P2 | No SLO/thresholds | Arguing about what "slow" means | Define numeric thresholds and measure against them | everywhere |
 
 ---
 
-## SEC — ความปลอดภัย (21)
+## SEC — Security (21)
 
-| ID | P | Hell | อาการ | กฎแทน | ใช้กับ |
+| ID | P | Hell | Symptom | Rule instead | Applies to |
 |---|---|---|---|---|---|
-| SEC-01 | P1 | SQL injection | ต่อ input เข้า query ตรงๆ | parameterized query ทุกที่ ไม่มีข้อยกเว้น | ทุกที่ |
-| SEC-02 | P1 | Secret ใน source ที่ commit | รหัสผ่านอยู่ใน appsettings ที่อยู่ใน git | ใช้ secret store/env และหมุนคีย์ที่เคยหลุดทันที | ทุกที่ |
-| SEC-03 | P1 | Connection string ในฝั่ง client | เปิด devtools แล้วเห็น | ฝั่ง client ห้ามมี credential เข้าถึงฐานข้อมูล | ทุกที่ |
-| SEC-04 | P1 | เก็บรหัสผ่านแบบ plain/MD5 | ฐานข้อมูลหลุด = บัญชีหลุดทั้งหมด | ใช้ algorithm สำหรับรหัสผ่านโดยเฉพาะ พร้อม salt | ทุกที่ |
-| SEC-05 | P1 | ไม่มีการตรวจสิทธิ์ที่ backend | ซ่อนปุ่มบน UI ถือว่าปลอดภัยแล้ว | ตรวจสิทธิ์ทุกคำขอที่ server เสมอ | ทุกที่ |
-| SEC-06 | P1 | IDOR | เปลี่ยน id ใน URL แล้วเห็นข้อมูลคนอื่น | ตรวจความเป็นเจ้าของทรัพยากรทุกครั้ง ไม่ใช่แค่ว่า login แล้ว | ทุกที่ |
-| SEC-07 | P2 | ตรวจสิทธิ์ด้วยชื่อคนแบบ hard-code | `if (user == 'somchai')` | ใช้ role/permission ที่กำหนดจากข้อมูล | ทุกที่ |
-| SEC-08 | P1 | Token ไม่มีวันหมดอายุ | หลุดครั้งเดียวใช้ได้ตลอดชาติ | ตั้งอายุสั้น + refresh + เพิกถอนได้ | ทุกที่ |
-| SEC-09 | P1 | ไม่ verify signature ของ token | ปลอม token ได้ | ตรวจ signature และ algorithm ที่อนุญาตแบบ allowlist | ทุกที่ |
-| SEC-10 | P1 | CORS เปิดกว้าง | เว็บไหนก็เรียก API เราได้ | ระบุ origin ที่อนุญาตชัดเจน | เว็บ |
-| SEC-11 | P1 | อัปโหลดไฟล์โดยไม่ตรวจ | รับไฟล์ทุกชนิด ทุกขนาด ทุก path | ตรวจชนิดจริง จำกัดขนาด สร้างชื่อไฟล์เอง เก็บนอก webroot | ทุกที่ |
-| SEC-12 | P1 | deserialize input ที่ไม่เชื่อถือ | รันโค้ดจากข้อมูลที่ส่งเข้ามาได้ | ใช้ schema ที่กำหนดชนิดชัด ห้าม deserialize แบบ polymorphic จากภายนอก | ทุกที่ |
-| SEC-13 | P1 | User enumeration | บอกว่า "ไม่มีผู้ใช้นี้" | ข้อความล้มเหลวเหมือนกันทุกกรณี | ทุกที่ |
-| SEC-14 | P1 | export/log ไม่ mask PII | ไฟล์ Excel ที่มีเลขบัตรวิ่งอยู่ในเมล | mask ตามชั้นข้อมูล และจำกัดสิทธิ์การ export | ทุกที่ |
-| SEC-15 | P1 | dependency ที่ไม่เคยอัปเดต | ใช้ไลบรารีที่มีช่องโหว่ที่รู้กันแล้ว | สแกน dependency ใน CI และมีรอบอัปเดต | ทุกที่ |
-| SEC-16 | P1 | admin endpoint เปิดสู่อินเทอร์เน็ต | หน้า debug/health/admin เข้าถึงได้จากข้างนอก | จำกัดที่ network + auth ชั้นที่สอง | ทุกที่ |
-| SEC-17 | P1 | บัญชีใช้ร่วมกันทั้งทีม | ไม่รู้ว่าใครทำอะไร | หนึ่งคนหนึ่งบัญชี + MFA สำหรับสิทธิ์สูง | ทุกที่ |
-| SEC-18 | P1 | แอปต่อฐานข้อมูลด้วยสิทธิ์สูงสุด | ช่องโหว่เดียว = ยึดทั้งฐานข้อมูล | ให้สิทธิ์เท่าที่ต้องใช้ แยก user ต่อบทบาท | ทุกที่ |
-| SEC-19 | P1 | backup ไม่เข้ารหัส/วางใน share ทั่วไป | คัดลอกไฟล์เดียวได้ข้อมูลทั้งบริษัท | เข้ารหัส จำกัดสิทธิ์ และทดสอบ restore เป็นรอบ | ทุกที่ |
-| SEC-20 | P1 | ใช้ข้อมูลจริงในเครื่อง dev | ข้อมูลลูกค้ากระจายอยู่ในโน้ตบุ๊กทุกเครื่อง | ใช้ข้อมูลที่ mask/สังเคราะห์ และมีขั้นตอนขอใช้ข้อมูลจริงเป็นกรณี | ทุกที่ |
-| SEC-21 | P1 | ด่านสิทธิ์ที่คำนวณครบแล้วไม่มี branch ไหนอ่าน | พรีลูดประกาศเจตนาไว้ในคอมเมนต์ คำนวณตัวแปร "อนุญาตหรือไม่" ครบทุกขั้น แล้วไม่มีเงื่อนไขไหนในไฟล์อ่านมันเลย ทุกจุดเขียนข้อมูลยังใช้คีย์ที่ผู้เรียกส่งมาตรง ๆ โค้ดอ่านดูเหมือนกันไว้แล้ว จึงผ่านรีวิวง่ายกว่าไฟล์ที่ไม่มีด่านเลย พบซ้ำเมื่อพรีลูดถูกก๊อปข้ามไฟล์ บางไฟล์ต่อสายแล้ว บางไฟล์ยังไม่ | ตัวแปรที่ตอบคำถาม "คนนี้มีสิทธิ์ไหม" ต้องมีจุดอ่านที่ปฏิเสธคำขอได้ ไม่งั้นถือว่าไม่มีด่าน ตัวตรวจอัตโนมัติควรจับ "ตัวแปรสิทธิ์ที่เขียนแล้วไม่มีใครอ่าน" เป็นความผิดพลาด ไม่ใช่โค้ดตาย และเมื่อพบด่านเดียวกันในหลายไฟล์ ต้องนับว่าบังคับใช้จริงกี่ไฟล์ ไม่ใช่นับว่ามีกี่ไฟล์ | ทุกที่ |
+| SEC-01 | P1 | SQL injection | Input concatenated straight into a query | Parameterized queries everywhere, no exceptions | everywhere |
+| SEC-02 | P1 | Secrets committed in source | A password in appsettings that is in git | Use a secret store/env and rotate any leaked key immediately | everywhere |
+| SEC-03 | P1 | Connection string on the client side | Visible in devtools | The client never holds database credentials | everywhere |
+| SEC-04 | P1 | Passwords stored in plain text/MD5 | Database leak = every account leaked | Use a dedicated password-hashing algorithm with a salt | everywhere |
+| SEC-05 | P1 | No authorization check on the backend | Hiding a button in the UI is treated as secure | Check authorization on the server for every request | everywhere |
+| SEC-06 | P1 | IDOR | Change the id in the URL and see someone else's data | Check resource ownership every time, not just that the user is logged in | everywhere |
+| SEC-07 | P2 | Authorization by hard-coded user name | `if (user == 'alice')` | Use roles/permissions defined in data | everywhere |
+| SEC-08 | P1 | Tokens that never expire | Leaked once, usable forever | Short lifetime + refresh + revocable | everywhere |
+| SEC-09 | P1 | Token signature not verified | Tokens can be forged | Verify the signature and allow only an allowlist of algorithms | everywhere |
+| SEC-10 | P1 | Wide-open CORS | Any website can call our API | List allowed origins explicitly | web |
+| SEC-11 | P1 | Unchecked file uploads | Any type, any size, any path accepted | Check the real type, limit size, generate the file name, store outside the webroot | everywhere |
+| SEC-12 | P1 | Deserializing untrusted input | Incoming data can execute code | Use schemas with explicit types; never deserialize polymorphically from external input | everywhere |
+| SEC-13 | P1 | User enumeration | Says "this user does not exist" | The same failure message in every case | everywhere |
+| SEC-14 | P1 | Exports/logs without PII masking | Spreadsheets with national ID numbers circulating by email | Mask by data classification and restrict export rights | everywhere |
+| SEC-15 | P1 | Dependencies never updated | Using libraries with known vulnerabilities | Scan dependencies in CI and have an update cadence | everywhere |
+| SEC-16 | P1 | Admin endpoints exposed to the internet | Debug/health/admin pages reachable from outside | Restrict at the network level + a second auth layer | everywhere |
+| SEC-17 | P1 | One account shared by the team | Nobody knows who did what | One person, one account + MFA for high privileges | everywhere |
+| SEC-18 | P1 | App connects to the database with full privileges | One vulnerability = the whole database taken over | Least privilege; separate users per role | everywhere |
+| SEC-19 | P1 | Backups unencrypted/on a general share | Copying one file yields the whole company's data | Encrypt, restrict access, and test restores periodically | everywhere |
+| SEC-20 | P1 | Production data on dev machines | Customer data spread across every laptop | Use masked/synthetic data, with a case-by-case process to request real data | everywhere |
+| SEC-21 | P1 | An authorization gate fully computed but read by no branch | A prelude states the intent in a comment and computes an "allowed?" variable step by step, then no condition in the file reads it; every write still uses the caller-supplied key directly. The code looks guarded, so it passes review more easily than a file with no gate. It recurs when the prelude is copied across files: some files wire it up, some do not | A variable answering "may this caller do this?" must have a read site that can reject the request, or there is no gate. Automated checks should flag "authorization variable written but never read" as an error, not dead code. When the same gate appears in several files, count how many actually enforce it, not how many contain it | everywhere |
 
 ---
 
-## CFG — คอนฟิกและสภาพแวดล้อม (12)
+## CFG — Configuration and environments (12)
 
-| ID | P | Hell | อาการ | กฎแทน | ใช้กับ |
+| ID | P | Hell | Symptom | Rule instead | Applies to |
 |---|---|---|---|---|---|
-| CFG-01 | P3 | config กระจายหลายที่ | ไม่รู้ว่าค่าจริงมาจากไหน | ลำดับความสำคัญของแหล่ง config ที่เขียนไว้ชัด และดูค่าที่ resolve แล้วได้ | ทุกที่ |
-| CFG-02 | P2 | `if (env == "PROD")` ในโค้ดธุรกิจ | พฤติกรรมต่างกันระหว่าง env จนเทสไม่มีความหมาย | ต่างกันได้แค่ค่า config ไม่ใช่ branch ของ logic | ทุกที่ |
-| CFG-03 | P3 | hard-code URL/IP/path | ย้ายเครื่องทีต้องแก้โค้ด | ทุกที่อยู่ภายนอกมาจาก config | ทุกที่ |
-| CFG-04 | P2 | path แบบ `C:\temp\` | ย้ายขึ้น server แล้วพัง | ใช้ path จาก config และ API ของระบบไฟล์ | ทุกที่ |
-| CFG-05 | P3 | แก้ config แล้วต้อง rebuild | เปลี่ยนเลขเดียวใช้เวลาครึ่งวัน | แยก config ออกจาก artifact | ทุกที่ |
-| CFG-06 | P1 | log ค่า config ตอน boot รวม secret | secret โผล่ใน log ของทุก deploy | log เฉพาะชื่อคีย์ ไม่ log ค่า | ทุกที่ |
-| CFG-07 | P2 | ไม่ validate config ตอน start | พังตอนตี 3 เพราะพิมพ์ผิดหนึ่งตัว | validate schema ของ config ตอน startup แล้ว fail fast | ทุกที่ |
-| CFG-08 | P1 | ค่าเริ่มต้นที่อันตราย | debug เปิด, auth ปิด เมื่อไม่ได้ตั้งค่า | ค่าเริ่มต้นต้องปลอดภัยเสมอ ขาดค่าจำเป็นให้หยุดทำงาน | ทุกที่ |
-| CFG-09 | P3 | feature flag ที่ไม่มีวันลบ | เงื่อนไขซ้อนกันจากของที่เปิดไปแล้ว 2 ปี | flag มีเจ้าของและวันหมดอายุ ตรวจรอบละไตรมาส | ทุกที่ |
-| CFG-10 | P2 | config drift ระหว่างเครื่อง | เครื่องหนึ่งทำงาน อีกเครื่องไม่ | จัดการ config เป็นโค้ด และตรวจความต่างอัตโนมัติ | ทุกที่ |
-| CFG-11 | P1 | พฤติกรรมขึ้นกับ locale/timezone ของเครื่อง | ย้ายเครื่องแล้วรูปแบบวันที่เปลี่ยน | กำหนด culture/timezone ในแอปอย่างชัดเจน ไม่พึ่งค่าเครื่อง | ทุกที่ |
-| CFG-12 | P3 | ไม่มี `.env.example`/เอกสาร | คนใหม่เดาว่าต้องตั้งค่าอะไรบ้าง | มีรายการคีย์ที่จำเป็นพร้อมคำอธิบายอยู่ใน repo | ทุกที่ |
+| CFG-01 | P3 | Config scattered in many places | Nobody knows where the real value comes from | A documented precedence order of config sources, and a way to see resolved values | everywhere |
+| CFG-02 | P2 | `if (env == "PROD")` in business code | Behaviour differs between environments so tests mean nothing | Environments may differ only in config values, never in logic branches | everywhere |
+| CFG-03 | P3 | Hard-coded URL/IP/path | Moving machines requires a code change | Every external address comes from config | everywhere |
+| CFG-04 | P2 | Paths like `C:\temp\` | Breaks when moved to a server | Use paths from config and the filesystem API | everywhere |
+| CFG-05 | P3 | Config changes require a rebuild | Changing one number takes half a day | Separate config from the artifact | everywhere |
+| CFG-06 | P1 | Logging config values at boot, secrets included | Secrets appear in the log of every deploy | Log key names only, never values | everywhere |
+| CFG-07 | P2 | Config not validated at start | Fails at 3 a.m. because of a single typo | Validate the config schema at startup and fail fast | everywhere |
+| CFG-08 | P1 | Dangerous defaults | Debug on, auth off when unset | Defaults are always safe; a missing required value stops the process | everywhere |
+| CFG-09 | P3 | Feature flags never removed | Nested conditions for features enabled 2 years ago | Flags have an owner and an expiry date, reviewed quarterly | everywhere |
+| CFG-10 | P2 | Config drift between machines | Works on one machine, not on another | Manage config as code and detect differences automatically | everywhere |
+| CFG-11 | P1 | Behaviour depends on the machine's locale/timezone | Date formats change after moving machines | Set culture/timezone explicitly in the app; do not rely on machine settings | everywhere |
+| CFG-12 | P3 | No `.env.example`/documentation | Newcomers guess which settings are required | Keep a list of required keys with descriptions in the repo | everywhere |
 
 ---
 
-## SHIP — build, deploy, migration (17)
+## SHIP — Build, deploy, migration (17)
 
-| ID | P | Hell | อาการ | กฎแทน | ใช้กับ |
+| ID | P | Hell | Symptom | Rule instead | Applies to |
 |---|---|---|---|---|---|
-| SHIP-01 | P3 | deploy ด้วยการคัดลอกไฟล์ผ่าน remote desktop | ไม่มีใครรู้ว่า prod มีโค้ดเวอร์ชันไหน | pipeline เดียวที่ทำซ้ำได้ และรู้ว่า commit ไหนอยู่บนเครื่องไหน | ทุกที่ |
-| SHIP-02 | P3 | ไม่มี CI | build ผ่านบนเครื่องคนเดียวในทีม | build + test อัตโนมัติทุก push | ทุกที่ |
-| SHIP-03 | P3 | build ไม่ reproducible | ผลต่างกันตามเครื่องที่ build | pin เวอร์ชันเครื่องมือและ dependency | ทุกที่ |
-| SHIP-04 | P2 | ไม่มีแผน rollback | พังแล้วต้องแก้สดบน prod | ทุก release ต้องบอกได้ว่ากลับยังไงใน 5 นาที | ทุกที่ |
-| SHIP-05 | P2 | migration ที่รันซ้ำไม่ได้ | รันสองรอบแล้วข้อมูลซ้ำ/พัง | ทุก migration idempotent และมีลำดับที่แน่นอน | RDBMS |
-| SHIP-06 | P1 | migration ที่ไม่มีทางกลับและไม่มี backup | เปลี่ยนแล้วเปลี่ยนเลย | สำรองก่อนเสมอ และมีสคริปต์ย้อนกลับหรือแผนชดเชย | RDBMS |
-| SHIP-07 | P2 | เปลี่ยน schema กับโค้ดพร้อมกันแบบ big bang | ระหว่าง deploy ระบบพังเป็นช่วง | expand แล้วค่อย contract: เพิ่มก่อน ย้ายทีหลัง ลบท้ายสุด | RDBMS |
-| SHIP-08 | P2 | branch อายุ 3 เดือน | merge ทีเป็นสงคราม | รวมบ่อย ใช้ flag แทนการแยก branch ยาว | ทุกที่ |
-| SHIP-09 | P3 | commit ก้อนเดียว 300 ไฟล์ | รีวิวไม่ได้ ย้อนไม่ได้ | commit เล็ก มีข้อความที่บอกเหตุผล | ทุกที่ |
-| SHIP-10 | P2 | hotfix บน prod ที่ไม่ merge กลับ | บั๊กเดิมกลับมาใน release ถัดไป | ทุก hotfix เข้า repo ก่อนหรือทันทีหลัง พร้อมเทสกันซ้ำ | ทุกที่ |
-| SHIP-11 | P1 | ไม่มี environment แยก | ทดสอบบนข้อมูลจริง | อย่างน้อยมี dev/staging ที่ใกล้เคียง prod | ทุกที่ |
-| SHIP-12 | P2 | deploy แล้วไม่มีใครเฝ้า | พังทั้งคืนโดยไม่มีใครรู้ | deploy ในเวลาที่มีคนดู และมี smoke test อัตโนมัติ | ทุกที่ |
-| SHIP-13 | P2 | ไม่มี smoke test หลัง deploy | รู้ว่าพังตอนผู้ใช้เข้ามาเช้าวันจันทร์ | ตรวจ path สำคัญอัตโนมัติทันทีหลัง deploy | ทุกที่ |
-| SHIP-14 | P3 | build ใหม่ทุก environment | สิ่งที่เทสกับสิ่งที่ขึ้น prod ไม่ใช่ตัวเดียวกัน | build ครั้งเดียวแล้ว promote artifact เดิม | ทุกที่ |
-| SHIP-15 | P2 | dependency ไม่ pin เวอร์ชัน | เช้าวันหนึ่ง build พังเองโดยไม่มีใครแก้อะไร | lock file และอัปเดตอย่างตั้งใจ | ทุกที่ |
-| SHIP-16 | P1 | secret โผล่ใน CI log | token อยู่ในบันทึกที่ทุกคนเปิดดูได้ | ใช้ masked secret และตรวจ log ของ pipeline | ทุกที่ |
-| SHIP-17 | P1 | ตัวถอยที่ "รันผ่าน" แต่คืนของไม่ตรงเดิม | ตัวถอยถูกสร้างจากการดัมพ์ของจริง แต่ไปป์ระหว่างทางตัดอักขระที่เป็นเนื้อของวัตถุนั้นทิ้ง (`tr -d` กินตัวขึ้นบรรทัดที่อยู่ในตัวข้อความ · `strip()` กินบรรทัดว่างนำที่เป็นส่วนหนึ่งของนิยาม) หลักฐานที่ใช้ยืนยันคือ "รันผ่าน" ซึ่งผ่านทั้งที่เนื้อหาขาด วันที่ต้องกู้จริงในเหตุฉุกเฉิน ตัวถอยจึงคืนของที่ขาดอักขระโดยไม่มีอะไรฟ้อง สภาพเดียวกับไม่มีตัวถอยเลย แต่รู้ตัวช้ากว่าเพราะสร้างความมั่นใจปลอมไว้ก่อน อาการที่เห็นได้ก่อนถึงวันนั้นคือตัวเทียบ drift รายงานว่าต่างทั้งที่เนื้อหาไม่ต่าง แล้วมีคนไล่หาสาเหตุที่ไม่มีอยู่ | ตัวถอยต้องพิสูจน์ว่าคืนได้ **เท่าเดิมทุกไบต์** ไม่ใช่แค่รันผ่าน วัดความยาว จำนวนบรรทัด และเนื้อหาที่ตัดช่องว่างออก แล้วเทียบทั้งสามค่า ทดลองถอยจริงในสภาพแวดล้อมทดสอบก่อนเชื่อ ระวังไปป์ที่ตั้งใจล้างขยะของเครื่องมือ แต่ไปกินข้อมูลของวัตถุด้วย บริบทที่เกิดบ่อยคือระหว่างทำตาม `SQL-24` (ดัมพ์ SP เข้า repo แล้วตั้ง drift check) | ทุกที่ |
+| SHIP-01 | P3 | Deploying by copying files over remote desktop | Nobody knows which code version is on prod | One repeatable pipeline that records which commit runs on which machine | everywhere |
+| SHIP-02 | P3 | No CI | The build only passes on one person's machine | Automatic build + test on every push | everywhere |
+| SHIP-03 | P3 | Non-reproducible builds | Output differs by the machine that built it | Pin tool and dependency versions | everywhere |
+| SHIP-04 | P2 | No rollback plan | When it breaks, people hot-fix live on prod | Every release states how to roll back within 5 minutes | everywhere |
+| SHIP-05 | P2 | Migrations that cannot be re-run | A second run duplicates or corrupts data | Every migration is idempotent and runs in a fixed order | RDBMS |
+| SHIP-06 | P1 | Irreversible migration with no backup | Once changed, there is no way back | Always back up first, and have a reverse script or a compensation plan | RDBMS |
+| SHIP-07 | P2 | Big-bang schema and code change together | The system breaks in windows during the deploy | Expand then contract: add first, migrate next, remove last | RDBMS |
+| SHIP-08 | P2 | Three-month-old branches | Every merge is a war | Integrate often; use flags instead of long-lived branches | everywhere |
+| SHIP-09 | P3 | One 300-file commit | Cannot be reviewed or reverted | Small commits with messages that state the reason | everywhere |
+| SHIP-10 | P2 | Prod hotfix never merged back | The same bug returns in the next release | Every hotfix lands in the repo before or right after, with a regression test | everywhere |
+| SHIP-11 | P1 | No separate environments | Testing happens on real data | At least dev/staging that resemble prod | everywhere |
+| SHIP-12 | P2 | Nobody watches after deploy | Broken all night and nobody knows | Deploy while someone is watching, with automatic smoke tests | everywhere |
+| SHIP-13 | P2 | No smoke test after deploy | You learn it broke when users arrive Monday morning | Check critical paths automatically right after deploy | everywhere |
+| SHIP-14 | P3 | Rebuilding for every environment | What was tested is not what ships to prod | Build once and promote the same artifact | everywhere |
+| SHIP-15 | P2 | Unpinned dependency versions | One morning the build breaks with nobody having changed anything | Lock files, and update deliberately | everywhere |
+| SHIP-16 | P1 | Secrets appear in CI logs | Tokens sit in logs anyone can open | Use masked secrets and review pipeline logs | everywhere |
+| SHIP-17 | P1 | A rollback that "runs" but does not restore the original exactly | The rollback was generated from a real dump, but a pipe on the way stripped characters that belong to the object (`tr -d` eats newlines inside string literals; `strip()` eats leading blank lines that are part of the definition). The only evidence was "it runs", which passes even with content missing. On the day of a real emergency restore, the rollback returns truncated objects and nothing complains: the same as having no rollback, but found later because it built false confidence first. The early sign is a drift checker reporting differences where the content is the same, and someone chasing a cause that does not exist | A rollback must prove it restores the original **byte for byte**, not just that it runs. Compare length, line count and whitespace-stripped content, all three. Rehearse the rollback in a test environment before trusting it. Watch for pipes meant to clean tool noise that also eat object data. This often happens while following `SQL-24` (dump SPs into the repo and set up a drift check) | everywhere |
 
 ---
 
-## TEST — การทดสอบ (17)
+## TEST — Testing (17)
 
-| ID | P | Hell | อาการ | กฎแทน | ใช้กับ |
+| ID | P | Hell | Symptom | Rule instead | Applies to |
 |---|---|---|---|---|---|
-| TEST-01 | P1 | ไม่มีเทสกับ business rule สำคัญ | สูตรคำนวณเงินไม่มีใครยืนยัน | rule ที่กระทบเงิน/สต็อก/สิทธิ์ ต้องมีเทสเสมอ | ทุกที่ |
-| TEST-02 | P2 | เทสที่ทดสอบ mock ของตัวเอง | ผ่านหมดแต่ระบบจริงพัง | mock เฉพาะขอบนอก และมีเทสที่แตะของจริงอย่างน้อยหนึ่งชั้น | ทุกที่ |
-| TEST-03 | P3 | flaky test ที่ทีมชิน | รันใหม่จนผ่านแล้วปล่อยผ่าน | เทสที่ไม่แน่นอนคือบั๊ก แก้หรือลบ ห้ามปล่อยไว้ | ทุกที่ |
-| TEST-04 | P2 | เทสพึ่งข้อมูลจริงบน prod | ข้อมูลเปลี่ยนแล้วเทสพัง (หรือแย่กว่า เทสไปแก้ข้อมูลจริง) | เทสสร้างข้อมูลของตัวเองและล้างเมื่อจบ | ทุกที่ |
-| TEST-05 | P2 | เทสต้องรันตามลำดับ | สลับลำดับแล้วพัง | แต่ละเทสเป็นอิสระ | ทุกที่ |
-| TEST-06 | P3 | `sleep(5000)` ในเทส | ชุดเทสใช้เวลา 40 นาที | รอเงื่อนไขจริง ไม่รอเวลา | ทุกที่ |
-| TEST-07 | P3 | coverage เป็น KPI | เขียนเทสขยะเพื่อเลข | วัดว่ามีเทสกับ rule สำคัญไหม ไม่ใช่เปอร์เซ็นต์ล้วน | ทุกที่ |
-| TEST-08 | P3 | รีแฟกเตอร์ legacy โดยไม่มี characterization test | ไม่รู้ว่าพฤติกรรมเดิมคืออะไร | บันทึกพฤติกรรมปัจจุบันเป็นเทสก่อนแตะโค้ด | ทุกที่ |
-| TEST-09 | P3 | assert ว่า "ไม่ throw" อย่างเดียว | ผ่านแม้ผลลัพธ์ผิด | ยืนยันผลลัพธ์จริงที่คาดหวัง | ทุกที่ |
-| TEST-10 | P2 | fixture ยักษ์ที่ไม่มีใครกล้าแก้ | แก้ทีพัง 40 เทส | ใช้ builder สร้างข้อมูลเฉพาะที่เทสนั้นสนใจ | ทุกที่ |
-| TEST-11 | P3 | setup 80 บรรทัดต่อเทส | คนไม่อยากเขียนเทสเพิ่ม | ทำ helper สร้างข้อมูลให้สั้น | ทุกที่ |
-| TEST-12 | P3 | ไม่มีเทสที่แตะระบบจริง | เปลี่ยน SP/คิวรี/สคีมาแล้วรู้ตอนผู้ใช้เจอ | มีเทสที่รันคิวรีหรือ SP จริงบนฐานข้อมูลชั่วคราว และมีเทสที่ยืนยันว่า **ทุกคอลัมน์ที่โค้ดอ้างถึงมีอยู่จริงในสคีมา** | ทุกที่ |
-| TEST-13 | P3 | ทดสอบด้วยมือโดยคนเขียนเอง | ตาบอดจุดเดิมทุกครั้ง | มีคนอื่นทดสอบ หรือมี checklist ที่มาจาก requirement | ทุกที่ |
-| TEST-14 | P2 | ไม่มีชุด regression | แก้ที่หนึ่งพังอีกที่เป็นประจำ | ทุกบั๊กที่แก้ต้องทิ้งเทสไว้หนึ่งตัว | ทุกที่ |
-| TEST-15 | P2 | เทสถูก skip ค้างเป็นปี | `it.skip` ที่ไม่มีใครกลับมาดู | skip ต้องมีเหตุผล เจ้าของ และวันหมดอายุ | ทุกที่ |
-| TEST-16 | P1 | เทสเก่ายังเฝ้ากฎที่ธุรกิจกลับด้านไปแล้ว | requirement เปลี่ยน แต่เทสเดิมยังเขียว จึงกลายเป็นตัวล็อกไม่ให้แก้ให้ถูก และเป็นหลักฐานปลอมว่า "ระบบถูกต้อง" | กฎเปลี่ยน = เทสต้องเปลี่ยนในคอมมิตเดียวกัน PR ที่เปลี่ยนพฤติกรรมธุรกิจแล้วไม่มีไฟล์เทสถูกแตะเลย = ต้องอธิบาย และผูกเทสกับ rule id เพื่อให้รู้ว่าเทสตัวไหนเฝ้ากฎข้อไหน | ทุกที่ |
-| TEST-17 | P1 | เทสที่ผ่านเพราะทั้งสองฝั่งพังเหมือนกัน | ตัวเทียบผลก่อน-หลังรายงาน "เหมือนกัน" ทั้งที่ทั้งสองฝั่งเป็นข้อความ error ของระบบ ระบบปฏิเสธคำขอทั้งสองรอบ ผลจึงเท่ากันเพราะ error เท่ากัน ไม่ใช่เพราะพฤติกรรมไม่เปลี่ยน ยิ่งชุดเทสใหญ่ยิ่งดูน่าเชื่อ และรายงานออกไปว่า "พิสูจน์แล้ว" | ตัวเทียบต้องไม่ให้ผล "ผ่าน" เมื่อผลลัพธ์ทั้งสองฝั่งเป็นสัญญาณความล้มเหลว (แถว error, โหมดไม่ถูกต้อง, 4xx) ให้เป็นสถานะที่สามไม่ใช่ผ่าน ก่อนเชื่อชุดเทส ต้องเปิดผลลัพธ์ดูว่าเป็นข้อมูลจริง ไม่ใช่โครงว่างหรือข้อความปฏิเสธ เทสที่ผ่านได้แม้ระบบไม่ทำงานเลย ไม่ใช่เทส | ทุกที่ |
+| TEST-01 | P1 | No tests on critical business rules | Nobody verifies the money formulas | Rules that affect money, stock or permissions always have tests | everywhere |
+| TEST-02 | P2 | Tests that test their own mocks | Everything passes but the real system breaks | Mock only the outer edges, and keep at least one layer of tests touching real components | everywhere |
+| TEST-03 | P3 | Flaky tests the team has got used to | Re-run until green and move on | A nondeterministic test is a bug: fix it or delete it, never leave it | everywhere |
+| TEST-04 | P2 | Tests depend on real prod data | Data changes and tests break (or worse, tests modify real data) | Tests create their own data and clean up afterwards | everywhere |
+| TEST-05 | P2 | Tests must run in order | Shuffle the order and they fail | Every test is independent | everywhere |
+| TEST-06 | P3 | `sleep(5000)` in tests | The suite takes 40 minutes | Wait for the real condition, not for time | everywhere |
+| TEST-07 | P3 | Coverage as a KPI | Junk tests written for the number | Measure whether critical rules are tested, not raw percentage | everywhere |
+| TEST-08 | P3 | Refactoring legacy without characterization tests | Nobody knows what the old behaviour was | Record current behaviour as tests before touching the code | everywhere |
+| TEST-09 | P3 | Asserting only "does not throw" | Passes even when the result is wrong | Assert the actual expected result | everywhere |
+| TEST-10 | P2 | A giant fixture nobody dares change | One edit breaks 40 tests | Use builders that create only the data each test cares about | everywhere |
+| TEST-11 | P3 | 80 lines of setup per test | People avoid writing more tests | Write helpers that make data setup short | everywhere |
+| TEST-12 | P3 | No tests that touch the real system | A changed SP/query/schema is found by users | Have tests that run real queries or SPs on a throwaway database, and a test that asserts **every column the code references exists in the schema** | everywhere |
+| TEST-13 | P3 | Manual testing by the author only | The same blind spots every time | Someone else tests, or use a checklist derived from requirements | everywhere |
+| TEST-14 | P2 | No regression suite | Fixing one place routinely breaks another | Every fixed bug leaves one test behind | everywhere |
+| TEST-15 | P2 | Tests skipped for a year | An `it.skip` nobody revisits | A skip needs a reason, an owner and an expiry date | everywhere |
+| TEST-16 | P1 | Old tests still guard a rule the business has reversed | The requirement changed but the old test stays green, so it locks out the correct fix and serves as false evidence that "the system is correct" | A rule change means the test changes in the same commit. A PR that changes business behaviour without touching any test file must explain why. Link tests to rule IDs so you know which test guards which rule | everywhere |
+| TEST-17 | P1 | A test that passes because both sides fail the same way | A before/after comparator reports "identical" while both sides are system error messages: the request was rejected both times, so the outputs match because the errors match, not because behaviour is unchanged. The bigger the suite, the more convincing it looks, and it gets reported as "proven" | A comparator must not report "pass" when both outputs are failure signals (error rows, invalid mode, 4xx); make that a third state, not a pass. Before trusting a suite, open the outputs and check they are real data, not empty shells or rejection messages. A test that passes even when the system does nothing is not a test | everywhere |
 
 ---
 
-## PERF — ประสิทธิภาพ (16)
+## PERF — Performance (16)
 
-| ID | P | Hell | อาการ | กฎแทน | ใช้กับ |
+| ID | P | Hell | Symptom | Rule instead | Applies to |
 |---|---|---|---|---|---|
-| PERF-01 | P2 | N+1 query | หน้าจอเดียวยิง 500 query | ดึงเป็นชุดเดียวหรือ join ให้จบ | RDBMS |
-| PERF-02 | P2 | ดึงทั้งตารางมากรองใน memory | หน่วยความจำพุ่งตามข้อมูลที่โต | กรองที่ฐานข้อมูล ส่งกลับเท่าที่ใช้ | ทุกที่ |
-| PERF-03 | P2 | ไม่มี pagination บนหน้ารายการ | เปิดหน้าแล้วค้าง | บังคับ paging ตั้งแต่หน้าจอแรก | ทุกที่ |
-| PERF-04 | P2 | query ในลูป | ยิ่งข้อมูลเยอะยิ่งช้าเป็นเท่าตัว | เตรียมข้อมูลล่วงหน้าเป็นชุดเดียว | ทุกที่ |
-| PERF-05 | P2 | ไม่มี index บนคอลัมน์ที่กรองบ่อย | scan ทั้งตารางทุกครั้ง | ดู execution plan ของ query หลักแล้วใส่ index ตามจริง | RDBMS |
-| PERF-06 | P2 | รายงานคำนวณสดทุกครั้งบนตารางร้อน | ผู้ใช้กดรายงานแล้วทั้งระบบช้า | ทำตารางสรุป/read model และแยกโหลดออกจากงานหลัก | ทุกที่ |
-| PERF-07 | P2 | export ทั้งปีในคำขอเดียว | หน่วยความจำเต็ม/timeout | ทำเป็นงานเบื้องหลัง สตรีมผลลัพธ์ และจำกัดช่วง | ทุกที่ |
-| PERF-08 | P3 | ต่อสตริงในลูปใหญ่ | ใช้ CPU มากผิดสัดส่วน | ใช้ builder/join | ทุกที่ |
-| PERF-09 | P2 | block async ด้วย `.Result`/`.Wait()` | thread pool หมด ระบบค้างทั้งเครื่อง | async ตลอดทาง | .NET |
-| PERF-10 | P2 | ไม่ปิด connection/ไม่ใช้ pool | connection หมดในชั่วโมงเร่งด่วน | ใช้ pool และปล่อยทรัพยากรใน `finally`/using | ทุกที่ |
-| PERF-11 | P2 | payload ใหญ่ไม่บีบอัด | หน้าโหลดช้าบนเน็ตโรงงาน | เปิด compression และตัด field ที่ไม่ใช้ | ทุกที่ |
-| PERF-12 | P3 | asset ไม่ optimize | รูป 5MB ต่อหน้า | ปรับขนาด/ฟอร์แมตอัตโนมัติตอน build หรือตอนอัปโหลด | ทุกที่ |
-| PERF-13 | P2 | ปรับแต่งโดยไม่วัด | เดาว่าตรงไหนช้าแล้วแก้ผิดจุด | วัดก่อนเสมอ แล้วแก้จุดที่มีผลจริง | ทุกที่ |
-| PERF-14 | P3 | ใช้แคชกลบ query ที่เขียนแย่ | เร็วขึ้นชั่วคราว ปัญหายังอยู่ | แก้ query ก่อน แล้วค่อยพิจารณาแคช | ทุกที่ |
-| PERF-15 | P1 | ไม่มี load test ก่อนช่วงพีค | สิ้นเดือน/ปิดงบแล้วระบบล่มทุกครั้ง | ทดสอบด้วยโหลดที่ใกล้ของจริงก่อนถึงรอบพีค | ทุกที่ |
-| PERF-16 | P2 | ไม่มีเพดานการใช้ทรัพยากรต่อคำขอ | คำขอเดียวกินทั้งเครื่อง | จำกัดขนาด input, จำนวนแถว, และเวลาต่อคำขอ | ทุกที่ |
+| PERF-01 | P2 | N+1 queries | One screen fires 500 queries | Fetch in one batch or finish it with a join | RDBMS |
+| PERF-02 | P2 | Loading the whole table and filtering in memory | Memory grows with the data | Filter in the database and return only what is used | everywhere |
+| PERF-03 | P2 | No pagination on list pages | The page hangs on open | Enforce paging from the first screen | everywhere |
+| PERF-04 | P2 | Queries inside loops | Slows down multiplicatively as data grows | Prepare the data up front in one batch | everywhere |
+| PERF-05 | P2 | No index on frequently filtered columns | Full table scan every time | Read the execution plans of the main queries and index accordingly | RDBMS |
+| PERF-06 | P2 | Reports computed live on hot tables every time | One user runs a report and the whole system slows | Build summary tables/read models and separate that load from the main workload | everywhere |
+| PERF-07 | P2 | Exporting a full year in one request | Out of memory / timeout | Run it as a background job, stream the output, and limit the range | everywhere |
+| PERF-08 | P3 | String concatenation in large loops | Disproportionate CPU use | Use a builder/join | everywhere |
+| PERF-09 | P2 | Blocking async with `.Result`/`.Wait()` | Thread pool exhaustion; the whole host hangs | Async all the way | .NET |
+| PERF-10 | P2 | Not closing connections / no pool | Connections run out at rush hour | Use a pool and release resources in `finally`/using | everywhere |
+| PERF-11 | P2 | Large uncompressed payloads | Pages load slowly on a weak factory-floor network | Enable compression and drop unused fields | everywhere |
+| PERF-12 | P3 | Unoptimised assets | 5MB of images per page | Resize/convert automatically at build or upload time | everywhere |
+| PERF-13 | P2 | Tuning without measuring | Guessing where it is slow and fixing the wrong spot | Always measure first, then fix what actually matters | everywhere |
+| PERF-14 | P3 | Caching to hide a badly written query | Faster for a while; the problem remains | Fix the query first, then consider caching | everywhere |
+| PERF-15 | P1 | No load test before peak periods | The system falls over at every month-end / period close | Test with realistic load before each peak | everywhere |
+| PERF-16 | P2 | No per-request resource ceiling | One request consumes the whole machine | Limit input size, row count and time per request | everywhere |
 
 ---
 
-## INT — integration และ messaging (16)
+## INT — Integration and messaging (16)
 
-| ID | P | Hell | อาการ | กฎแทน | ใช้กับ |
+| ID | P | Hell | Symptom | Rule instead | Applies to |
 |---|---|---|---|---|---|
-| INT-01 | P2 | event ไม่มี schema/version | เพิ่ม field แล้วผู้บริโภคพังหมด | ทุก event มี schema + version และเพิ่มแบบเข้ากันได้ย้อนหลัง | ทุกที่ |
-| INT-02 | P1 | consumer ไม่ idempotent | ข้อความซ้ำแล้วยอดซ้ำ | เก็บ id ที่ประมวลผลแล้ว และตรวจก่อนทำงาน | ทุกที่ |
-| INT-03 | P1 | ไม่มีที่พักข้อความที่ล้มเหลว | ข้อความหายหรือวนไม่จบ | มี dead-letter พร้อมวิธีดูและส่งซ้ำ | ทุกที่ |
-| INT-04 | P2 | retry ไม่จำกัดกับ poison message | คิวตันเพราะข้อความเดียว | จำกัดจำนวนครั้งแล้วโยนเข้า dead-letter | ทุกที่ |
-| INT-05 | P2 | สมมติว่าลำดับข้อความคงที่ | ทำงานได้ตอนโหลดน้อย พังตอนโหลดเยอะ | ออกแบบให้ทนต่อลำดับสลับ หรือใช้ partition key ที่รับประกันลำดับ | ทุกที่ |
-| INT-06 | P3 | event ที่ถือ payload ทั้งก้อน vs ถือแค่ id ปนกัน | ผู้บริโภคเดาไม่ถูกว่าจะได้อะไร | เลือกรูปแบบเดียวต่อ event และเขียนไว้ในสัญญา | ทุกที่ |
-| INT-07 | P1 | fire-and-forget ที่ไม่มีใครดูผล | ส่งแล้วไม่รู้ว่าเข้าไหม | มี ack/สถานะ และ alert เมื่อค้าง | ทุกที่ |
-| INT-08 | P1 | dual write โดยไม่มี outbox | DB สำเร็จแต่ event หาย (หรือกลับกัน) | เขียน event ลงตาราง outbox ใน transaction เดียวกัน แล้วส่งด้วย relay | ทุกที่ |
-| INT-09 | P1 | webhook ที่ไม่ verify signature | ใครก็ยิงเข้ามาสั่งงานได้ | ตรวจ signature และ replay window | ทุกที่ |
-| INT-10 | P2 | webhook handler ทำงานหนักในคำขอ | ปลายทาง timeout แล้วส่งซ้ำ | รับแล้วตอบเร็ว งานหนักโยนเข้าคิว | ทุกที่ |
-| INT-11 | P2 | polling ถี่แทน event | โหลดฐานข้อมูลตลอดเวลาโดยไม่จำเป็น | ใช้ event/notification ถ้ายัง poll ต้องมี backoff และ index ที่ถูก | ทุกที่ |
-| INT-12 | P2 | เชื่อมผ่าน linked server/DB link | ระบบหนึ่งช้า อีกระบบล่มตาม | คุยผ่าน API/queue ที่มีขอบเขตชัด | ทุกที่ |
-| INT-13 | P2 | partner API ที่ไม่มี sandbox/contract test | รู้ว่าเขาเปลี่ยนตอนของจริงพัง | มี contract test และ mock server ใน CI | ทุกที่ |
-| INT-14 | P2 | ไม่มี backpressure | ผู้ผลิตยิงต่อทั้งที่ผู้บริโภคตายแล้ว | จำกัดอัตรา และหยุดผลิตเมื่อคิวยาวเกินเกณฑ์ | ทุกที่ |
-| INT-15 | P1 | encoding/timezone ไม่ตรงกันระหว่างระบบ | ภาษาไทยเพี้ยน เวลาเลื่อน 7 ชั่วโมง | กำหนด UTF-8 และ UTC (หรือ offset ชัดเจน) เป็นมาตรฐานของอินเทอร์เฟซ | ทุกที่ |
-| INT-16 | P1 | ตัดสินใจจากสำเนา (replica) ที่ผู้อ่านไม่มีทางรู้ว่าเก่าแค่ไหน | ตัวกระทบยอดอ่านตารางที่ถูกรีเฟรชเป็นรอบ พอสำเนาตามไม่ทันมันก็ไม่มีวันเห็นของใหม่ และ **จะไม่กระทบยอดเองตลอดไป** — วัดจริงพบสำเนาตามหลังต้นทาง 17.7% (744 ใบ ตามทัน 612) สถานะฝั่งเราจึงค้างผิดโดยไม่มีสัญญาณใด ๆ (ใกล้เคียง CACHE-01 แต่คนละมุม: อันนั้นคือไม่มีแผนล้างแคช อันนี้คือผู้อ่านมองไม่เห็นความสด) | สำเนาต้องพก "ความสด" มาด้วย (เวลาที่รีเฟรชล่าสุด หรือ watermark) และผู้อ่านต้องตรวจก่อนใช้ · งานกระทบยอดต้องมีทางถอยไปอ่านต้นทางจริงเมื่อรายการค้างเกินเกณฑ์ · ตั้งตัววัดส่วนต่าง ต้นทาง↔สำเนา แล้วเตือน | ทุกที่ |
+| INT-01 | P2 | Events with no schema/version | Adding a field breaks every consumer | Every event has a schema + version and evolves backward-compatibly | everywhere |
+| INT-02 | P1 | Non-idempotent consumers | A duplicate message doubles a total | Store processed IDs and check before acting | everywhere |
+| INT-03 | P1 | Nowhere to park failed messages | Messages are lost or loop forever | A dead-letter queue with a way to inspect and replay | everywhere |
+| INT-04 | P2 | Unlimited retries on poison messages | One message blocks the queue | Cap attempts, then move to dead-letter | everywhere |
+| INT-05 | P2 | Assuming message order is fixed | Works at low load, breaks at high load | Tolerate reordering, or use a partition key that guarantees order | everywhere |
+| INT-06 | P3 | Full-payload events mixed with ID-only events | Consumers cannot predict what they will get | Pick one style per event and write it into the contract | everywhere |
+| INT-07 | P1 | Fire-and-forget nobody checks | Sent, with no idea whether it arrived | Ack/status, and alert when stuck | everywhere |
+| INT-08 | P1 | Dual write without an outbox | DB commit succeeds but the event is lost (or the reverse) | Write the event to an outbox table in the same transaction, then send it via a relay | everywhere |
+| INT-09 | P1 | Webhooks that do not verify signatures | Anyone can call in and trigger work | Verify the signature and a replay window | everywhere |
+| INT-10 | P2 | Webhook handler does heavy work in the request | The sender times out and retries | Accept and respond fast; push heavy work to a queue | everywhere |
+| INT-11 | P2 | Frequent polling instead of events | Constant needless database load | Use events/notifications; if you must poll, use backoff and the right index | everywhere |
+| INT-12 | P2 | Integrating via linked server/DB link | One system slows and the other goes down with it | Talk through an API/queue with a clear boundary | everywhere |
+| INT-13 | P2 | Partner API with no sandbox/contract test | You learn they changed it when production breaks | Contract tests and a mock server in CI | everywhere |
+| INT-14 | P2 | No backpressure | Producers keep sending after consumers have died | Rate-limit, and stop producing when the queue exceeds a threshold | everywhere |
+| INT-15 | P1 | Mismatched encoding/timezone between systems | Non-ASCII text is garbled; times shift by the UTC offset (e.g. 7 hours) | Make UTF-8 and UTC (or an explicit offset) the interface standard | everywhere |
+| INT-16 | P1 | Deciding from a replica whose staleness the reader cannot see | A reconciler reads a periodically refreshed table; when the replica falls behind it never sees new records and **never reconciles them**. Measured: the replica lagged the source by 17.7% (744 documents, 612 caught up), so our side's status stayed wrong with no signal at all. (Close to CACHE-01 but a different angle: that one is no cache invalidation plan, this one is the reader not seeing freshness) | A replica must carry its freshness (last refresh time or a watermark) and readers must check it before use. Reconciliation needs a fallback to read the real source when items stay pending past a threshold. Measure the source-to-replica gap and alert on it | everywhere |
 
 ---
 
-## JOB — งานตามเวลาและ batch (13)
+## JOB — Scheduled and batch jobs (13)
 
-| ID | P | Hell | อาการ | กฎแทน | ใช้กับ |
+| ID | P | Hell | Symptom | Rule instead | Applies to |
 |---|---|---|---|---|---|
-| JOB-01 | P2 | ตั้งเวลารันบนเครื่องส่วนตัว หรือผูก job กับบัญชีของคนใดคนหนึ่ง | คนนั้นลาออก งานหยุด · อยู่บนตัวจัดตารางกลางแล้วก็ยังเกิดได้ ถ้า owner/run-as ของ job เป็นบัญชีของพนักงาน พอบัญชีถูกปิด job ก็หยุดทั้งที่ตารางยังเห็นว่ามันอยู่ (ตัวอย่างจริง: 7 job บน SQL Agent ผูกกับ login ของ 3 คน) | ใช้ตัวจัดตารางกลางที่อยู่ใน infra และอยู่ใน repo · owner/run-as เป็น service account หรือ role ของระบบเท่านั้น ห้ามเป็นบัญชีคน · ตรวจด้วย query รายการ job ที่ owner ไม่อยู่ในรายชื่อ service account | ทุกที่ |
-| JOB-02 | P1 | job ไม่บันทึกว่ารันแล้วผลเป็นยังไง | ไม่รู้ว่ารันหรือเปล่า | บันทึกเวลาเริ่ม จบ จำนวนที่ทำ และผลลัพธ์ทุกครั้ง | ทุกที่ |
-| JOB-03 | P1 | job รันซ้อนกัน | ข้อมูลซ้ำหรือชนกัน | ล็อกแบบมีอายุกันรันซ้อน | ทุกที่ |
-| JOB-04 | P2 | job ที่ resume ไม่ได้ | พังนาทีที่ 50 ต้องเริ่มใหม่ทั้งหมด | ทำเป็น batch ที่จำจุดล่าสุดได้ | ทุกที่ |
-| JOB-05 | P1 | job ไม่ idempotent | รันซ้ำแล้วยอดเบิ้ล · รูปที่เห็นยากคือ job เติมคลังสำรอง (รหัส/เลขเอกสาร/สต็อกจอง) ที่เพิ่มก้อนตายตัวทุกรอบโดยไม่ดูว่าเหลือเท่าไร พอถูกเรียกซ้ำหลายครั้งต่อรอบ คลังก็บวมเงียบ (ตัวอย่างจริง: เติมวันละ 100,000 ทั้งที่ใช้ 20,000 จนค้าง 24 ล้านแถว) | ออกแบบให้รันซ้ำได้ผลเท่าเดิม · job เติมคลังต้องคำนวณ "ขาดเท่าไรจากเป้า" จากของที่เหลือจริงแล้วเติมเท่านั้น และเป้ามาจากการใช้สูงสุดที่วัดได้ ไม่ใช่ก้อนคงที่ | ทุกที่ |
-| JOB-06 | P1 | job fail แล้วเงียบ | รู้ตอนสิ้นเดือนว่าไม่ได้รันมา 3 สัปดาห์ | alert เมื่อ fail และเมื่อ "ไม่ได้รันตามเวลา" | ทุกที่ |
-| JOB-07 | P2 | job ชนกับ backup/maintenance | ช้าผิดปกติเป็นบางคืนโดยไม่มีคำอธิบาย | จัดตารางรวมที่มองเห็นทั้งหมดในที่เดียว | ทุกที่ |
-| JOB-08 | P2 | job หนักรันบน prod เวลาทำการ | ผู้ใช้ช้าเป็นช่วงๆ ทุกวัน | เลื่อนไปนอกเวลา หรือรันบน replica พร้อมจำกัดทรัพยากร | ทุกที่ |
-| JOB-09 | P1 | ตรรกะวันที่แบบ hard-code | สมมติว่าเดือนมี 30 วัน / สิ้นเดือนคือวันที่ 30 | คำนวณจากปฏิทินจริง และเทสเดือนกุมภาพันธ์/ปีอธิกสุรทิน | ทุกที่ |
-| JOB-10 | P2 | job ต่อกันเป็นลูกโซ่โดยไม่มีตัวคุม | ตัวแรกช้า ตัวหลังรันบนข้อมูลไม่ครบ | ประกาศ dependency ให้ตัวจัดตารางรู้ ไม่ใช้เวลาเป็นตัวประสาน | ทุกที่ |
-| JOB-11 | P3 | job ที่ระบบเลิกใช้แล้วยังรันอยู่ | กินทรัพยากรและเขียนข้อมูลขยะ | ตรวจรายการ job ทั้งหมดเป็นรอบ พร้อมเจ้าของ | ทุกที่ |
-| JOB-12 | P2 | job ไม่มี timeout | ค้าง 3 วันโดยไม่มีใครรู้ | ตั้งเวลาสูงสุด และฆ่าพร้อมแจ้งเตือนเมื่อเกิน | ทุกที่ |
-| JOB-13 | P2 | ตั้งความถี่ถี่กว่าเวลาที่ job ใช้จริง แล้วเชื่อความถี่ที่ตั้ง | ตัวจัดตารางกันรันซ้อนให้อยู่แล้ว (ไม่ใช่ JOB-03) จังหวะจริงจึงกลายเป็น "เริ่มรอบใหม่หลังรอบเก่าจบ" — ตั้งไว้ทุก 10 วินาที แต่รอบหนึ่งกิน 14 นาที 29 วินาที · งานที่มาช้ากว่าตอนเปิด cursor แค่ 0.4 วินาที ต้องรอทั้งรอบ | เฝ้า "เวลารันจริง p95 ÷ ความถี่ที่ตั้ง" ถ้า > 1 แปลว่าความถี่ที่ประกาศเป็นคำโกหก · แก้ที่เวลารันหรือแก้ความถี่ให้ตรงความจริง อย่าปล่อยให้ตัวเลขในคอนฟิกหลอกคนอ่าน | ทุกที่ |
+| JOB-01 | P2 | Jobs scheduled on a personal machine, or tied to one person's account | That person leaves and the job stops. It still happens on a central scheduler if the job's owner/run-as is an employee account: the account is disabled and the job stops while the scheduler still lists it (real example: 7 SQL Agent jobs tied to the logins of 3 people) | Use a central scheduler that lives in infra and in the repo. Owner/run-as must be a service account or system role, never a person. Check with a query listing jobs whose owner is not on the service-account list | everywhere |
+| JOB-02 | P1 | Jobs that do not record runs and results | Nobody knows whether it ran | Record start, end, item count and outcome on every run | everywhere |
+| JOB-03 | P1 | Overlapping job runs | Duplicated or colliding data | A lease-based lock to prevent overlap | everywhere |
+| JOB-04 | P2 | Jobs that cannot resume | Fails at minute 50 and must restart from zero | Batch it with a remembered checkpoint | everywhere |
+| JOB-05 | P1 | Non-idempotent jobs | A re-run doubles totals. A hard-to-see form: a job that tops up a reserve pool (codes, document numbers, reserved stock) adds a fixed chunk each run without checking what is left; called several times per cycle, the pool silently bloats (real example: topping up 100,000 a day against 20,000 used, until 24 million rows piled up) | Design so a re-run gives the same result. A top-up job must compute "shortfall from target" from what actually remains and add only that, with the target taken from measured peak usage, not a fixed chunk | everywhere |
+| JOB-06 | P1 | Jobs that fail silently | At month-end you learn it has not run for 3 weeks | Alert on failure and on "did not run on schedule" | everywhere |
+| JOB-07 | P2 | Jobs colliding with backup/maintenance | Unexplained slow nights | One combined schedule visible in one place | everywhere |
+| JOB-08 | P2 | Heavy jobs on prod during business hours | Users see slowdowns at the same times every day | Move off-hours, or run on a replica with resource limits | everywhere |
+| JOB-09 | P1 | Hard-coded date logic | Assumes 30-day months / month-end is the 30th | Compute from the real calendar, and test February and leap years | everywhere |
+| JOB-10 | P2 | Chained jobs with no controller | The first runs late and the next runs on incomplete data | Declare dependencies to the scheduler; do not coordinate by clock time | everywhere |
+| JOB-11 | P3 | Jobs for retired systems still running | Waste resources and write junk data | Review the full job list periodically, with owners | everywhere |
+| JOB-12 | P2 | Jobs with no timeout | Stuck for 3 days unnoticed | Set a maximum duration; kill and alert when exceeded | everywhere |
+| JOB-13 | P2 | Schedule interval shorter than the job's real run time, and trusting the interval | The scheduler already prevents overlap (not JOB-03), so the real cadence becomes "start the next run after the last one ends": configured every 10 seconds, but one run takes 14 minutes 29 seconds. Work arriving just 0.4 seconds after the cursor opens waits a full cycle | Monitor "p95 actual run time / configured interval"; above 1 means the declared interval is a lie. Fix the run time or set the interval to reality; do not let the config number mislead readers | everywhere |
 
 ---
 
-## TIME — วันเวลา เงิน และภาษา (15)
+## TIME — Dates, money and language (15)
 
-| ID | P | Hell | อาการ | กฎแทน | ใช้กับ |
+| ID | P | Hell | Symptom | Rule instead | Applies to |
 |---|---|---|---|---|---|
-| TIME-01 | P1 | ใช้ float กับเงิน | ยอดต่างกันสตางค์เดียวทุกเดือน | decimal หรือจำนวนเต็มหน่วยย่อย | ทุกที่ |
-| TIME-02 | P1 | ปัดเศษไม่เหมือนกันในแต่ละที่ | รายงานสองใบไม่ตรงกัน | กำหนดกฎการปัดเศษที่เดียวและเรียกใช้ร่วมกัน | ทุกที่ |
-| TIME-03 | P1 | คำนวณภาษีคนละที่คนละสูตร | หน้าจอ ใบเสร็จ และรายงานไม่ตรงกัน | รวมเป็นฟังก์ชันเดียวที่มีเทสครอบ | ทุกที่ |
-| TIME-04 | P1 | เก็บจำนวนเงินโดยไม่มีสกุล | ระบบหลายสกุลแล้วบวกมั่ว | เก็บ (จำนวน, สกุล) คู่กันเสมอ | ทุกที่ |
-| TIME-05 | P1 | เก็บเวลาแบบ local ที่ไม่รู้เขตเวลา | ข้ามระบบแล้วเลื่อน 7 ชั่วโมง | เก็บ UTC หรือมี offset กำกับ แปลงตอนแสดงผล | ทุกที่ |
-| TIME-06 | P1 | ปน พ.ศ. กับ ค.ศ. ในฐานข้อมูล | เรียงลำดับผิด คำนวณอายุผิด | เก็บ ค.ศ. เสมอ แปลงที่ชั้นแสดงผล | ทุกที่ |
-| TIME-07 | P1 | precision ของ datetime ไม่ตรงกัน | ข้อมูลนาทีสุดท้ายของวันหาย | ใช้ `datetime2` และเทียบแบบช่วงครึ่งเปิด | ทุกที่ |
-| TIME-08 | P1 | `BETWEEN` กับวันที่ที่มีเวลา | รายการของวันสุดท้ายหลังเที่ยงคืนหายไป | ใช้ `>= @from AND < @toPlusOneDay` | ทุกที่ |
-| TIME-09 | P2 | สมมติเรื่อง DST / ปีอธิกสุรทิน | พังปีละครั้งแบบหาเหตุไม่เจอ | ใช้ไลบรารีเวลาที่รู้จักเขตเวลา และเทสเคสขอบ | ทุกที่ |
-| TIME-10 | P2 | เรียงภาษาไทยด้วย collation ผิด | รายชื่อเรียงมั่ว | ตั้ง collation ที่รองรับภาษาไทยและทดสอบจริง | RDBMS |
-| TIME-11 | P1 | เก็บข้อความไทยใน `varchar` | ตัวอักษรกลายเป็น `???` | ใช้ `nvarchar` และ UTF-8 ทั้งเส้นทาง | SQL Server |
-| TIME-12 | P3 | ข้อความ UI hard-code ในโค้ด | เปลี่ยนคำเดียวต้อง deploy | แยกไฟล์ข้อความ แม้ตอนนี้จะมีภาษาเดียว | ทุกที่ |
-| TIME-13 | P1 | รูปแบบวันที่/ตัวเลขขึ้นกับ culture ของเครื่อง | parse `03/04/2026` ผิดเดือนผิดวัน | ระบุรูปแบบชัดเจนตอน parse/format ทุกครั้ง | ทุกที่ |
-| TIME-14 | P1 | เลขที่เอกสารผูกปีแล้วชนกัน | ขึ้นปีใหม่แล้วเลขซ้ำของเก่า | ออกแบบรูปแบบเลขที่ + unique constraint + ตัวสร้างที่ทนการแข่งขัน | ทุกที่ |
-| TIME-15 | P1 | ใช้ rate/rule ปัจจุบันกับรายการย้อนหลัง | แก้ไข/พิมพ์ซ้ำ/คำนวณใหม่เอกสารเดือนก่อน แล้วได้ตัวเลขไม่เท่าเดิม เพราะไปหยิบแถวที่ `IsActive=1` วันนี้ | rule/rate/ราคา/ภาษี/สิทธิ์ ต้องเก็บเป็นช่วงเวลา (`valid_from`,`valid_to`) และเลือกด้วย *วันที่ของรายการ* ไม่ใช่วันนี้ ห้ามมีคอลัมน์ `IsActive` เป็นตัวตัดสินการคำนวณ | ทุกที่ |
+| TIME-01 | P1 | Using float for money | Totals off by one cent every month | Decimal, or integers in the minor unit | everywhere |
+| TIME-02 | P1 | Rounding done differently in different places | Two reports disagree | Define the rounding rule in one place and share it | everywhere |
+| TIME-03 | P1 | Tax computed in several places with different formulas | Screen, receipt and report disagree | One function with tests around it | everywhere |
+| TIME-04 | P1 | Storing amounts without a currency | Multi-currency arrives and sums get mixed up | Always store (amount, currency) together | everywhere |
+| TIME-05 | P1 | Storing local time with no timezone | Times shift by the UTC offset across systems | Store UTC or carry an offset; convert at display time | everywhere |
+| TIME-06 | P1 | Mixing calendar eras in the database (e.g. Buddhist-era and Gregorian years) | Wrong sort order, wrong age calculations | Always store Gregorian; convert at the display layer | everywhere |
+| TIME-07 | P1 | Mismatched datetime precision | Records from the last minute of the day go missing | Use `datetime2` and compare with half-open ranges | everywhere |
+| TIME-08 | P1 | `BETWEEN` on dates that carry a time | Records after midnight on the last day disappear | Use `>= @from AND < @toPlusOneDay` | everywhere |
+| TIME-09 | P2 | Assumptions about DST / leap years | Breaks once a year for no visible reason | Use a timezone-aware time library and test edge cases | everywhere |
+| TIME-10 | P2 | Sorting a non-Latin language with the wrong collation | Name lists sort incorrectly | Set a collation that supports the language and test it for real | RDBMS |
+| TIME-11 | P1 | Storing non-Latin text in `varchar` | Characters turn into `???` | Use `nvarchar` and UTF-8 end to end | SQL Server |
+| TIME-12 | P3 | UI text hard-coded in code | Changing one word needs a deploy | Separate message files, even with only one language today | everywhere |
+| TIME-13 | P1 | Date/number formats depend on machine culture | `03/04/2026` parsed with month and day swapped | Specify the format explicitly on every parse/format | everywhere |
+| TIME-14 | P1 | Year-based document numbers that collide | The new year reuses old numbers | Design the number format + unique constraint + a race-safe generator | everywhere |
+| TIME-15 | P1 | Applying current rates/rules to past records | Editing, reprinting or recalculating last month's document gives different numbers because it picks today's `IsActive=1` row | Rules/rates/prices/taxes/entitlements are stored as time ranges (`valid_from`,`valid_to`) and selected by the *record's date*, not today. An `IsActive` column must never decide a calculation | everywhere |
 
 ---
 
-## FILE — ไฟล์ รายงาน และการส่งออก (12)
+## FILE — Files, reports and exports (12)
 
-| ID | P | Hell | อาการ | กฎแทน | ใช้กับ |
+| ID | P | Hell | Symptom | Rule instead | Applies to |
 |---|---|---|---|---|---|
-| FILE-01 | P1 | รายงานใช้ logic คนละชุดกับ transaction | ตัวเลขรายงานไม่ตรงกับหน้าจอ | รายงานอ่านจากแหล่งเดียวกับที่ระบบใช้ตัดสินใจ | ทุกที่ |
-| FILE-02 | P2 | Excel เป็นชั้นเชื่อมระบบ | คนดาวน์โหลดแล้วอัปเข้าอีกระบบทุกวัน | ทำอินเทอร์เฟซจริงระหว่างสองระบบ | ทุกที่ |
-| FILE-03 | P2 | export ไม่มีเพดาน | กดปุ่มเดียวดึงข้อมูล 5 ปี | จำกัดช่วงและจำนวน หรือทำเป็นงานเบื้องหลัง | ทุกที่ |
-| FILE-04 | P1 | เทมเพลตรายงานอ้าง index คอลัมน์ | แทรกคอลัมน์ทีรายงานเพี้ยนหมด | อ้างด้วยชื่อคอลัมน์ | ทุกที่ |
-| FILE-05 | P2 | เขียนไฟล์ไปยัง network share ที่สิทธิ์ไม่ตรง | ทำงานบนเครื่อง dev แต่พังบน server | ให้สิทธิ์ชัดเจนและตรวจตอน startup | ทุกที่ |
-| FILE-06 | P1 | เก็บไฟล์อัปโหลดบน disk ของ app server | scale out แล้วไฟล์หาย | ใช้ที่เก็บกลางที่ทุก instance เข้าถึงได้ | ทุกที่ |
-| FILE-07 | P3 | ตั้งชื่อไฟล์จาก input ผู้ใช้ตรงๆ | ทับไฟล์กัน หรือ path traversal | สร้างชื่อเองจาก id และเก็บชื่อเดิมไว้เป็น metadata | ทุกที่ |
-| FILE-08 | P2 | ไม่ลบไฟล์ชั่วคราว | disk เต็มในอีก 8 เดือน | ลบใน `finally` และมี job กวาดของค้าง | ทุกที่ |
-| FILE-09 | P1 | CSV ภาษาไทยเปิดใน Excel แล้วเพี้ยน | ลูกค้าบ่นทุกครั้งที่ export | ใส่ BOM หรือส่งออกเป็น xlsx ไปเลย | ทุกที่ |
-| FILE-10 | P2 | สร้าง PDF/รายงานใน thread ของคำขอ | ผู้ใช้รอ แล้ว timeout | ทำเป็นงานเบื้องหลังแล้วแจ้งลิงก์ | ทุกที่ |
-| FILE-11 | P3 | ไม่มีนโยบายเก็บรักษาไฟล์แนบ | ที่เก็บโตไม่มีที่สิ้นสุด | กำหนดอายุและวิธีย้ายไป archive | ทุกที่ |
-| FILE-12 | P1 | รายงานที่ผู้ใช้ก๊อปไปแก้เองแล้วกลายเป็นต้นฉบับ | ตัวเลขที่ใช้ประชุมไม่ตรงกับระบบ | ทำให้ระบบตอบคำถามที่เขาต้องแก้เอง แล้วเลิกส่งไฟล์ดิบ | ทุกที่ |
+| FILE-01 | P1 | Reports use different logic from transactions | Report figures do not match the screen | Reports read from the same source the system uses to decide | everywhere |
+| FILE-02 | P2 | Excel as the integration layer | Someone downloads and uploads into another system every day | Build a real interface between the two systems | everywhere |
+| FILE-03 | P2 | Exports with no ceiling | One click pulls 5 years of data | Limit range and count, or run as a background job | everywhere |
+| FILE-04 | P1 | Report templates that reference column indexes | Insert a column and every report shifts | Reference columns by name | everywhere |
+| FILE-05 | P2 | Writing files to a network share with the wrong permissions | Works on the dev machine, fails on the server | Grant explicit permissions and check them at startup | everywhere |
+| FILE-06 | P1 | Storing uploads on the app server's disk | Scale out and files vanish | Use central storage every instance can reach | everywhere |
+| FILE-07 | P3 | File names taken straight from user input | Files overwrite each other, or path traversal | Generate names from IDs and keep the original name as metadata | everywhere |
+| FILE-08 | P2 | Temporary files never deleted | Disk full in 8 months | Delete in `finally`, plus a sweeper job for leftovers | everywhere |
+| FILE-09 | P1 | Non-ASCII CSV garbled when opened in Excel | Customers complain at every export | Add a BOM, or export xlsx instead | everywhere |
+| FILE-10 | P2 | Generating PDFs/reports on the request thread | The user waits, then times out | Run as a background job and notify with a link | everywhere |
+| FILE-11 | P3 | No retention policy for attachments | Storage grows without end | Set a lifetime and a way to move to archive | everywhere |
+| FILE-12 | P1 | A report users copy and edit becomes the master copy | Figures used in meetings do not match the system | Make the system answer the question they had to edit for, then stop sending raw files | everywhere |
 
 ---
 
-## SSOT — การรวมและการลบของเดิม (18)
+## SSOT — Consolidation and deleting the old (18)
 
-> หมวดนี้เป็นแกนของงานรีแฟกเตอร์ทั้งหมด: **สร้าง C แล้วต้องลบ A และ B**
-> ตัวส่งมอบคือของเดิมที่หายไป ไม่ใช่ของใหม่ที่เพิ่มมา วงที่ยังไม่ปิดคือหนี้ที่ยังเดินดอกอยู่
+> This category is the core of all refactoring work: **build C, then you must delete A and B.**
+> The deliverable is the old code that disappears, not the new code added. An unclosed loop is debt still accruing interest.
 
-| ID | P | Hell | อาการ | กฎแทน | ใช้กับ |
+| ID | P | Hell | Symptom | Rule instead | Applies to |
 |---|---|---|---|---|---|
-| SSOT-01 | P3 | สร้าง C แล้วไม่ลบ A/B | เดิมมีสองที่ ตอนนี้มีสามที่ และตัวใหม่มักเป็นตัวที่ไม่มีใครใช้จริง · รูปที่เล็กกว่าคือระดับไฟล์: เขียนไฟล์ component หรือหน้าใหม่มาแทน แล้วไฟล์เดิมยังอยู่ พร้อมเทส route และเอกสารของมัน | งานไม่จบจนกว่า A และ B จะถูกลบ ถ้าปิดในรอบนี้ไม่ได้ ต้องมีบรรทัดใน `CONSOLIDATIONS.yaml` พร้อมเจ้าของและวันลบ การลบนับรวมของที่ติดมากับ A และ B ด้วย: import/export, route และการลงทะเบียน, เทสของมัน, config, และเอกสารที่เอ่ยถึง | ทุกที่ |
-| SSOT-02 | P1 | สร้าง C โดยไม่พิสูจน์ว่า A ≡ B | เจอความต่างตอนย้ายไปครึ่งทางแล้วยอมแพ้ | พิสูจน์ความเท่ากันด้วยข้อมูลจริง/decision table ก่อนเขียน C ไม่ใช่หลังจากนั้น | ทุกที่ |
-| SSOT-03 | P3 | C ที่รับ flag เพื่อครอบทุกเคส | `@ActionType`/`mode` กลับมาอีกรอบในชื่อใหม่ — God SP ตัวถัดไป | รวมได้เฉพาะสิ่งที่ *ความหมาย* เดียวกัน ถ้าพฤติกรรมต่าง ให้แยกให้ขาดแล้วใช้ร่วมเฉพาะส่วนที่เหมือนจริง | ทุกที่ |
-| SSOT-04 | P3 | ไม่รู้ว่าใครเรียก A/B | ย้ายไปเรื่อยๆ โดยไม่รู้ว่าเหลืออีกกี่ที่ งานจึงไม่มีวันจบ | ทำบัญชีผู้เรียกให้ครบก่อนเริ่ม แล้วใช้ "จำนวนผู้เรียกที่เหลือ" เป็นตัวชี้ความคืบหน้าตัวเดียว | ทุกที่ |
-| SSOT-05 | P3 | A/B กลายเป็น wrapper ถาวร | ชั้นเปลือกที่เรียก C ต่อ อยู่มาแล้วสองปี | เปลือกมีวันหมดอายุตั้งแต่วันที่สร้าง และต้องมีตัวนับผู้เรียกที่เหลือให้เห็น | ทุกที่ |
-| SSOT-06 | P3 | ไม่มีเจ้าของการปิดวง | ทุกคนสร้าง C ได้ แต่ไม่มีใครรับผิดชอบลบ | ผู้สร้าง C คือผู้รับผิดชอบลบ A/B ระบุชื่อไว้ในทะเบียน | ทุกที่ |
-| SSOT-07 | P3 | งานที่อ้างว่ารวมโค้ด แต่บรรทัดสุทธิเพิ่ม | บอกว่ารีแฟกเตอร์ แต่ระบบใหญ่ขึ้น | งาน consolidation ต้องจบด้วยยอดสุทธิติดลบ ถ้าบวกต้องอธิบายเหตุผลใน PR | ทุกที่ |
-| SSOT-08 | P3 | ไม่กล้าลบเพราะไม่มีหลักฐาน | รู้ว่าควรลบ แต่ไม่มีใครกล้า เลยอยู่ต่อไป | ใส่ตัวนับ/log ที่ A และ B ก่อน รอครบหนึ่งรอบธุรกิจ ถ้าเป็นศูนย์จึงลบ | ทุกที่ |
-| SSOT-09 | P2 | ย้ายผู้เรียกทั้งหมดในทีเดียว | PR ใหญ่จนรีวิวไม่ได้ แล้วค้างจนขัดกับงานอื่น | ย้ายทีละกลุ่มด้วย Mikado แต่ละก้อนรีวิวจบได้ในครั้งเดียว | ทุกที่ |
-| SSOT-10 | P2 | วง C ที่ค้างเกินกำหนด | สถานะ "กำลังย้าย" อายุ 8 เดือน | เกินวันลบแล้วต้องเลือกทันที: ลบให้จบ หรือยกเลิกแล้วลบ C ทิ้ง ห้ามปล่อยค้าง | ทุกที่ |
-| SSOT-11 | P3 | ยกเลิกกลางทางแล้วทิ้ง C ไว้ | ได้ตัวที่สามมาฟรีๆ โดยไม่มีใครใช้ | เลิกทำเมื่อไหร่ ลบ C ทิ้งเมื่อนั้น ห้ามเก็บไว้ "เผื่อได้ใช้" | ทุกที่ |
-| SSOT-12 | P3 | วาง C ไว้ผิดชั้น | ผู้เรียกบางกลุ่มเข้าถึงไม่ได้ เลยก๊อปอีกรอบ กลายเป็น D | ก่อนเขียน C ตรวจว่าผู้เรียกเดิมทุกกลุ่มเข้าถึงตำแหน่งนั้นได้จริง | ทุกที่ |
-| SSOT-13 | P1 | รวมแค่โค้ด ไม่รวมข้อมูล | logic เหลือที่เดียวแล้ว แต่ยังอ่านสองตารางที่ไม่ตรงกัน | SSOT ของ logic ต้องมาคู่กับแผนรวมแหล่งข้อมูล ไม่งั้นยังไม่เกิดแหล่งเดียวจริง | ทุกที่ |
-| SSOT-14 | P3 | ไม่บันทึกว่าทำไมถึงรวม/ไม่รวม | อีกหกเดือนมีคนแยกกลับด้วยเหตุผลเดิมที่เคยปฏิเสธไปแล้ว | ออก ADR ทุกครั้งที่ประกาศว่าอะไรคือแหล่งเดียว รวมถึงกรณีที่ตัดสินใจ *ไม่* รวม | ทุกที่ |
-| SSOT-15 | P1 | ประกาศ SSOT แต่ทางเขียนเก่ายังเปิดอยู่ | ยังมีคน insert เข้า A ตรงๆ ข้อมูลจึงแตกใหม่ | ปิดทางเขียนของเดิมด้วยสิทธิ์/constraint/deprecation ที่บังคับได้ ไม่ใช่ด้วยข้อตกลงในที่ประชุม | ทุกที่ |
-| SSOT-16 | P1 | ตัดสวิตช์ไป C โดยไม่เคยเทียบผล | C ให้ผลต่างจากเดิมแล้วรู้ตอนผู้ใช้ทัก | รัน shadow: ให้ C คำนวณคู่ขนานแล้วเทียบกับของเดิมบนข้อมูลจริงจนกว่าจะนิ่ง | ทุกที่ |
-| SSOT-17 | P3 | ตั้งชื่อ C ว่าเป็นเวอร์ชันใหม่ | `CalcTotalV2`, `_New`, `_Final` แล้วสุดท้ายมี V3 | ตั้งชื่อตามความหมายของงาน ของใหม่ไม่ต้องมีหมายเลข เพราะของเก่าจะหายไป | ทุกที่ |
-| SSOT-18 | P3 | ปิดวงแล้วแต่ไม่ปิดประตู | อีกสามเดือนมีคนเขียน logic เดียวกันขึ้นมาใหม่ | หลังลบ A/B ให้เพิ่มกฎตรวจอัตโนมัติหรือป้ายชี้ทาง เพื่อให้คนถัดไปเจอ C ก่อน | ทุกที่ |
+| SSOT-01 | P3 | Building C without deleting A/B | There were two places, now there are three, and the new one is often the one nobody actually uses. A smaller form is file-level: a new component or page file written as a replacement while the old file stays, along with its tests, route and docs | The work is not done until A and B are deleted. If it cannot close this round, add a line to `CONSOLIDATIONS.yaml` with an owner and a deletion date. Deletion includes everything attached to A and B: imports/exports, routes and registrations, their tests, config, and docs that mention them | everywhere |
+| SSOT-02 | P1 | Building C without proving A ≡ B | Differences surface halfway through the migration and the effort is abandoned | Prove equivalence with real data / a decision table before writing C, not after | everywhere |
+| SSOT-03 | P3 | A C that takes a flag to cover every case | `@ActionType`/`mode` returns under a new name: the next God SP | Merge only what has the same *meaning*. If behaviour differs, split cleanly and share only what is truly the same | everywhere |
+| SSOT-04 | P3 | Not knowing who calls A/B | Migration drifts on without knowing how many call sites remain, so it never ends | Build a complete caller inventory before starting, and use "callers remaining" as the single progress metric | everywhere |
+| SSOT-05 | P3 | A/B become permanent wrappers | A shell layer that forwards to C, still there two years later | A shell gets an expiry date the day it is created, plus a visible count of remaining callers | everywhere |
+| SSOT-06 | P3 | No owner for closing the loop | Anyone can build C, nobody is responsible for deleting | Whoever builds C is responsible for deleting A/B, named in the registry | everywhere |
+| SSOT-07 | P3 | "Consolidation" work that adds net lines | Called a refactor, but the system got bigger | Consolidation must end with a negative net line count; if positive, justify it in the PR | everywhere |
+| SSOT-08 | P3 | Afraid to delete for lack of evidence | Everyone knows it should go but nobody dares, so it stays | Add counters/logs to A and B, wait one full business cycle, and delete if the count is zero | everywhere |
+| SSOT-09 | P2 | Migrating all callers at once | A PR too big to review that goes stale and conflicts with other work | Migrate group by group with Mikado; each chunk reviewable in one sitting | everywhere |
+| SSOT-10 | P2 | A C loop past its deadline | "Migrating" status, 8 months old | Past the deletion date, choose immediately: finish the deletion, or abandon and delete C. Never leave it pending | everywhere |
+| SSOT-11 | P3 | Abandoning midway and keeping C | A free third copy that nobody uses | The moment you stop, delete C; never keep it "just in case" | everywhere |
+| SSOT-12 | P3 | Putting C in the wrong layer | Some callers cannot reach it, so they copy again and it becomes D | Before writing C, verify every existing caller group can actually reach that location | everywhere |
+| SSOT-13 | P1 | Consolidating code but not data | The logic lives in one place but still reads two tables that disagree | A single source of logic must come with a plan to consolidate the data source, or there is no single source yet | everywhere |
+| SSOT-14 | P3 | Not recording why something was or was not merged | Six months later someone splits it again for a reason already rejected | Write an ADR every time you declare a single source, including decisions *not* to merge | everywhere |
+| SSOT-15 | P1 | SSOT declared but the old write path still open | People still insert into A directly, and the data forks again | Close the old write path with enforceable permissions/constraints/deprecation, not with a meeting agreement | everywhere |
+| SSOT-16 | P1 | Switching over to C without ever comparing results | C produces different results and users report it | Run in shadow: let C compute in parallel and compare against the old path on real data until stable | everywhere |
+| SSOT-17 | P3 | Naming C as a new version | `CalcTotalV2`, `_New`, `_Final`, and eventually V3 | Name by what the work means; the new one needs no number because the old one will disappear | everywhere |
+| SSOT-18 | P3 | Closing the loop but not the door | Three months later someone writes the same logic again | After deleting A/B, add an automated check or a signpost so the next person finds C first | everywhere |
 
 ---
 
-## LEG — legacy และการรีแฟกเตอร์ (16)
+## LEG — Legacy and refactoring (16)
 
-| ID | P | Hell | อาการ | กฎแทน | ใช้กับ |
+| ID | P | Hell | Symptom | Rule instead | Applies to |
 |---|---|---|---|---|---|
-| LEG-01 | P3 | เขียนใหม่ทั้งระบบทีเดียว | ใช้เวลา 2 ปี แล้วยังไม่ทันของเก่า | strangler: ย้ายทีละส่วนที่ใช้งานจริง พร้อมเส้นตาย | ทุกที่ |
-| LEG-02 | P2 | รีแฟกเตอร์โดยไม่มีตาข่าย | ของเดิมพังโดยไม่มีใครรู้ | characterization test หรือเทียบผลกับข้อมูลจริงก่อนทุกครั้ง | ทุกที่ |
-| LEG-03 | P1 | ลบโค้ดที่ "ดูไม่ได้ใช้" | ที่จริงมีคนใช้เดือนละครั้งตอนปิดงบ | ใส่ telemetry ดูการเรียกจริงก่อนลบ อย่างน้อยหนึ่งรอบธุรกิจ | ทุกที่ |
-| LEG-04 | P3 | strangler ที่ไม่มีวันจบ | ระบบเก่ากับใหม่อยู่คู่กันถาวร | ทุกส่วนที่ย้ายมีวันปิดของเก่าที่ประกาศไว้ | ทุกที่ |
-| LEG-05 | P1 | สร้างของใหม่แต่ไม่ย้ายคนใช้ | สองระบบข้อมูลไม่ตรง | แผนย้ายผู้ใช้เป็นส่วนหนึ่งของงาน ไม่ใช่เรื่องหลังบ้าน | ทุกที่ |
-| LEG-06 | P2 | รีแฟกเตอร์พร้อมเพิ่มฟีเจอร์ในคอมมิตเดียว | แยกไม่ออกว่าอะไรทำให้พัง | แยกคอมมิต: เปลี่ยนโครงสร้างอย่างเดียว แล้วค่อยเพิ่มพฤติกรรม | ทุกที่ |
-| LEG-07 | P2 | Hyrum's Law | มีคนพึ่งพฤติกรรมข้างเคียง (แม้แต่บั๊ก) ที่เราแก้ | ก่อนแก้ ตรวจว่าใครพึ่งอยู่ และประกาศล่วงหน้า | ทุกที่ |
-| LEG-08 | P3 | ไม่มี ADR | 6 เดือนหลังไม่มีใครรู้ว่าทำไมทำแบบนี้ | ทุกการตัดสินใจที่ย้อนยาก เขียน ADR สั้นๆ หนึ่งหน้า | ทุกที่ |
-| LEG-09 | P2 | ตัดของเก่าทันทีโดยไม่มีช่วงเปลี่ยนผ่าน | ระบบข้างเคียงพังพร้อมกัน | ประกาศ deprecate → อยู่ร่วม → ปิด โดยมีวันที่ชัด | ทุกที่ |
-| LEG-10 | P3 | โค้ดที่ไม่มีเจ้าของและไม่มีใครกล้าแตะ | ทุกคนเลี่ยงจนต้องเขียนของใหม่ทับ | ตั้งเจ้าของ แล้วลงทุนทำเทสรอบก้อนนั้นก่อน | ทุกที่ |
-| LEG-11 | P3 | คอมเมนต์ "ห้ามแก้" ที่ไม่บอกเหตุผล | คนใหม่ไม่รู้ว่ากลัวอะไร | เขียนเหตุผลและเงื่อนไขที่จะแก้ได้ | ทุกที่ |
-| LEG-12 | P3 | ไม่มีบัญชีว่ามีอะไรอยู่บ้าง | ไม่รู้ว่ามี SP กี่ตัว ใครเรียก | ทำ inventory ของ SP/endpoint/job พร้อมผู้เรียกและความถี่ | ทุกที่ |
-| LEG-13 | P3 | ฟีเจอร์ตายที่ยังต้องดูแล | ทุก release ต้องเทสของที่ไม่มีใครใช้ | วัดการใช้งานจริง แล้วปิดพร้อมประกาศ | ทุกที่ |
-| LEG-14 | P3 | ไม่รู้ว่าโค้ดไหนคนเขียน โค้ดไหน AI เขียน | เชื่อทุกบรรทัดเท่ากันทั้งที่ความเสี่ยงต่างกัน | ติด provenance ตอนสร้าง และรีวิวโค้ดที่ AI สร้างเข้มกว่าปกติ | ทุกที่ |
-| LEG-15 | P3 | ไม่มี fitness function | คุณภาพถดถอยทีละนิดโดยไม่มีใครเห็น | ตั้งตัววัดใน CI (ความลึก dependency, จำนวน SP, ขนาดไฟล์สูงสุด) แล้วห้ามแย่ลง **นับแยกรายแกน ห้ามใช้ยอดรวมตัวเดียว** เพราะแกนที่แย่ลงจะซ่อนหลังแกนที่ดีขึ้นได้ | ทุกที่ |
-| LEG-16 | P1 | ค้นหาสำเนาของกฎด้วย *ชื่อ* | ประกาศแล้วว่ามีเจ้าของกฎ แต่ยังเหลือสำเนาที่ถูกก๊อปไปเปลี่ยนชื่อแล้ว จึงหาไม่เจอและแก้ไม่ครบ | ค้นด้วย **รูปร่างของกฎ** ไม่ใช่ชื่อ: ค่าคงที่และเกณฑ์ตัวเลข, ชุดสถานะที่ปรากฏร่วมกัน, โครง CASE/IF เดียวกัน, ขอบวันที่, สูตรคำนวณ, ชุดตารางที่ถูกแตะพร้อมกัน แล้วยืนยันด้วยผลลัพธ์บนข้อมูลจริง | ทุกที่ |
+| LEG-01 | P3 | Rewriting the whole system at once | Two years in and it still has not caught up with the old one | Strangler: move one used part at a time, with deadlines | everywhere |
+| LEG-02 | P2 | Refactoring without a safety net | Existing behaviour breaks unnoticed | Characterization tests or comparison against real data, every time | everywhere |
+| LEG-03 | P1 | Deleting code that "looks unused" | Actually used once a month at period close | Add telemetry to see real calls for at least one business cycle before deleting | everywhere |
+| LEG-04 | P3 | A strangler that never finishes | Old and new systems coexist permanently | Every migrated part has an announced shutdown date for the old one | everywhere |
+| LEG-05 | P1 | Building the new thing without moving users | Two systems with data that disagrees | The user migration plan is part of the work, not a back-office afterthought | everywhere |
+| LEG-06 | P2 | Refactoring and adding a feature in one commit | Impossible to tell which caused the breakage | Separate commits: structure-only change first, then add behaviour | everywhere |
+| LEG-07 | P2 | Hyrum's Law | Someone depends on a side behaviour (even a bug) that we fix | Before changing, check who depends on it and announce in advance | everywhere |
+| LEG-08 | P3 | No ADRs | Six months later nobody knows why it was done this way | Every hard-to-reverse decision gets a short one-page ADR | everywhere |
+| LEG-09 | P2 | Cutting the old thing off with no transition period | Neighbouring systems break at the same time | Announce deprecation, then coexist, then shut down, with clear dates | everywhere |
+| LEG-10 | P3 | Ownerless code nobody dares touch | Everyone avoids it until someone writes a replacement on top | Assign an owner, then invest in tests around that area first | everywhere |
+| LEG-11 | P3 | "Do not modify" comments with no reason | Newcomers do not know what the fear is | Write the reason and the conditions under which it may change | everywhere |
+| LEG-12 | P3 | No inventory of what exists | Nobody knows how many SPs there are or who calls them | Inventory SPs/endpoints/jobs with callers and frequency | everywhere |
+| LEG-13 | P3 | Dead features that still need maintenance | Every release tests things nobody uses | Measure real usage, then shut down with an announcement | everywhere |
+| LEG-14 | P3 | Not knowing which code humans wrote and which AI wrote | Every line trusted equally despite different risk | Tag provenance at creation, and review AI-generated code more strictly | everywhere |
+| LEG-15 | P3 | No fitness functions | Quality erodes bit by bit unnoticed | Put metrics in CI (dependency depth, SP count, max file size) and forbid regressions. **Count each axis separately, never one combined total**, because a worsening axis can hide behind an improving one | everywhere |
+| LEG-16 | P1 | Searching for copies of a rule by *name* | A rule owner has been declared, but renamed copies remain, so they are not found and the fix is incomplete | Search by the **shape of the rule**, not its name: constants and numeric thresholds, sets of statuses that appear together, the same CASE/IF structure, date boundaries, calculation formulas, sets of tables touched together. Then confirm with output on real data | everywhere |
 
 ---
 
-## TEAM — คนและกระบวนการ (16)
+## TEAM — People and process (16)
 
-| ID | P | Hell | อาการ | กฎแทน | ใช้กับ |
+| ID | P | Hell | Symptom | Rule instead | Applies to |
 |---|---|---|---|---|---|
-| TEAM-01 | P3 | bus factor = 1 | คนเดียวรู้เรื่องระบบทั้งหมด | เขียนความรู้ลง repo และหมุนคนเข้าไปแตะเป็นรอบ | ทุกที่ |
-| TEAM-02 | P3 | ความรู้อยู่ในหัวคน | ถามได้อย่างเดียว หาไม่ได้ | คำตอบที่ตอบซ้ำเกินสองครั้ง ให้เขียนไว้ | ทุกที่ |
-| TEAM-03 | P2 | งานเข้าทางแชต/ปากเปล่า | ไม่มีใครรู้ว่ามีงานค้างเท่าไร ไม่มีหลักฐานตอนถูกถาม | ทุกงานเข้าผ่านช่องทางเดียวที่มี ticket แม้เป็นงานเล็ก | ทุกที่ |
-| TEAM-04 | P3 | ไม่มีนิยามว่า "เสร็จ" | ส่งงานแล้วยังต้องกลับมาแก้ทุกครั้ง | definition of done ที่รวมเทส เอกสาร และการ deploy | ทุกที่ |
-| TEAM-05 | P3 | requirement เปลี่ยนโดยไม่มีบันทึก | เถียงกันทีหลังว่าตกลงอะไรไว้ | สรุปเป็นลายลักษณ์อักษรหลังคุยทุกครั้ง แม้สองบรรทัด | ทุกที่ |
-| TEAM-06 | P3 | ไม่มีรีวิว หรือรีวิวแบบ LGTM | บั๊กเดิมซ้ำๆ ผ่านเข้าไปได้ | รีวิวที่มี checklist และรีวิวเวอร์ต้องอ่าน logic ไม่ใช่แค่ style | ทุกที่ |
-| TEAM-07 | P3 | รีวิวเถียงแต่เรื่องรูปแบบ | เว้นวรรค 30 คอมเมนต์ logic 0 คอมเมนต์ | ให้เครื่องมือจัดการ format แล้วรีวิวเฉพาะเรื่องที่เครื่องทำแทนไม่ได้ | ทุกที่ |
-| TEAM-08 | P3 | เอกสารที่ล้าสมัย | อ่านแล้วหลงทางกว่าไม่อ่าน | เอกสารอยู่ใกล้โค้ดและอัปเดตในคอมมิตเดียวกัน หรือลบทิ้ง | ทุกที่ |
-| TEAM-09 | P3 | ไม่มีเอกสาร onboarding | คนใหม่ใช้เวลาสองเดือนกว่าจะทำงานได้ | มี README ที่พาไปถึง "รันได้และแก้อะไรสักอย่างได้" ในวันแรก | ทุกที่ |
-| TEAM-10 | P3 | ประมาณการกลายเป็นกำหนดส่ง | รีบจนเกิดหนี้ทุกครั้ง | แยกคำว่าประมาณการกับข้อผูกพัน และสื่อสารช่วงความไม่แน่นอน | ทุกที่ |
-| TEAM-11 | P3 | ทุกอย่างด่วนเท่ากัน | ไม่มีอะไรถูกทำให้เสร็จจริง | จัดลำดับที่มีการแลกได้แลกเสียชัด และมีคนตัดสินใจคนเดียว | ทุกที่ |
-| TEAM-12 | P2 | ไม่มีทางส่งต่อเวลาเกิดเหตุ | พังตอนตี 2 แล้วไม่มีใครรับสาย | มีลำดับการติดต่อและ runbook ที่คนไม่ได้เขียนระบบก็ทำตามได้ | ทุกที่ |
-| TEAM-13 | P3 | postmortem ที่โทษคน | คนซ่อนปัญหาแทนที่จะรายงาน | วิเคราะห์ระบบและกระบวนการ ไม่ใช่ตัวบุคคล | ทุกที่ |
-| TEAM-14 | P3 | หนี้เทคนิคที่ไม่เคยถูกจัดตาราง | รู้ว่ามีแต่ไม่มีวันได้ทำ | มีทะเบียนหนี้ + จัดสรรเวลาต่อรอบอย่างเป็นทางการ | ทุกที่ |
-| TEAM-15 | P3 | ไม่บังคับ convention | ทุกคนเขียนคนละแบบในระบบเดียว | เขียนกติกาไว้ แล้วให้เครื่องมือบังคับ ไม่ใช่ความทรงจำคน | ทุกที่ |
-| TEAM-16 | P3 | ไม่มีเจ้าของต่อโมดูล | ปัญหาข้ามทีมแล้วไม่มีใครรับ | ประกาศเจ้าของแต่ละส่วนไว้ในไฟล์ที่ตรวจได้ | ทุกที่ |
+| TEAM-01 | P3 | Bus factor = 1 | One person knows the whole system | Write the knowledge into the repo and rotate people through the code | everywhere |
+| TEAM-02 | P3 | Knowledge lives in people's heads | You can only ask; you cannot look it up | Any answer given more than twice gets written down | everywhere |
+| TEAM-03 | P2 | Work arrives by chat or word of mouth | Nobody knows how much is pending; no record when questioned | All work, however small, enters through one channel with a ticket | everywhere |
+| TEAM-04 | P3 | No definition of "done" | Every delivery comes back for rework | A definition of done that includes tests, docs and deployment | everywhere |
+| TEAM-05 | P3 | Requirements change without a record | Later arguments over what was agreed | Write a summary after every discussion, even two lines | everywhere |
+| TEAM-06 | P3 | No review, or rubber-stamp LGTM review | The same bugs keep getting through | Review with a checklist; reviewers must read the logic, not just the style | everywhere |
+| TEAM-07 | P3 | Reviews argue only about formatting | 30 comments on whitespace, 0 on logic | Let tools handle formatting; review only what a machine cannot | everywhere |
+| TEAM-08 | P3 | Stale documentation | Reading it misleads more than not reading it | Keep docs next to the code and update them in the same commit, or delete them | everywhere |
+| TEAM-09 | P3 | No onboarding docs | A new hire needs two months to become productive | A README that gets you to "runs locally and I changed something" on day one | everywhere |
+| TEAM-10 | P3 | Estimates become deadlines | Every rush creates debt | Separate estimates from commitments and communicate the uncertainty range | everywhere |
+| TEAM-11 | P3 | Everything is equally urgent | Nothing actually gets finished | Prioritise with explicit trade-offs and a single decision-maker | everywhere |
+| TEAM-12 | P2 | No escalation path for incidents | It breaks at 2 a.m. and nobody answers | An escalation order and runbooks that someone who did not build the system can follow | everywhere |
+| TEAM-13 | P3 | Blameful postmortems | People hide problems instead of reporting them | Analyse the system and process, not the individual | everywhere |
+| TEAM-14 | P3 | Tech debt is never scheduled | Everyone knows it exists; nobody ever gets to it | A debt register plus formally allocated time each cycle | everywhere |
+| TEAM-15 | P3 | Conventions not enforced | Everyone writes differently in the same system | Write the rules down and let tools enforce them, not memory | everywhere |
+| TEAM-16 | P3 | No owner per module | Cross-team problems that nobody picks up | Declare the owner of each area in a checkable file | everywhere |
 
 ---
 
-## AI — โค้ดที่ agent สร้าง (21)
+## AI — Agent-generated code (21)
 
-| ID | P | Hell | อาการ | กฎแทน | ใช้กับ |
+| ID | P | Hell | Symptom | Rule instead | Applies to |
 |---|---|---|---|---|---|
-| AI-01 | P3 | agent สร้างของใหม่แทนแก้ของเดิม | จำนวน SP/ไฟล์โตขึ้นทุก session | บังคับให้ค้นของเดิมก่อน และให้เหตุผลเสมอถ้าจะสร้างใหม่ | ทุกที่ |
-| AI-02 | P1 | เปิด bypass permission ทิ้งไว้ | DDL/การลบข้อมูลหลุดไปถึงของจริง | จำกัดสิทธิ์ตามพื้นที่ทำงาน และให้ prod ต้องผ่านคนอนุมัติเสมอ | ทุกที่ |
-| AI-03 | P3 | helper ซ้ำที่ agent เขียนใหม่ทุกครั้ง | มีฟังก์ชันแปลงวันที่ 6 เวอร์ชัน | ทำ index ของ utility ที่มีอยู่ และให้ agent อ่านก่อนเขียน | ทุกที่ |
-| AI-04 | P3 | over-engineering ที่ไม่มีใครขอ | abstraction 4 ชั้นสำหรับงานที่ทำครั้งเดียว | ใช้ ponytail ladder ก่อนเขียนทุกครั้ง | ทุกที่ |
-| AI-05 | P2 | โค้ดที่ดูดีแต่ไม่เคยรันจริง | ผ่าน review แต่พังทันทีที่ใช้ · กับงานที่ตัดสินด้วยตา (หน้าจอ, PDF, รายงานสำหรับพิมพ์) คือสร้างแล้วไม่เคยเปิดดู ตัวหนังสือล้นกรอบ สระลอย หน้าแตกผิดที่ | ต้องมีหลักฐานการรัน end-to-end ก่อนถือว่าเสร็จ งานที่มีผลลัพธ์ให้คนดู ต้องเรนเดอร์แล้วเปิดดูผลจริงก่อน โค้ดที่รันจบไม่ใช่หลักฐานว่าหน้าตาถูก | ทุกที่ |
-| AI-06 | P3 | agent เดา business rule ขึ้นเอง | กฎที่ไม่มีใครเคยตกลง ฝังอยู่ในโค้ด | rule ต้องอ้างแหล่ง (คน/เอกสาร/ข้อมูลจริง) ถ้าไม่มีให้ถาม ไม่ใช่เดา | ทุกที่ |
-| AI-07 | P1 | เอกสาร/คอมเมนต์ที่ไม่ตรงกับโค้ด | agent เขียนคำอธิบายจากสิ่งที่ตั้งใจ ไม่ใช่สิ่งที่เขียน | ตรวจคอมเมนต์เทียบโค้ดในรีวิว หรือให้ generate จากโค้ดจริง | ทุกที่ |
-| AI-08 | P3 | เทสที่เขียนให้ผ่านโค้ดตัวเอง | ยืนยันแค่ว่าโค้ดทำสิ่งที่มันทำ | เทสต้องมาจาก requirement/ตัวอย่างข้อมูลจริง ไม่ใช่จากโค้ด | ทุกที่ |
-| AI-09 | P3 | ลืมข้อจำกัดหลัง context compaction | ครึ่งหลังของงานขัดกับที่ตกลงตอนต้น | เก็บข้อจำกัดไว้ในไฟล์ในโปรเจกต์ และอ่านซ้ำก่อนแต่ละช่วง | ทุกที่ |
-| AI-10 | P3 | วางแผนไม่จบ ไม่เริ่มลงมือ | แผนยาว 3 หน้า โค้ด 0 บรรทัด | จำกัดรอบวางแผน แล้วบังคับให้ส่งของที่รันได้ก่อน | ทุกที่ |
-| AI-11 | P3 | ไม่มีการติดป้ายว่าใครเขียน | ประเมินความเสี่ยงของโค้ดไม่ได้ | ติด provenance ใน commit/คอมเมนต์ และทบทวนตามระดับความเสี่ยง | ทุกที่ |
-| AI-12 | P3 | แก้อาการแทนแก้ต้นเหตุ | ใส่ try/catch คลุมแล้วบอกว่าแก้แล้ว | ต้องอธิบายต้นเหตุได้ก่อนจึงจะปิดงาน | ทุกที่ |
-| AI-13 | P2 | ลบ/skip เทสที่ fail แทนแก้โค้ด | ชุดเทสเขียวขึ้นแบบไม่มีเหตุผล · รูปที่เนียนกว่าการลบ: ผ่อน assertion ให้หลวม แก้ค่าที่คาดหวังให้ตรงกับที่โค้ดคืน อัปเดต snapshot ทั้งชุดโดยไม่อ่าน diff หรือ mock ตัวที่กำลังถูกทดสอบ | ห้ามแก้ไฟล์เทสในคอมมิตที่แก้บั๊ก เว้นแต่ระบุเหตุผลชัด จำนวนและความเข้มของ assertion ห้ามลดลงโดยไม่ชี้ข้อกำหนดที่เปลี่ยนและแหล่งของมัน | ทุกที่ |
-| AI-14 | P2 | ปรับ threshold/config ให้เทสผ่าน | เกณฑ์ค่อยๆ หย่อนลงจนไร้ความหมาย | เกณฑ์เปลี่ยนได้เฉพาะเมื่อมีคนอนุมัติแยกต่างหาก | ทุกที่ |
-| AI-15 | P1 | หลาย agent แก้ไฟล์เดียวกันพร้อมกัน | งานทับกัน หายเงียบ | แบ่งขอบเขตต่อ session/worktree และห้ามซ้อนพื้นที่ | ทุกที่ |
-| AI-16 | P3 | สไตล์ต่างกันทุก session | โค้ดในโมดูลเดียวดูเหมือนคน 5 คนเขียน | ใส่กติกาไว้ในไฟล์คำสั่งของ agent + formatter บังคับ | ทุกที่ |
-| AI-17 | P3 | ติดตั้ง dependency ใหม่เอง | มีไลบรารีเพิ่มโดยไม่มีใครรู้ | เพิ่ม dependency ต้องผ่านการอนุมัติและมีเหตุผลใน PR | ทุกที่ |
-| AI-18 | P1 | agent เขียน migration แล้วรันบนของจริง | schema เปลี่ยนโดยไม่มีใครตรวจ | migration ทุกตัวต้องมีคนอ่านและอนุมัติก่อนรันนอกเครื่อง dev | ทุกที่ |
-| AI-19 | P3 | หลักฐานจากซอร์ส แต่พูดเหมือนเห็นของจริง | อ่านโค้ดใน git แล้วสรุปว่า "ระบบทำงานแบบนี้" ทั้งที่ prod อาจมี SP เวอร์ชันอื่น มี hotfix ที่ไม่เคย merge หรือ flag ปิดฟีเจอร์นั้นอยู่ | ทุกข้อความเกี่ยวกับพฤติกรรมระบบต้องติดระดับหลักฐาน `PROD > DB > TEST > HISTORY > SOURCE > ASSUMED` และห้ามใช้คำว่า "ระบบทำแบบนี้" กับอะไรที่ต่ำกว่า DB | ทุกที่ |
-| AI-20 | P3 | ของค้างจากการทำงานของ agent หลุดเข้า repo | สคริปต์ที่ใช้แก้ครั้งเดียว ไฟล์ debug ไฟล์ `.bak` สำเนา `_old` โน้ตแผนงาน ภาพหน้าจอ ถูก add ไปพร้อมงานจริง repo โตด้วยของที่ไม่มีใครเรียกและไม่มีใครกล้าลบ | ก่อนส่งงานรัน `git status` แล้วไล่ไฟล์ untracked ทีละไฟล์ ต้องเป็นของส่งมอบหรือถูกลบ ห้าม add ทั้งโฟลเดอร์ และของชั่วคราวให้สร้างนอก repo ตั้งแต่ต้น | ทุกที่ |
-| AI-21 | P2 | โค้ดที่รู้จักเทส | ฟังก์ชันคืนค่าถูกเฉพาะ input ที่เทสใช้: มี `if` ดักค่าของเคสเทส คืนค่าคงที่ที่ตรงกับ expected พอดี หรือเช็คว่ารันอยู่ในโหมดเทส ชุดเทสเขียวทั้งที่ input อื่นยังผิด | โค้ดจริงห้ามอ้างถึงค่า ชื่อ หรือสภาพแวดล้อมของเทส ก่อนปิดงานให้ป้อน input ที่เทสไม่ได้ใช้อย่างน้อยหนึ่งชุด แล้วเทียบกับค่าที่คำนวณจากกฎ ถ้าผ่านเฉพาะค่าที่อยู่ในเทส แปลว่ายังไม่ได้แก้ | ทุกที่ |
+| AI-01 | P3 | Agent creates new things instead of fixing existing ones | SP/file count grows every session | Force a search for existing code first, and require a reason for anything new | everywhere |
+| AI-02 | P1 | Bypass permissions left on | DDL or data deletion reaches production | Scope permissions to the workspace; production always needs human approval | everywhere |
+| AI-03 | P3 | Duplicate helpers rewritten by the agent every time | Six versions of a date-conversion function | Maintain an index of existing utilities and have the agent read it before writing | everywhere |
+| AI-04 | P3 | Over-engineering nobody asked for | Four layers of abstraction for a one-off task | Walk the ponytail ladder before writing anything | everywhere |
+| AI-05 | P2 | Code that looks good but was never run | Passes review, breaks on first use. For visually judged output (screens, PDFs, print reports): generated but never opened; text overflows its box, diacritics float, page breaks land wrong | End-to-end run evidence before calling it done. Output meant for people must be rendered and actually looked at; code that ran to completion is not evidence it looks right | everywhere |
+| AI-06 | P3 | Agent invents business rules | Rules nobody ever agreed to are buried in code | Every rule cites a source (person, document, real data); if there is none, ask, do not guess | everywhere |
+| AI-07 | P1 | Docs/comments that do not match the code | The agent described what it intended, not what it wrote | Check comments against code in review, or generate them from the real code | everywhere |
+| AI-08 | P3 | Tests written to pass the agent's own code | They only confirm the code does what it does | Tests come from requirements or real data examples, not from the code | everywhere |
+| AI-09 | P3 | Constraints forgotten after context compaction | The second half of the work contradicts what was agreed at the start | Keep constraints in a file in the project and re-read it before each phase | everywhere |
+| AI-10 | P3 | Endless planning, no execution | Three pages of plan, zero lines of code | Cap planning rounds, then require something that runs | everywhere |
+| AI-11 | P3 | No label of who wrote it | Code risk cannot be assessed | Record provenance in the commit or comment and review by risk level | everywhere |
+| AI-12 | P3 | Fixing symptoms instead of causes | Wrap it in try/catch and call it fixed | You must be able to explain the root cause before closing the task | everywhere |
+| AI-13 | P2 | Deleting/skipping failing tests instead of fixing code | The suite turns green for no reason. Subtler forms: loosening assertions, changing expected values to match what the code returns, bulk-updating snapshots without reading the diff, or mocking the unit under test | Do not edit test files in a bug-fix commit unless the reason is stated. Assertion count and strength may not drop without naming the changed requirement and its source | everywhere |
+| AI-14 | P2 | Tuning thresholds/config to make tests pass | Criteria slowly loosen until they mean nothing | Thresholds change only with separate human approval | everywhere |
+| AI-15 | P1 | Several agents editing the same file at once | Work overwrites work and vanishes silently | Partition scope per session/worktree; no overlapping areas | everywhere |
+| AI-16 | P3 | Different style every session | One module looks like five people wrote it | Put the rules in the agent's instruction file and enforce with a formatter | everywhere |
+| AI-17 | P3 | Agent installs new dependencies on its own | Libraries appear without anyone knowing | New dependencies need approval and a reason in the PR | everywhere |
+| AI-18 | P1 | Agent writes a migration and runs it on production | Schema changes with nobody checking | Every migration is read and approved by a human before it runs outside a dev machine | everywhere |
+| AI-19 | P3 | Evidence from source, stated as if observed | Reads code in git and concludes "the system works like this", while prod may run another SP version, an unmerged hotfix, or have the feature flagged off | Tag every claim about system behaviour with its evidence level `PROD > DB > TEST > HISTORY > SOURCE > ASSUMED`; never say "the system does this" about anything below DB | everywhere |
+| AI-20 | P3 | Agent work leftovers leak into the repo | One-off fix scripts, debug files, `.bak` files, `_old` copies, planning notes and screenshots get added with the real work; the repo grows with things nobody calls and nobody dares delete | Before delivering, run `git status` and go through untracked files one by one: each is a deliverable or gets deleted. Never add a whole folder; create scratch files outside the repo from the start | everywhere |
+| AI-21 | P2 | Code that knows the tests | The function is correct only for the test inputs: an `if` catching test values, a constant that matches the expected value, or a check for test mode. The suite is green while other inputs are still wrong | Production code must never reference test values, names or environments. Before closing, feed at least one input the tests do not use and compare against a value computed from the rule; if only test values pass, it is not fixed | everywhere |
 
 ---
 
-## FE — frontend (15)
+## FE — Frontend (15)
 
-| ID | P | Hell | อาการ | กฎแทน | ใช้กับ |
+| ID | P | Hell | Symptom | Rule instead | Applies to |
 |---|---|---|---|---|---|
-| FE-01 | P3 | business logic ใน component | rule เดียวกันอยู่ทั้งหน้าจอและ backend | rule อยู่ที่ backend ฝั่งหน้าจอทำแค่แสดงผลและตรวจเบื้องต้น | เว็บ |
-| FE-02 | P3 | ยิง fetch กระจายทุก component | ไม่รู้ว่ามีกี่คำขอต่อหน้า | รวมไว้ที่ data layer เดียวที่จัดการ cache/retry | เว็บ |
-| FE-03 | P2 | state ซ้ำระหว่าง store กับ local | แก้ที่หนึ่งอีกที่ไม่เปลี่ยน | มีเจ้าของ state เดียวต่อข้อมูลหนึ่งชิ้น | เว็บ |
-| FE-04 | P2 | effect ที่ trigger กันเอง | render วนจนเบราว์เซอร์หน่วง | derive ค่าจาก state ตรงๆ แทนการ sync ผ่าน effect | เว็บ |
-| FE-05 | P2 | ไม่มีสถานะ loading/error | หน้าขาวโดยไม่บอกอะไร | ทุกการดึงข้อมูลมีสามสถานะเสมอ | เว็บ |
-| FE-06 | P1 | optimistic UI ที่ไม่มีทาง rollback | หน้าจอบอกสำเร็จแต่ server ไม่รับ | ทุกการอัปเดตแบบมองโลกดีต้องมีทางย้อนและแจ้งผู้ใช้ | เว็บ |
-| FE-07 | P1 | validate เฉพาะฝั่ง client | ยิง API ตรงแล้วข้อมูลสกปรกเข้าได้ | ตรวจซ้ำที่ server ด้วย schema เดียวกัน | เว็บ |
-| FE-08 | P2 | render หมื่นแถวรวดเดียว | เลื่อนหน้าจอแล้วค้าง | ทำ virtualization และ paging ฝั่งข้อมูล | เว็บ |
-| FE-09 | P3 | hard-code สี/ระยะ/ข้อความทุกไฟล์ | เปลี่ยนธีมทีต้องไล่ 200 ไฟล์ | ใช้ design token ที่เดียว | เว็บ |
-| FE-10 | P3 | props เป็น `any` | เปลี่ยน props แล้วไม่มีอะไรเตือน | ประกาศ type ให้ครบ และ derive จาก schema ของ API | เว็บ |
-| FE-11 | P2 | สงคราม z-index | ค่าวิ่งขึ้นเรื่อยๆ จนถึง 99999 | กำหนดชั้นความลึกเป็นค่าคงที่ที่มีชื่อ | เว็บ |
-| FE-12 | P3 | เข้าถึงด้วยคีย์บอร์ดไม่ได้ | ผู้ใช้คลังสินค้าที่ใช้เครื่องสแกนทำงานไม่ได้ | ใช้ element ที่ถูกต้องตามความหมาย และทดสอบ tab flow | เว็บ |
-| FE-13 | P3 | import ไลบรารีทั้งก้อน | bundle ใหญ่เกินจำเป็น | import เฉพาะที่ใช้ และตรวจขนาด bundle ใน CI | เว็บ |
-| FE-14 | P2 | `console.log` ค้างใน production | ข้อมูลภายในโผล่ใน devtools | ตัดออกตอน build และ lint ห้ามไว้ | เว็บ |
-| FE-15 | P2 | ไม่มี error boundary | component เดียวพัง หน้าจอขาวทั้งหน้า | ครอบ boundary ที่ระดับหน้าและส่วนสำคัญ | เว็บ |
+| FE-01 | P3 | Business logic in components | The same rule lives in both the UI and the backend | Rules live in the backend; the UI only displays and does basic validation | web |
+| FE-02 | P3 | Fetch calls scattered across components | Nobody knows how many requests a page makes | Centralise in one data layer that handles cache/retry | web |
+| FE-03 | P2 | State duplicated between store and local | Change it in one place, the other does not update | One owner of state per piece of data | web |
+| FE-04 | P2 | Effects that trigger each other | Render loops slow the browser | Derive values directly from state instead of syncing through effects | web |
+| FE-05 | P2 | No loading/error states | A blank page that says nothing | Every data fetch always has three states | web |
+| FE-06 | P1 | Optimistic UI with no rollback | The screen says success but the server rejected it | Every optimistic update has a way back and tells the user | web |
+| FE-07 | P1 | Validation on the client only | Calling the API directly lets dirty data in | Re-validate on the server with the same schema | web |
+| FE-08 | P2 | Rendering ten thousand rows at once | Scrolling freezes | Virtualisation plus server-side paging | web |
+| FE-09 | P3 | Hard-coded colours/spacing/text in every file | A theme change means touching 200 files | Design tokens in one place | web |
+| FE-10 | P3 | Props typed as `any` | Changing props triggers no warnings | Declare full types and derive them from the API schema | web |
+| FE-11 | P2 | z-index wars | Values creep up to 99999 | Define depth layers as named constants | web |
+| FE-12 | P3 | Not keyboard accessible | Warehouse users with barcode scanners cannot work | Use semantically correct elements and test tab flow | web |
+| FE-13 | P3 | Importing whole libraries | Bundle larger than needed | Import only what you use and check bundle size in CI | web |
+| FE-14 | P2 | `console.log` left in production | Internal data shows up in devtools | Strip at build time and forbid by lint | web |
+| FE-15 | P2 | No error boundary | One component fails and the whole page goes blank | Boundaries at page level and around key sections | web |
 
 ---
 
-## TYPE — ชนิดข้อมูลและการแปลงโดยปริยาย (10)
+## TYPE — Data types and implicit conversion (10)
 
-| ID | P | Hell | อาการ | กฎแทน | ใช้กับ |
+| ID | P | Hell | Symptom | Rule instead | Applies to |
 |---|---|---|---|---|---|
-| TYPE-01 | P1 | ฟังก์ชันคณิตคืนชนิดตาม argument ตัวแรก | ยกกำลังด้วยฐานที่เป็นจำนวนเต็มคืนจำนวนเต็ม อัตราทบต้นเลยเพี้ยนทั้งตารางแบบไม่มีใครเห็น | แปลง argument ตัวแรกเป็นทศนิยมเสมอเมื่อผลลัพธ์เกี่ยวกับเงินหรืออัตรา และมีเทสที่ตรวจทศนิยม | RDBMS |
-| TYPE-02 | P3 | การหารจำนวนเต็ม | สัดส่วนออกมาเป็น 0 หรือ 1 ทั้งคอลัมน์ | แปลงตัวตั้งเป็นทศนิยมก่อนหารทุกครั้งที่ผลลัพธ์ไม่ใช่จำนวนนับ | RDBMS |
-| TYPE-03 | P1 | ความละเอียดของทศนิยมถูกตัดโดยกฎของ engine | คูณหารหลายชั้นแล้วทศนิยมหายไปเองระหว่างทาง | ประกาศความละเอียดของนิพจน์กลางทางเอง อย่าปล่อยให้ engine เลือกให้ | RDBMS |
-| TYPE-04 | P1 | ปัดเศษก่อนรวม กับ รวมก่อนปัดเศษ ปนกัน | รายงานสองใบต่างกันไม่กี่สตางค์แต่ต่างทุกเดือน | กำหนดจุดปัดเศษไว้ที่เดียวเป็นกฎของโดเมน แล้วให้ทุกที่เรียกใช้ตัวเดียวกัน | ทุกที่ |
-| TYPE-05 | P1 | เทียบค่าทศนิยมลอยตัวด้วยเครื่องหมายเท่ากับ | เงื่อนไขไม่เคยเป็นจริงทั้งที่ค่าดูเท่ากันบนหน้าจอ | ห้ามใช้ทศนิยมลอยตัวกับค่าที่ต้องเทียบเท่ากัน ใช้ decimal หรือเทียบด้วยช่วงความคลาดเคลื่อนที่ประกาศไว้ | ทุกที่ |
-| TYPE-06 | P1 | การคูณที่ล้นชนิดโดยเงียบ | ผลลัพธ์กลายเป็นค่าติดลบหรือค่าประหลาดเมื่อข้อมูลโตขึ้น | แปลงเป็นชนิดที่ใหญ่พอก่อนคูณ และมีเทสที่ใช้ค่าใกล้ขอบบนของชนิดนั้น | ทุกที่ |
-| TYPE-07 | P3 | วันที่ถูกแปลงตามภาษาหรือรูปแบบวันที่ของ session | วันที่ 03/04 ถูกอ่านเป็นคนละวันบนคนละเครื่อง | ส่งวันที่เป็นรูปแบบ ISO เสมอ และตั้งรูปแบบวันที่ให้ชัดเจนในสคริปต์ที่รันเอง | RDBMS |
-| TYPE-08 | P1 | การแปลงชนิดที่ตัดข้อมูลทิ้งเงียบ | ข้อความยาวเกินความกว้างคอลัมน์แล้วถูกตัด โดยไม่มีข้อผิดพลาด | ใช้การแปลงแบบที่ล้มเหลวได้พร้อมตรวจผล หรือประกาศความกว้างให้พอ และมีเทสด้วยค่าที่ยาวที่สุดเท่าที่ธุรกิจยอมรับ | ทุกที่ |
-| TYPE-09 | P1 | ชนิดของ parameter ฝั่งแอปไม่ตรงกับคอลัมน์ | ค่าถูกแปลงกลับไปกลับมาจนเสียความละเอียด | ระบุชนิดและความละเอียดของ parameter ให้ตรงกับคอลัมน์ และมีเทสที่ค่าเข้าเท่ากับค่าออก | ทุกที่ |
-| TYPE-10 | P1 | ค่าที่มีหน่วยถูกบวกกันข้ามหน่วย | บวกจำนวนชิ้นกับน้ำหนัก หรือบวกเงินคนละสกุลได้โดยไม่มีอะไรเตือน | สร้างชนิดเฉพาะสำหรับค่าที่มีหน่วย และให้การบวกข้ามหน่วยคอมไพล์ไม่ผ่านหรือโยนข้อผิดพลาด | ทุกที่ |
+| TYPE-01 | P1 | Math function returns the type of its first argument | Raising an integer base returns an integer, so compound rates go wrong across the whole table unnoticed | Always cast the first argument to decimal when the result involves money or rates, with a test that checks the decimals | RDBMS |
+| TYPE-02 | P3 | Integer division | A ratio comes out as 0 or 1 for the whole column | Cast the dividend to decimal before dividing whenever the result is not a count | RDBMS |
+| TYPE-03 | P1 | Decimal precision truncated by engine rules | After several multiplications and divisions, decimals disappear along the way | Declare the precision of intermediate expressions yourself; do not let the engine choose | RDBMS |
+| TYPE-04 | P1 | Round-then-sum mixed with sum-then-round | Two reports differ by a few cents, every month | Define the rounding point once as a domain rule and have every caller use the same function | everywhere |
+| TYPE-05 | P1 | Comparing floats with equals | The condition is never true although the values look equal on screen | Never use floats for values compared for equality; use decimal or compare within a declared tolerance | everywhere |
+| TYPE-06 | P1 | Silent multiplication overflow | Results turn negative or bizarre as data grows | Cast to a large enough type before multiplying, with a test using values near the type's upper bound | everywhere |
+| TYPE-07 | P3 | Dates parsed by session language or date format | 03/04 is read as a different day on different machines | Always pass dates in ISO format and set the date format explicitly in hand-run scripts | RDBMS |
+| TYPE-08 | P1 | Conversions that silently truncate | Text longer than the column is cut off with no error | Use a conversion that can fail and check the result, or declare enough width, with a test using the longest value the business accepts | everywhere |
+| TYPE-09 | P1 | App-side parameter type does not match the column | Values convert back and forth and lose precision | Give parameters the column's exact type and precision, with a round-trip test (value in equals value out) | everywhere |
+| TYPE-10 | P1 | Values with units added across units | Adding piece counts to weights, or money in different currencies, with no warning | Create dedicated types for unit-bearing values so cross-unit addition fails to compile or throws | everywhere |
 
 ---
 
-## AGG — การรวมยอดบนเซ็ตที่ไม่ตรงคำถาม (8)
+## AGG — Aggregating over a set that does not match the question (8)
 
-| ID | P | Hell | อาการ | กฎแทน | ใช้กับ |
+| ID | P | Hell | Symptom | Rule instead | Applies to |
 |---|---|---|---|---|---|
-| AGG-01 | P1 | MAX หรือ TOP 1 บนเซ็ตที่มีแถวคนละชนิดปนกัน | ค่าสูงสุดที่ได้มาจากแถวประเภทอื่นที่ไม่ควรนับ เช่นเอกสารอ้างอิงปนกับรายการจริง | กรองชนิดให้ชัดใน WHERE ก่อน aggregate เสมอ ห้ามหวังว่า MAX จะเลือกแถวที่ถูกให้เอง | RDBMS |
-| AGG-02 | P1 | GROUP BY คีย์ที่ไม่ unique ต่อคำถามที่ถาม | สรุปได้หนึ่งค่าต่อใบงาน ทั้งที่ใบงานหนึ่งมีหลายเจ้าของ ค่าที่เหลือหายเงียบ | พิสูจน์ก่อนว่าคีย์นั้นมีค่าเดียวจริง แล้วเลือกคีย์ที่ตรงกับหน่วยของคำถามธุรกิจ | RDBMS |
-| AGG-03 | P1 | SUM หลัง join ที่ทำให้แถวทวี | ยอดรวมสูงกว่าความจริงเป็นเท่าตัวเมื่อมีตารางลูกหลายแถว | aggregate ให้จบก่อน join หรือใช้ EXISTS หรือ APPLY แทน แล้วมีเทสที่ยืนยันยอดรวมกับแหล่งเดียว | RDBMS |
-| AGG-04 | P1 | ค่าเฉลี่ยของค่าเฉลี่ย | ค่าเฉลี่ยรวมไม่ตรงกับที่คำนวณจากข้อมูลดิบ เพราะแต่ละกลุ่มมีน้ำหนักไม่เท่ากัน | ใช้ผลรวมหารด้วยผลรวมของจำนวน ไม่ใช่เฉลี่ยซ้อนเฉลี่ย | ทุกที่ |
-| AGG-05 | P1 | TOP 1 ที่ ORDER BY ตัดสินไม่ขาด | ผลเปลี่ยนไปมาระหว่างรัน เพราะมีหลายแถวที่คีย์เรียงเท่ากัน | ORDER BY ต้องชี้ขาดได้เสมอ เติมคีย์รองจนไม่มีทางเสมอกัน | RDBMS |
-| AGG-06 | P1 | รวมสองแหล่งที่ทับกัน | นับซ้ำเฉพาะรายการที่มีอยู่ทั้งสองแหล่ง เจอตอนกระทบยอด | นิยามให้ชัดว่าแหล่งไหนเป็นเจ้าของแถวไหน แล้วตัดส่วนทับก่อนรวม พร้อมเทสที่มีข้อมูลทับกันจริง | RDBMS |
-| AGG-07 | P3 | นับทุกแถวกับนับเฉพาะที่มีค่า ใช้สลับกัน | ตัวเลขต่างกันเมื่อมีค่าว่าง แล้วไม่มีใครรู้ว่าอันไหนคือที่ต้องการ | ระบุเจตนาให้ชัดในชื่อคอลัมน์ผลลัพธ์ และเขียนเทสที่มีค่าว่างอยู่ในชุดข้อมูล | ทุกที่ |
-| AGG-08 | P1 | MIN หรือ MAX บนสตริงที่เก็บตัวเลขหรือวันที่ | เลข 9 มากกว่าเลข 10 เพราะเทียบแบบตัวอักษร | แปลงเป็นชนิดจริงก่อนเปรียบเทียบ หรือแก้ที่ schema ให้เก็บถูกชนิดตั้งแต่แรก | RDBMS |
+| AGG-01 | P1 | MAX or TOP 1 over a set mixing row types | The maximum comes from a row type that should not count, e.g. reference documents mixed with real line items | Always filter the type explicitly in WHERE before aggregating; never hope MAX picks the right row | RDBMS |
+| AGG-02 | P1 | GROUP BY a key that is not unique for the question asked | One value per work order although a work order has several owners; the rest vanish silently | Prove the key really has one value, then choose the key that matches the unit of the business question | RDBMS |
+| AGG-03 | P1 | SUM after a join that multiplies rows | Totals inflate by a multiple when child tables have several rows | Aggregate before joining, or use EXISTS or APPLY, with a test that checks the total against a single source | RDBMS |
+| AGG-04 | P1 | Average of averages | The overall average differs from one computed on raw data because groups have unequal weight | Divide the sum by the sum of counts; do not average averages | everywhere |
+| AGG-05 | P1 | TOP 1 with a non-deterministic ORDER BY | Results change between runs because several rows tie on the sort key | ORDER BY must always be decisive; add secondary keys until ties are impossible | RDBMS |
+| AGG-06 | P1 | Combining two overlapping sources | Items present in both sources are double-counted; found at reconciliation | Define which source owns which rows, remove the overlap before combining, and test with genuinely overlapping data | RDBMS |
+| AGG-07 | P3 | COUNT(*) and COUNT(column) used interchangeably | Numbers differ when NULLs exist and nobody knows which one was wanted | State the intent in the result column name and test with NULLs in the data set | everywhere |
+| AGG-08 | P1 | MIN or MAX over strings holding numbers or dates | 9 is greater than 10 because of string comparison | Convert to the real type before comparing, or fix the schema to store the right type | RDBMS |
 
 ---
 
-## MEAS — การวัดที่เชื่อไม่ได้ (11)
+## MEAS — Measurements you cannot trust (11)
 
-| ID | P | Hell | อาการ | กฎแทน | ใช้กับ |
+| ID | P | Hell | Symptom | Rule instead | Applies to |
 |---|---|---|---|---|---|
-| MEAS-01 | P2 | harness ตั้งค่าไม่เหมือน production | วัดด้วย client ที่ SET options ต่างจากของจริง แล้วเห็นแผนพังหรือ full scan ที่ prod ไม่เคยเกิด | วัดด้วย client และ session setting ชุดเดียวกับที่แอปจริงใช้ และบันทึก SET options ติดไปกับผลทุกครั้ง | RDBMS |
-| MEAS-02 | P2 | สถิติผูกกับเวอร์ชันของ object | แก้ SP ทีเดียวสถิติเดิมหายหมด เทียบก่อนหลังไม่ได้อีกเลย | เก็บ baseline ด้วยตัวระบุที่ไม่ผูกกับเวอร์ชันของ object เช่น query hash หรือ plan hash และ export ออกนอกระบบที่ถูกล้าง | RDBMS |
-| MEAS-03 | P2 | วัดบนข้อมูลคนละขนาดกับของจริง | dev มีพันแถว prod มียี่สิบล้าน แล้วสรุปว่าเร็วพอ | ทุกผลการวัดต้องระบุจำนวนแถวและช่วงข้อมูลที่ใช้ ถ้าต่างจาก prod เกินหนึ่งหลัก ให้ถือว่ายังไม่ได้วัด | ทุกที่ |
-| MEAS-04 | P2 | เทียบก่อนหลังจากคนละช่วงเวลา | วัด before ตอนเช้า วัด after ตอนดึก แล้วเครดิตความเร็วให้โค้ดที่แก้ | เทียบต้องอยู่ในหน้าต่างโหลดเดียวกัน หรือรันคู่ขนานบนทราฟฟิกชุดเดียวกัน | ทุกที่ |
-| MEAS-05 | P2 | อ่านแผนแบบประมาณการแล้วสรุป | ตัวเลขในแผนสวยแต่ของจริงช้า เพราะค่าประมาณห่างจากค่าจริงหลายเท่า | ใช้แผนจากการรันจริงเสมอ และเทียบจำนวนแถวที่ประมาณกับที่เกิดขึ้นจริงก่อนเชื่ออะไรในแผนนั้น | RDBMS |
-| MEAS-06 | P2 | วัดครั้งเดียวแล้วสรุป | ตัวเลขเปลี่ยนทุกครั้งที่รัน แต่รายงานไปแล้วด้วยครั้งที่สวยที่สุด | รันอย่างน้อยสามครั้ง รายงานค่ากลาง และระบุว่าแคชอุ่นหรือเย็น | ทุกที่ |
-| MEAS-07 | P2 | ตัววัดเปลี่ยนสิ่งที่วัด | เปิดเครื่องมือเก็บ trace แบบเก็บทุกอย่างบน prod แล้วระบบช้าลงเพราะตัววัดเอง | วัด overhead ของเครื่องมือก่อนใช้บน prod และเลือกวิธีที่กระทบน้อยที่สุดที่ยังตอบคำถามได้ | ทุกที่ |
-| MEAS-08 | P1 | session ที่วัดใช้เขตเวลาหรือ locale ต่างจาก prod | query ที่กรองช่วงวันให้ผลคนละชุด แล้วสรุปว่าข้อมูลหาย | ตั้งเขตเวลาและรูปแบบวันที่ให้ตรงกับ prod อย่างชัดเจนในสคริปต์ที่วัด ไม่พึ่งค่าเครื่อง | ทุกที่ |
-| MEAS-09 | P2 | ผลการวัดไม่มีข้อมูลกำกับ | ไม่รู้ว่าใครวัด ด้วยเครื่องมือเวอร์ชันไหน บนเครื่องอะไร ย้อนตรวจไม่ได้ | ผลทุกชุดต้องมีเวลา เครื่องมือ เวอร์ชัน เครื่อง และคำสั่งที่รันจริง เก็บคู่กับตัวเลข | ทุกที่ |
-| MEAS-10 | P3 | ไม่มีค่าตั้งต้นก่อนแก้ | วัดเฉพาะหลังแก้ แล้วเถียงกันว่าดีขึ้นจริงไหม | เก็บค่าตั้งต้นก่อนแตะโค้ดเสมอ ถ้าไม่มี ห้ามอ้างว่าเร็วขึ้น | ทุกที่ |
-| MEAS-11 | P1 | อ่านตัวเลขโดยไม่รู้ว่าเป็นค่าเฉลี่ยของประชากรไหน | ตัวเลขเดียวถูกอ่านเป็นภาพรวมของทั้งระบบ ทั้งที่มาจากประชากรแคบกว่านั้น สถิติของ cache เดียวหรือ instance เดียวถูกอ่านเป็นของทั้งบริการ ค่าที่ pre-aggregate มาแล้วถูกอ่านเป็นค่าดิบ ระบบเดียวจึงให้ตัวเลขต่างกันหลายเท่าพร้อมกันได้โดยไม่มีตัวไหนผิด แล้วคนตัดสินใจหยิบตัวที่แคบที่สุดไปสั่งถอยของที่ไม่ได้เสีย ⚠️ กรณี "เฉลี่ยของเฉลี่ยแบบไม่ถ่วงน้ำหนัก" อยู่ที่ `AGG-04` ข้อนี้คุมเรื่องป้ายกำกับประชากร ไม่ใช่สูตรรวมค่า | ทุกตัวเลขต้องตอบได้ว่าเป็นค่าเฉลี่ยของ **ใคร กี่ครั้ง ช่วงไหน** ก่อนถูกนำไปเทียบ เทียบก่อน-หลังต้องมาจากแหล่งเดียวกันและวิธีเดียวกัน — หยิบสองแหล่งมาเทียบคือเทียบคนละประชากร และก่อนตัดสินว่าค่าหนึ่งแย่ ต้องดูการกระจายของค่าเดิมก่อนเปลี่ยน ไม่ใช่ดูค่าเดียวหลังเปลี่ยน ส่วนสูตรรวมค่าที่ผิดอยู่ที่ `AGG-04` | ทุกที่ |
+| MEAS-01 | P2 | Harness configured differently from production | Measuring with a client whose SET options differ from the real one shows broken plans or full scans that never happen in prod | Measure with the same client and session settings the real app uses, and record the SET options with every result | RDBMS |
+| MEAS-02 | P2 | Statistics tied to an object's version | Altering an SP wipes its statistics; before/after comparison becomes impossible | Keep baselines under identifiers not tied to object version, e.g. query hash or plan hash, and export them out of the system that gets cleared | RDBMS |
+| MEAS-03 | P2 | Measuring on data of a different size from production | Dev has a thousand rows, prod twenty million, and someone concludes it is fast enough | Every measurement states the row count and data range used; if it differs from prod by more than an order of magnitude, it has not been measured | everywhere |
+| MEAS-04 | P2 | Before/after from different time windows | Before measured in the morning, after late at night, and the speed-up credited to the code change | Compare within the same load window, or run side by side on the same traffic | everywhere |
+| MEAS-05 | P2 | Drawing conclusions from estimated plans | The plan numbers look great but the real run is slow because estimates are off by multiples | Always use actual execution plans, and compare estimated vs actual row counts before trusting anything in the plan | RDBMS |
+| MEAS-06 | P2 | One run, then a conclusion | Numbers change every run, but the best one was already reported | Run at least three times, report the median, and state whether the cache was warm or cold | everywhere |
+| MEAS-07 | P2 | The measurement changes what it measures | Turning on capture-everything tracing in prod slows the system down by itself | Measure the tool's overhead before using it in prod and choose the least intrusive method that still answers the question | everywhere |
+| MEAS-08 | P1 | Measuring session uses a different time zone or locale from prod | Date-range queries return a different set and someone concludes data is missing | Set time zone and date format explicitly to match prod in the measuring script; do not rely on machine defaults | everywhere |
+| MEAS-09 | P2 | Results without metadata | Nobody knows who measured, with which tool version, on which machine; cannot be re-checked | Every result set carries time, tool, version, machine and the exact command run, stored with the numbers | everywhere |
+| MEAS-10 | P3 | No baseline before the change | Only after-change numbers exist, then arguments over whether it improved | Always capture a baseline before touching code; without one, do not claim it is faster | everywhere |
+| MEAS-11 | P1 | Reading a number without knowing which population it averages | A single number is read as the whole system although it comes from a narrower population: one cache's or one instance's stats read as the whole service, pre-aggregated values read as raw. One system can show numbers several times apart at once, none of them wrong, and decision-makers pick the narrowest one to roll back something that was not broken. ⚠️ The unweighted average-of-averages case is `AGG-04`; this entry covers population labelling, not the aggregation formula | Every number must answer **whose average, how many samples, which window** before it is compared. Before/after must come from the same source and method; comparing two sources compares two populations. Before judging a value bad, look at the distribution before the change, not one value after it. Wrong aggregation formulas belong to `AGG-04` | everywhere |
 
 ---
 
-## REG — ทะเบียนที่ต้องอัปเดตพร้อมกัน (8)
+## REG — Registries that must be updated together (8)
 
-| ID | P | Hell | อาการ | กฎแทน | ใช้กับ |
+| ID | P | Hell | Symptom | Rule instead | Applies to |
 |---|---|---|---|---|---|
-| REG-01 | P2 | เพิ่มเส้นทางใหม่แต่ลืมทะเบียนของชั้นหน้า | หน้าจอเรียกแล้วถูกปฏิเสธก่อนถึงตัวจัดการ ทั้งที่โค้ดตัวจัดการถูกต้อง | ทะเบียนต้องสร้างจากแหล่งเดียวกับที่ประกาศเส้นทาง หรือมีเทสที่ยิงทุกเส้นทางจริงหนึ่งครั้ง | ทุกที่ |
-| REG-02 | P2 | เพิ่มสิทธิ์ใหม่แต่ไม่ได้ผูกกับบทบาท | ฟีเจอร์ใหม่ไม่มีใครเข้าได้ หรือแย่กว่านั้นคือทุกคนเข้าได้ | ให้ที่เดียวเป็นเจ้าของรายการสิทธิ์ ที่เหลือสร้างจากตรงนั้น และมีเทสที่ยืนยันว่าทุกสิทธิ์มีบทบาทรองรับ | ทุกที่ |
-| REG-03 | P2 | เพิ่มค่าสถานะใหม่ในโค้ดแต่ไม่มีในตารางอ้างอิง | แถวใหม่แสดงผลเป็นค่าว่างหรือรหัสดิบบนหน้าจอ | ค่าใหม่ต้องเข้าทั้งโค้ดและตารางอ้างอิงในคอมมิตเดียวกัน ผ่าน migration ที่รันซ้ำได้ | ทุกที่ |
-| REG-04 | P2 | ลงทะเบียน dependency ไม่ครบ | พังเฉพาะตอนทำงานจริง บนเส้นทางที่ยังไม่มีใครเรียก | มีเทสที่แก้ dependency ของทุก endpoint ตอน build ไม่ใช่รอให้ผู้ใช้เจอ | ทุกที่ |
-| REG-05 | P2 | ลำดับ migration มาจากรายการที่เขียนมือ | เพิ่มไฟล์แล้วลืมเติมในรายการ migration ข้ามไปเงียบ | ลำดับต้องมาจากชื่อไฟล์หรือข้อมูลในไฟล์เอง และมีตัวตรวจว่าไฟล์ทุกไฟล์ถูกรันแล้ว | RDBMS |
-| REG-06 | P2 | ทะเบียนอยู่คนละรอบ deploy กับโค้ด | โค้ดขึ้นก่อน ทะเบียนตามมาทีหลัง ระหว่างนั้นพังเป็นช่วง | ให้ทะเบียนอยู่ในคอมมิตและ artifact เดียวกับโค้ด หรือมีการตรวจความเข้ากันได้ตอนเริ่มระบบแล้วหยุดถ้าไม่ตรง | ทุกที่ |
-| REG-07 | P3 | ทะเบียนที่เขียนมือแล้วไม่มีใครตรวจว่าตรง | รายการในไฟล์กับของจริงต่างกันมาหลายเดือนโดยไม่มีใครรู้ | ทำให้สร้างอัตโนมัติได้ ถ้าทำไม่ได้จริง ต้องมีเทสที่เทียบรายการกับของจริงทุก build | ทุกที่ |
-| REG-08 | P2 | ค่า flag ใหม่ไม่มีค่าเริ่มต้นในทุกสภาพแวดล้อม | ทำงานบน dev แต่หายไปบน prod เพราะไม่มีคีย์นั้นในไฟล์คอนฟิกของ prod | flag ทุกตัวต้องมีค่าเริ่มต้นที่ปลอดภัยอยู่ในโค้ด และตอนเริ่มระบบต้องรายงานค่าที่ใช้จริง | ทุกที่ |
+| REG-01 | P2 | New route added, front-layer registry forgotten | The UI call is rejected before reaching the handler although the handler code is correct | Generate the registry from the same source that declares routes, or have a test that hits every route once | everywhere |
+| REG-02 | P2 | New permission added but not bound to any role | Nobody can reach the new feature, or worse, everyone can | One place owns the permission list, everything else is generated from it, with a test that every permission has a role | everywhere |
+| REG-03 | P2 | New status value in code but not in the lookup table | New rows show blank or raw codes on screen | New values go into both code and lookup table in the same commit, via a re-runnable migration | everywhere |
+| REG-04 | P2 | Incomplete dependency registration | Fails only at runtime, on a path nobody has called yet | A build-time test that resolves the dependencies of every endpoint, instead of waiting for users to find it | everywhere |
+| REG-05 | P2 | Migration order from a hand-maintained list | A file added but not listed is skipped silently | Order comes from the file name or file content, with a check that every file has run | RDBMS |
+| REG-06 | P2 | Registry deployed separately from code | Code goes out first, registry later; things break in between | Ship the registry in the same commit and artifact as the code, or check compatibility at startup and stop on mismatch | everywhere |
+| REG-07 | P3 | Hand-written registry nobody checks | The file and reality have diverged for months unnoticed | Make it generated; if that is truly impossible, a test compares the list with reality on every build | everywhere |
+| REG-08 | P2 | New flag without a default in every environment | Works in dev, missing in prod because prod's config file lacks the key | Every flag has a safe default in code, and startup reports the values actually in use | everywhere |
 
 ---
 
-## TOOL — ค่าเริ่มต้นของเครื่องมือที่ทำร้ายคุณ (11)
+## TOOL — Tool defaults that hurt you (11)
 
-| ID | P | Hell | อาการ | กฎแทน | ใช้กับ |
+| ID | P | Hell | Symptom | Rule instead | Applies to |
 |---|---|---|---|---|---|
-| TOOL-01 | P2 | สคริปต์รันไฟล์โดยไม่ระบุ codepage | ข้อความไทยกลายเป็นตัวประหลาดฝังอยู่ในตัว object ถาวร แก้ทีหลังไม่ได้เพราะต้นฉบับหายแล้ว | ทุกคำสั่งที่รันไฟล์ต้องระบุ encoding อย่างชัดเจน และมีไฟล์ทดสอบที่มีข้อความไทยอยู่ในชุด smoke test | ทุกที่ |
-| TOOL-02 | P2 | การ deploy ทับไฟล์คอนฟิกของปลายทาง | ค่าที่ตั้งไว้บนเครื่องจริงหายทุกครั้งที่ deploy ระบบขึ้นไม่ได้ทั้งตัว | ถ้าตั้งใจให้คอนฟิกมากับ artifact ต้องเขียน ADR ว่าตั้งใจและใครดูแล ถ้าไม่ได้ตั้งใจ ให้กันออกจากการ publish และย้ายค่าที่ต่างตามสภาพแวดล้อมออกไปนอก artifact | ทุกที่ |
-| TOOL-03 | P2 | ติดตั้ง dependency ขณะที่ process ยังถือไฟล์อยู่ | ติดตั้งเสียหายครึ่งทางบนระบบที่ล็อกไฟล์ แล้วอาการหลังจากนั้นสุ่มจนหาสาเหตุไม่เจอ | หยุด process ที่ถือไฟล์ก่อนติดตั้งเสมอ และให้ CI ติดตั้งบนโฟลเดอร์สะอาดทุกครั้ง | ทุกที่ |
-| TOOL-04 | P1 | เครื่องมือคืนสถานะสำเร็จทั้งที่ล้มเหลว | CI เขียวแต่ของไม่ขึ้น เพราะสคริปต์ไม่ได้ตรวจรหัสผลลัพธ์ หรือเครื่องมือคืนค่าสำเร็จเสมอ | ตรวจรหัสผลลัพธ์ทุกขั้น และมีการยืนยันบนผลลัพธ์จริง ไม่ใช่แค่ว่าคำสั่งรันจบ | ทุกที่ |
-| TOOL-05 | P2 | ตัวจัดการซอร์สแปลงตัวจบบรรทัดให้เอง | สคริปต์ที่รันได้บนเครื่องหนึ่ง พังบนอีกระบบด้วยข้อความผิดพลาดที่อ่านไม่ออก | บังคับตัวจบบรรทัดของไฟล์ที่ต้องรันไว้ในไฟล์ตั้งค่าของ repo และมี CI ที่รันสคริปต์นั้นบนระบบเป้าหมายจริง | ทุกที่ |
-| TOOL-06 | P3 | เครื่องมือตรวจใช้ engine คนละตัวกับที่กฎเขียนไว้ | กฎถูกอ่านไม่ผ่านแล้วตัวรันกลืนข้อผิดพลาด ด่านตรวจเลยผ่านทุกอย่างโดยไม่มีใครรู้ | ประกาศ engine ที่กฎต้องการไว้กับกฎนั้น และให้ CI ล้มทันทีเมื่อ pattern ใดถูกปฏิเสธ ไม่ใช่ข้ามไป | ทุกที่ |
-| TOOL-07 | P3 | ตัวจัดรูปแบบของ editor บันทึกไฟล์คนละแบบกับ repo | diff เต็มไปด้วยบรรทัดที่ไม่มีใครตั้งใจแก้ จนรีวิวของจริงไม่ได้ | มีไฟล์ตั้งค่าที่ editor ทุกตัวอ่านได้อยู่ใน repo และให้ตัวตรวจรูปแบบทำงานใน CI | ทุกที่ |
-| TOOL-08 | P2 | ค่า timeout เริ่มต้นของไลบรารีไม่เคยถูกตั้ง | บางคำขอค้างยาวผิดปกติ บางคำขอตัดเร็วเกินไป โดยไม่มีใครเลือกไว้ | ตั้ง timeout ของทุก client อย่างตั้งใจ พร้อมเหตุผลสั้นๆ กำกับ | ทุกที่ |
-| TOOL-09 | P3 | locale ของเครื่องทำให้ผลลัพธ์ที่นำไปอ่านต่อเปลี่ยนรูป | สคริปต์อ่านตัวเลขหรือวันที่จากผลของอีกเครื่องมือแล้วได้ค่าผิดเฉพาะบางเครื่อง | ตั้ง locale ให้คงที่ในสคริปต์ หรือขอผลลัพธ์ในรูปแบบที่ไม่ขึ้นกับ locale เช่น JSON | ทุกที่ |
-| TOOL-10 | P2 | ไฟล์ที่เครื่องมือสร้างปนกับไฟล์ที่คนแก้มือ | รันสร้างใหม่ทีการแก้ด้วยมือหายไป หรือคนแก้ไฟล์ที่จะถูกทับรอบหน้า | แยกไฟล์ที่สร้างอัตโนมัติออกจากไฟล์ที่แก้มืออย่างชัดเจน ใส่หัวไฟล์บอกว่าห้ามแก้ และให้ CI ตรวจว่าสร้างใหม่แล้วไม่มีความต่าง | ทุกที่ |
-| TOOL-11 | P2 | คิวงานหรือตัวจัด background job เก็บงานที่ล้มไว้ตลอดไปตามค่าเริ่มต้น | ฐานข้อมูลของคิวโตไม่หยุดจนดิสก์เต็ม ซึ่งมักเป็นดิสก์เดียวกับฐานหลัก งานสำเร็จหมดอายุเอง แต่งานล้มไม่มีวันหมด และทุกครั้งที่ปลายทางล่ม retry หลายสิบครั้งต่องานจะเขียน state ถล่มลงไป (ตัวอย่างจริง: Hangfire เก็บงานล้ม 2.86 ล้านงาน state 557 ล้านแถว ฐาน 655 GB) | ตอนนำมาใช้ ตั้งอายุของงานที่ล้ม (เช่น 14–30 วัน) และเพดาน retry ต่อชนิดงานอย่างตั้งใจ พร้อมเหตุผลกำกับ · วัดขนาดฐานของคิวคู่กับพื้นที่ดิสก์ แล้วตั้ง alert | ทุกที่ |
+| TOOL-01 | P2 | Scripts run files without specifying a codepage | Non-ASCII text (e.g. Thai) becomes mojibake baked permanently into objects; cannot be repaired later because the original is gone | Every command that runs a file states its encoding explicitly, and the smoke test set includes a file with non-ASCII text | everywhere |
+| TOOL-02 | P2 | Deploy overwrites the target's config files | Settings on the real machine vanish on every deploy and the system will not start | If config is meant to ship with the artifact, write an ADR saying so and who owns it; if not, exclude it from publish and move environment-specific values outside the artifact | everywhere |
+| TOOL-03 | P2 | Installing dependencies while a process holds the files | Half-broken install on systems with file locking, followed by random symptoms nobody can trace | Always stop processes holding the files before installing, and have CI install into a clean folder every time | everywhere |
+| TOOL-04 | P1 | Tool reports success when it failed | CI is green but nothing shipped, because the script did not check exit codes or the tool always returns success | Check the exit code of every step and verify the actual result, not just that the command finished | everywhere |
+| TOOL-05 | P2 | Source control converts line endings on its own | A script that runs on one machine fails on another with an unreadable error | Pin line endings for executable files in the repo's config file, and have CI run the script on the real target system | everywhere |
+| TOOL-06 | P3 | Checker uses a different engine from the one the rules were written for | Rules fail to parse, the runner swallows the error, and the gate passes everything unnoticed | Declare the required engine with the rules, and have CI fail immediately when any pattern is rejected, not skip it | everywhere |
+| TOOL-07 | P3 | Editor formatter saves files differently from the repo | Diffs full of unintended lines make real review impossible | A config file every editor reads, kept in the repo, and a format check in CI | everywhere |
+| TOOL-08 | P2 | Library default timeouts never set | Some requests hang abnormally long, others are cut too early, and nobody chose either | Set every client's timeout deliberately, with a short reason | everywhere |
+| TOOL-09 | P3 | Machine locale changes output that is parsed downstream | A script reading numbers or dates from another tool's output gets wrong values on some machines only | Pin the locale in the script, or request locale-independent output such as JSON | everywhere |
+| TOOL-10 | P2 | Generated files mixed with hand-edited files | Regeneration wipes manual edits, or people edit files that will be overwritten next run | Separate generated files clearly, add a do-not-edit header, and have CI check that regeneration produces no diff | everywhere |
+| TOOL-11 | P2 | Job queue / background job runner keeps failed jobs forever by default | The queue database grows until the disk fills, often the same disk as the main database. Succeeded jobs expire, failed ones never do, and every downstream outage makes dozens of retries per job write state en masse (real case: Hangfire kept 2.86 million failed jobs, 557 million state rows, a 655 GB database) | When adopting it, deliberately set a failed-job expiry (e.g. 14–30 days) and a retry cap per job type, with reasons. Measure queue database size alongside disk space and alert on it | everywhere |
 ---
 
-## MOBILE — แอปมือถือที่ทำงานตอนไม่มีเน็ต (13)
+## MOBILE — Mobile apps that work offline (13)
 
-| ID | P | Hell | อาการ | กฎแทน | ใช้กับ |
+| ID | P | Hell | Symptom | Rule instead | Applies to |
 |---|---|---|---|---|---|
-| MOBILE-01 | P1 | คิวงานออฟไลน์เก็บไว้ในหน่วยความจำ | ผู้ใช้กดบันทึกตอนไม่มีเน็ต แอปถูกระบบปิดระหว่างพักหน้าจอ งานหายทั้งคิวโดยไม่มีใครรู้ ผู้ใช้เชื่อว่าบันทึกแล้วเพราะจอเขียว | คิวต้องอยู่บนดิสก์ของเครื่อง (SQLite/ไฟล์) และเขียนลงคิวให้สำเร็จ *ก่อน* ตอบผู้ใช้ว่าบันทึกแล้ว ห้ามถือว่าส่งสำเร็จจนกว่าเซิร์ฟเวอร์จะตอบรับ | mobile |
-| MOBILE-02 | P1 | กุญแจกันซ้ำถูกสร้างตอนจะส่ง ไม่ใช่ตอนผู้ใช้กด | เน็ตหลุดกลางทาง แอปส่งใหม่แล้วสร้างกุญแจใหม่ เซิร์ฟเวอร์มองเป็นสองรายการ ยอดถูกตัดสองครั้ง | สร้างกุญแจกันซ้ำ ณ วินาทีที่ผู้ใช้กด เก็บลงคิวพร้อมงาน และใช้กุญแจเดิมทุกครั้งที่ส่งซ้ำ แม้แอปจะถูกปิดไปแล้วเปิดใหม่ | mobile |
-| MOBILE-03 | P1 | ใช้สถานะ "มีสัญญาณ" เป็นหลักฐานว่าส่งสำเร็จ | เครื่องเกาะ Wi-Fi ที่ไม่มีทางออกอินเทอร์เน็ต แอปเห็นว่าออนไลน์จึงลบงานออกจากคิว ข้อมูลหายเงียบ | หลักฐานเดียวที่นับคือคำตอบจากเซิร์ฟเวอร์ ลบงานออกจากคิวได้ต่อเมื่อได้รับการยืนยัน สถานะการเชื่อมต่อใช้ตัดสินใจว่า *จะลอง* เท่านั้น | mobile |
-| MOBILE-04 | P1 | เรียงลำดับเหตุการณ์ด้วยเวลาของเครื่อง | นาฬิกาเครื่องเพี้ยนหรือผู้ใช้ตั้งเอง งานที่ทำทีหลังได้เวลาน้อยกว่า พอ sync แล้วของเก่าทับของใหม่ | ลำดับต้องมาจากฝั่งเซิร์ฟเวอร์ (เลขลำดับหรือเวลาที่เซิร์ฟเวอร์ประทับ) เวลาเครื่องเก็บไว้แสดงผลได้ แต่ห้ามใช้ตัดสินว่าอะไรมาก่อน | mobile |
-| MOBILE-05 | P1 | ใช้ "ของหลังสุดชนะ" กับจำนวนหรือเงิน | สองเครื่องแก้จำนวนคนละค่า ตัวที่ sync ทีหลังทับตัวแรก ยอดหายไปโดยไม่มีใครเห็นว่าเคยมี | ฟิลด์ที่เป็นจำนวนหรือเงินต้องแก้แบบส่วนต่าง (บวก/ลบ) หรือมีการตรวจเวอร์ชันแล้วปฏิเสธถ้าไม่ตรง ห้ามให้ค่าล่าสุดทับทั้งก้อน | mobile |
-| MOBILE-06 | P2 | ตรวจเจอชนกันแล้วเงียบ ไม่มีใครได้รู้ | ระบบเลือกฝั่งใดฝั่งหนึ่งเองแล้วเดินต่อ ผู้ใช้ที่เสียของไปไม่เคยรู้ว่าเคยกรอกอะไรไว้ | ทุกครั้งที่ชนกันต้องบันทึกไว้ทั้งสองฝั่ง และถ้ากฎธุรกิจตัดสินแทนไม่ได้ ต้องแสดงให้คนเลือก ห้ามให้โปรแกรมเดาแทนแบบไม่ทิ้งร่องรอย | mobile |
-| MOBILE-07 | P2 | ไม่มีที่พักงานที่ล้มถาวร | งานที่เซิร์ฟเวอร์ปฏิเสธถาวร (ข้อมูลไม่ผ่านด่าน) ถูกลองใหม่ตลอดไป กินแบตและบังคิวงานที่ยังส่งได้ | แยกความล้มที่ลองใหม่ได้ออกจากที่ลองใหม่ไม่ได้ ตัวที่ลองใหม่ไม่ได้ให้ย้ายไปที่พักพร้อมเหตุผล และมีทางให้คนเห็นว่ามีของค้างอยู่ | mobile |
-| MOBILE-08 | P2 | ส่งข้อมูลทั้งตารางทุกครั้งที่ sync | ผู้ใช้ในพื้นที่สัญญาณอ่อน sync ไม่จบสักที และค่าเน็ตบานปลาย | ส่งเฉพาะสิ่งที่เปลี่ยน โดยใช้จุดอ้างอิงที่เซิร์ฟเวอร์ให้มา และออกแบบให้ sync ที่ขาดกลางคัน ทำต่อจากจุดเดิมได้ | mobile |
-| MOBILE-09 | P1 | อ่านค่าจากเครื่องยิงบาร์โค้ดโดยไม่รอตัวจบ | เครื่องยิงส่งอักขระเหมือนคีย์บอร์ด ถ้าอ่านทีละตัวจะได้รหัสขาดครึ่ง กลายเป็นรหัสของอีกชิ้น ที่บังเอิญเป็นคำนำหน้ากัน | รับค่าเป็นก้อนโดยรอตัวจบบรรทัด และตรวจความยาวกับรูปแบบก่อนใช้ ห้ามยิงงานจากค่าที่ยังไม่จบ | mobile |
-| MOBILE-10 | P2 | ไม่มีการทำงานต่อหลังแอปถูกพักหรือถูกฆ่า | ระบบปฏิบัติการพักแอประหว่าง sync งานค้างครึ่งทาง พอเปิดใหม่ก็เริ่มนับหนึ่งหรือทำซ้ำท่อนที่ทำไปแล้ว | ทุกงานยาวต้องบันทึกว่าไปถึงไหนแล้วลงดิสก์ และทำต่อจากจุดนั้นได้ ทดสอบด้วยการฆ่าแอปกลางทางจริง ๆ | mobile |
-| MOBILE-11 | P2 | แอปคนละเวอร์ชันคุยกับสัญญาเดียวกันโดยไม่มีด่าน | ผู้ใช้ที่ยังไม่อัปเดตส่งข้อมูลรูปแบบเก่าเข้ามา เซิร์ฟเวอร์ตีความผิดแล้วบันทึกค่าที่ผิดเงียบ ๆ | ทุกคำขอต้องบอกเวอร์ชันแอปและเวอร์ชันสัญญา ฝั่งเซิร์ฟเวอร์ปฏิเสธเวอร์ชันที่รองรับไม่ได้ พร้อมข้อความที่บอกผู้ใช้ให้อัปเดต | mobile |
-| MOBILE-12 | P1 | เก็บโทเคนหรือข้อมูลส่วนบุคคลไว้ในที่เก็บธรรมดาของแอป | เครื่องหายหรือถูกรูท ข้อมูลอ่านออกได้ทันที และไม่มีใครรู้ว่ารั่วไปแล้ว | ความลับต้องอยู่ในที่เก็บที่ระบบปฏิบัติการเข้ารหัสให้ ข้อมูลส่วนบุคคลที่ไม่จำเป็นต้องอยู่บนเครื่อง ต้องลบเมื่อจบงาน และล้างทั้งหมดตอนออกจากระบบ | mobile |
-| MOBILE-13 | P3 | ทดสอบแต่ทางที่ทุกอย่างสำเร็จ | บั๊กของงานออฟไลน์อยู่ที่ลำดับ การส่งซ้ำ และการสลับกันของเหตุการณ์ ซึ่งไม่มีทางเจอจากเทสทางสุข | ต้องมีเทสที่จงใจสลับลำดับ ส่งซ้ำ ตัดเน็ตกลางทาง และฆ่าแอประหว่างงาน อย่างน้อยหนึ่งชุดต่อเส้นทางที่เขียนข้อมูล | mobile |
+| MOBILE-01 | P1 | Offline queue kept in memory | The user saves while offline, the OS kills the app in the background, and the whole queue is lost unnoticed; the user believes it saved because the screen went green | The queue lives on device storage (SQLite/file) and is written successfully *before* telling the user it is saved; nothing counts as sent until the server acknowledges it | mobile |
+| MOBILE-02 | P1 | Idempotency key created at send time, not at tap time | The connection drops mid-request, the app resends with a new key, the server sees two records and charges twice | Create the idempotency key the moment the user taps, store it in the queue with the job, and reuse it on every resend, even after the app is killed and reopened | mobile |
+| MOBILE-03 | P1 | "Has signal" used as proof of delivery | The device joins Wi-Fi with no internet route, the app thinks it is online and drops jobs from the queue; data is lost silently | The only proof is a server response; remove a job from the queue only after confirmation. Connectivity status decides only whether to *try* | mobile |
+| MOBILE-04 | P1 | Ordering events by device time | The device clock is off or user-set, later work gets an earlier timestamp, and after sync old data overwrites new | Order comes from the server (sequence number or server timestamp). Device time may be shown but never decides what came first | mobile |
+| MOBILE-05 | P1 | Last-write-wins on quantities or money | Two devices edit a quantity to different values, the later sync overwrites the first, and the amount disappears without anyone seeing it existed | Quantity and money fields change by delta (add/subtract) or with a version check that rejects mismatches; never let the latest value overwrite the whole thing | mobile |
+| MOBILE-06 | P2 | Conflicts detected but silently resolved | The system picks a side and moves on; the user who lost data never learns what they entered | Record both sides of every conflict, and when business rules cannot decide, show it to a person; never let the program guess without a trace | mobile |
+| MOBILE-07 | P2 | No parking place for permanently failed jobs | Jobs the server permanently rejects (validation failures) retry forever, draining battery and blocking jobs that could still go through | Separate retryable from non-retryable failures; move non-retryable ones to a dead-letter area with the reason, and let people see that something is stuck | mobile |
+| MOBILE-08 | P2 | Sending whole tables on every sync | Users in weak-signal areas never finish syncing, and data costs balloon | Send only changes, using a server-issued checkpoint, and make interrupted syncs resume from where they stopped | mobile |
+| MOBILE-09 | P1 | Reading barcode scanner input without waiting for the terminator | The scanner types like a keyboard; reading character by character yields a half code that happens to be another item's prefix | Read the value as a whole by waiting for the line terminator, and validate length and format before use; never act on an incomplete value | mobile |
+| MOBILE-10 | P2 | No resumption after the app is suspended or killed | The OS suspends the app mid-sync; on reopen the job starts over or repeats completed parts | Every long job persists its progress to disk and resumes from there; test by actually killing the app mid-job | mobile |
+| MOBILE-11 | P2 | Different app versions talk to the same contract with no gate | Users who have not updated send old-format data; the server misreads it and stores wrong values silently | Every request states the app version and contract version; the server rejects unsupported versions with a message telling the user to update | mobile |
+| MOBILE-12 | P1 | Tokens or personal data in plain app storage | A lost or rooted device exposes the data immediately, and nobody knows it leaked | Secrets go in OS-encrypted secure storage; personal data not needed on the device is deleted when the task ends, and everything is wiped on logout | mobile |
+| MOBILE-13 | P3 | Testing only the happy path | Offline bugs live in ordering, resends and interleaved events, which happy-path tests never hit | At least one test set per write path that deliberately reorders, resends, cuts the network mid-request, and kills the app mid-job | mobile |
 
-## ML — โมเดลที่ผิดโดยไม่มีใครเห็น (13)
+## ML — Models that are wrong without anyone noticing (13)
 
-| ID | P | Hell | อาการ | กฎแทน | ใช้กับ |
+| ID | P | Hell | Symptom | Rule instead | Applies to |
 |---|---|---|---|---|---|
-| ML-01 | P1 | ฟีเจอร์พาข้อมูลอนาคตเข้ามาตอนเทรน | คะแนนตอนทดสอบสวยผิดปกติ พอขึ้นใช้จริงแย่ลงทันที เพราะตอนทำนายจริงยังไม่มีค่าที่โมเดลเคยเห็น | ทุกฟีเจอร์ต้องตอบได้ว่า ณ วินาทีที่ต้องทำนาย ค่านี้มีอยู่แล้วหรือยัง ถ้าตอบไม่ได้ให้ตัดออก และทดสอบด้วยการตัดข้อมูลตามเวลา ไม่ใช่สุ่มแถว | ML |
-| ML-02 | P1 | แบ่งชุดเทรน/ทดสอบด้วยการสุ่มแถว ทั้งที่ข้อมูลมีเวลาหรือมีกลุ่ม | แถวของลูกค้าคนเดียวกันหรือช่วงเวลาเดียวกันกระจายอยู่ทั้งสองฝั่ง โมเดลจึงเหมือนเคยเห็นคำตอบมาก่อน | แบ่งตามแกนที่ของจริงแยกกัน — ตามเวลาถ้าใช้ทำนายอนาคต ตามกลุ่มถ้าแถวไม่เป็นอิสระต่อกัน และเขียนเหตุผลของการแบ่งไว้คู่กับผล | ML |
-| ML-03 | P1 | ขั้นเตรียมข้อมูลตอนเทรนไม่ตรงกับตอนใช้งาน | ค่าที่ป้อนเข้าโมเดลจริงคนละสเกลหรือคนละความหมายกับตอนเทรน ผลออกมาผิดโดยไม่มี error ใด ๆ | ให้โค้ดเตรียมข้อมูลชุดเดียวถูกเรียกทั้งสองทาง และมีเทสที่ป้อนแถวเดียวกันเข้าทั้งสองเส้นทาง แล้วเทียบค่าที่ได้ว่าตรงกัน | ML |
-| ML-04 | P1 | เส้นแบ่งตัดสินตั้งไว้ลอย ๆ | ค่า 0.5 ถูกใช้เพราะเป็นค่าเริ่มต้น ไม่ใช่เพราะต้นทุนของการตัดสินผิดสองแบบเท่ากัน พอสัดส่วนข้อมูลเปลี่ยน เส้นเดิมก็ผิดโดยไม่มีใครรู้ | เส้นแบ่งต้องมาจากต้นทุนของการผิดแต่ละแบบที่เขียนไว้เป็นตัวเลข และคำนวณใหม่ทุกครั้งที่เทรนใหม่ ห้ามฝังเป็นค่าคงที่ | ML |
-| ML-05 | P2 | ไม่มีการเฝ้าว่าข้อมูลขาเข้าเปลี่ยนไปจากตอนเทรน | โมเดลค่อย ๆ แย่ลงเป็นเดือนโดยไม่มีสัญญาณ กว่าจะรู้ก็ตอนมีคนบ่น | เก็บการกระจายของฟีเจอร์ตอนเทรนไว้เป็นฐาน แล้วเทียบกับของจริงตามรอบ พร้อมเกณฑ์ที่ทำให้เกิดการแจ้งเตือน ไม่ใช่แค่ทำแดชบอร์ดไว้ดู | ML |
-| ML-06 | P2 | ผลการทดลองสร้างซ้ำไม่ได้ | อีกหกเดือนอยากรู้ว่าโมเดลที่ใช้อยู่เทรนจากอะไร แล้วไม่มีใครตอบได้ ย้อนกลับก็ไม่ได้ | ผูกเวอร์ชันของข้อมูล โค้ดเตรียมข้อมูล พารามิเตอร์ และค่าสุ่ม เข้ากับตัวโมเดลที่ปล่อยออกไป ให้สร้างชุดเทรนเดิมขึ้นมาใหม่ได้ | ML |
-| ML-07 | P2 | วัดด้วยตัวเลขเดียวบนข้อมูลที่ไม่สมดุล | ความแม่น 97% ฟังดูดี ทั้งที่เดาว่า "ไม่ใช่" ทุกครั้งก็ได้ 97% เท่ากัน | เลือกตัวชี้วัดจากสิ่งที่ธุรกิจแพ้ไม่ได้ และรายงานคู่กับผลของตัวเดาแบบง่ายที่สุดเสมอ | ML |
-| ML-08 | P3 | ไม่มีของง่าย ๆ ไว้เทียบ | ไม่มีใครรู้ว่าโมเดลดีกว่ากฎ if-else สามบรรทัดหรือเปล่า จึงเลิกใช้ก็ไม่กล้า | ทุกงานต้องมีตัวเทียบที่ไม่ใช่ ML และรายงานผลคู่กันทุกครั้ง ถ้าชนะไม่ชัดให้ใช้ของง่ายกว่า | ML |
-| ML-09 | P1 | เทรนทับด้วยข้อมูลที่ถูกคัดมาโดยโมเดลตัวเดิม | โมเดลเห็นแต่เคสที่ตัวเองเคยอนุมัติ ความผิดพลาดเดิมจึงถูกยืนยันซ้ำและขยายตัวขึ้นทุกรอบ | เก็บผลของเคสที่โมเดลปฏิเสธไว้ด้วย หรือสุ่มปล่อยบางส่วนออกนอกกฎเพื่อให้ยังมีข้อมูลอีกด้าน และเขียนไว้ว่าชุดเทรนถูกคัดมาอย่างไร | ML |
-| ML-10 | P2 | ไม่มีทางปิดโมเดลกลับไปใช้กฎเดิม | โมเดลเริ่มให้ผลเพี้ยนตอนตีสาม แล้วไม่มีใครหยุดมันได้นอกจากปิดทั้งระบบ | ต้องมีสวิตช์ที่สลับกลับไปใช้กฎเดิมหรือค่าปลอดภัยได้ในนาทีเดียว และทดสอบการสลับนั้นจริงก่อนขึ้นใช้ | ML |
-| ML-11 | P1 | ข้อมูลส่วนบุคคลติดเข้าไปในชุดเทรน | ชื่อ เบอร์ หรือเลขบัตรกลายเป็นส่วนหนึ่งของโมเดล ดึงกลับออกมาได้ และลบทีหลังไม่ได้ | ตัดหรือแทนที่ข้อมูลระบุตัวตนก่อนเข้าชุดเทรนเสมอ พร้อมรายการฟิลด์ที่ตรวจแล้วว่าตัดอะไรออกบ้าง และเก็บหลักฐานการตรวจไว้ | ML |
-| ML-12 | P2 | ผลของโมเดลที่กระทบคนไม่มีคำอธิบายและไม่มีทางทักท้วง | ผู้ใช้ถูกปฏิเสธโดยไม่มีใครบอกได้ว่าเพราะอะไร และไม่มีช่องให้แย้ง | ทุกผลที่กระทบคนต้องบันทึกเหตุผลที่อ่านออกไว้คู่กัน และมีเส้นทางให้คนทบทวนใหม่ได้ | ML |
-| ML-13 | P2 | ไม่รู้ว่าผลแต่ละครั้งมาจากโมเดลเวอร์ชันไหน | พอผลผิดก็สืบไม่ได้ว่าเกิดจากโมเดลตัวไหน แก้แล้วก็ไม่รู้ว่าแก้ตรงจุดหรือเปล่า | บันทึกเวอร์ชันโมเดลและเวอร์ชันชุดฟีเจอร์ไว้กับผลทุกครั้งที่เขียนลงระบบ | ML |
+| ML-01 | P1 | Features leak future data into training | Suspiciously good test scores that drop immediately in production, because values the model saw in training do not exist yet at prediction time | Every feature must answer whether its value exists at the moment of prediction; if not, drop it. Validate with time-based splits, not random rows | ML |
+| ML-02 | P1 | Random row split on data with time or group structure | Rows from the same customer or period land on both sides, so the model has effectively seen the answers | Split along the axis that separates reality: by time when predicting the future, by group when rows are not independent; record the reason with the results | ML |
+| ML-03 | P1 | Training preprocessing differs from serving | Production inputs are on a different scale or meaning from training; outputs are wrong with no error at all | One preprocessing code path called by both, with a test that feeds the same row through both paths and compares the values | ML |
+| ML-04 | P1 | Arbitrary decision threshold | 0.5 is used because it is the default, not because both error types cost the same; when class balance shifts the old threshold is silently wrong | Derive the threshold from the written-down numeric cost of each error type and recompute it on every retrain; never hard-code it | ML |
+| ML-05 | P2 | No monitoring of input drift from training | The model degrades for months with no signal; found only when someone complains | Store training feature distributions as a baseline, compare against live data on a schedule, with thresholds that trigger alerts, not just a dashboard | ML |
+| ML-06 | P2 | Experiments cannot be reproduced | Six months later nobody can say what the deployed model was trained on, or roll back | Bind data version, preprocessing code, parameters and random seeds to each released model so the training set can be rebuilt | ML |
+| ML-07 | P2 | A single metric on imbalanced data | 97% accuracy sounds good, but always guessing "no" also scores 97% | Choose metrics from what the business cannot afford to lose, and always report them next to the simplest baseline | ML |
+| ML-08 | P3 | No simple baseline to compare against | Nobody knows whether the model beats a three-line if-else, so nobody dares retire it | Every task has a non-ML baseline reported alongside every time; if the model does not clearly win, use the simpler one | ML |
+| ML-09 | P1 | Retraining on data selected by the same model | The model sees only cases it approved, so its errors are confirmed and amplified each round | Keep outcomes for cases the model rejected, or randomly let some through outside the rule to keep the other side of the data, and document how the training set was selected | ML |
+| ML-10 | P2 | No way to switch the model off and fall back to the old rule | The model goes haywire at 3 a.m. and nobody can stop it short of shutting the whole system | A switch that falls back to the old rule or a safe value within a minute, with the switch tested for real before launch | ML |
+| ML-11 | P1 | Personal data in the training set | Names, phone numbers or ID numbers become part of the model, are extractable, and cannot be removed later | Always remove or replace identifying data before it enters the training set, with a list of fields checked and what was removed, and keep evidence of the check | ML |
+| ML-12 | P2 | Model outcomes affecting people with no explanation and no appeal | Users are rejected and nobody can say why or offer a way to contest | Store a readable reason with every outcome that affects a person, and provide a path for human review | ML |
+| ML-13 | P2 | Unknown which model version produced each result | When a result is wrong, nobody can trace which model caused it or verify a fix hit the right spot | Record model version and feature-set version with every result written to the system | ML |
 
-## PDPA — ข้อมูลส่วนบุคคลที่ถือไว้โดยไม่มีสิทธิ์ (10)
+## PDPA — Personal data held without a lawful basis (PDPA, GDPR) (10)
 
-> หมวดนี้เป็นรายการทางวิศวกรรม **ไม่ใช่คำแนะนำทางกฎหมาย** — สิ่งที่เขียนไว้คือสิ่งที่ต้องมีในระบบ
-> เพื่อให้ทำตามกฎหมายได้ ไม่ใช่การตีความกฎหมาย ให้ที่ปรึกษากฎหมายตัดสินขอบเขตจริงเสมอ
+> This category is an engineering list, **not legal advice**: it states what a system must have in order
+> to comply, not an interpretation of the law. Always let legal counsel decide the actual scope.
 >
-> อ้างอิง: พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 และประกาศของคณะกรรมการคุ้มครองข้อมูลส่วนบุคคล
-> ตัวบท <https://www.pdpc.or.th/1540/> · คู่มือประเมินความเสี่ยงและแจ้งเหตุละเมิด
-> <https://www.pdpc.or.th/pdpc-book/> · ประกาศในราชกิจจานุเบกษา
-> <https://www.ratchakitcha.soc.go.th/DATA/PDF/2565/E/140/T_0028.PDF>
+> References: Thailand's Personal Data Protection Act B.E. 2562 (2019) and the notifications of its
+> Personal Data Protection Committee: act text <https://www.pdpc.or.th/1540/> · risk assessment and
+> breach notification guide <https://www.pdpc.or.th/pdpc-book/> · Royal Gazette notification
+> <https://www.ratchakitcha.soc.go.th/DATA/PDF/2565/E/140/T_0028.PDF>. The EU's GDPR sets the same
+> engineering obligations (lawful basis, consent, retention, erasure, access, records of processing,
+> processors, breach notification, special categories, purpose limitation).
 >
-> **ที่มาของตัวเลข 72 ชั่วโมงใน `PDPA-08`:** เปิดไฟล์ราชกิจจานุเบกษาตรง ๆ ไม่สำเร็จ (ตอบ 403)
-> จึงอ่านจากคำอธิบายของแหล่งรองที่ตรงกันสามแหล่ง (IAPP · DLA Piper · Nishimura & Asahi)
-> ซึ่งอ้างมาตรา 37(4) และประกาศหลักเกณฑ์ฯ ที่มีผล 15 ธ.ค. 2565
+> **Source of the 72-hour figure in `PDPA-08`:** the Royal Gazette file could not be opened directly (403),
+> so it was taken from three consistent secondary sources (IAPP · DLA Piper · Nishimura & Asahi), which cite
+> PDPA Section 37(4) and the breach notification rules effective 15 Dec 2022. GDPR Article 33 sets the
+> same 72-hour window.
 >
-> **ตรวจเพิ่มเมื่อ 2026-12-08:** อ่านมาตรา 37(4) จากคำแปลภาษาอังกฤษอย่างไม่เป็นทางการที่เผยแพร่บนเว็บไซต์กระทรวงดิจิทัลเพื่อเศรษฐกิจและสังคม
-> <https://www.mdes.go.th/law/detail/3577> ข้อความตรงกับ `PDPA-08`: แจ้งสำนักงานโดยไม่ชักช้า และภายใน 72 ชั่วโมงนับแต่ทราบเหตุเท่าที่ทำได้
-> เว้นแต่เหตุนั้นไม่น่าจะมีความเสี่ยงต่อสิทธิและเสรีภาพของบุคคล ตัวบทภาษาไทยในราชกิจจานุเบกษาและประกาศหลักเกณฑ์ฯ ยังไม่ได้เปิดอ่าน
+> **Re-checked 2026-12-08:** Section 37(4) read from the unofficial English translation published by the
+> Ministry of Digital Economy and Society <https://www.mdes.go.th/law/detail/3577> matches `PDPA-08`:
+> notify the regulator without delay and, where feasible, within 72 hours of becoming aware, unless the
+> breach is unlikely to pose a risk to individuals' rights and freedoms. The Thai text in the Royal Gazette
+> and the notification rules have not yet been read.
 
-| ID | P | Hell | อาการ | กฎแทน | ใช้กับ |
+| ID | P | Hell | Symptom | Rule instead | Applies to |
 |---|---|---|---|---|---|
-| PDPA-01 | P1 | เก็บข้อมูลส่วนบุคคลโดยไม่มีฐานที่บอกได้ว่าทำไมถึงเก็บได้ | พอมีคนถามว่าเก็บเบอร์นี้ไว้ทำไม ไม่มีใครตอบได้ และลบทีหลังก็ไม่ได้เพราะมีระบบอื่นอ้างอิงไปแล้ว | ทุกฟิลด์ที่เป็นข้อมูลส่วนบุคคลต้องมีบรรทัดกำกับว่าเก็บด้วยเหตุใดและใช้ทำอะไร ถ้าเขียนไม่ได้แปลว่าไม่ควรเก็บ ให้ตัดออกตั้งแต่หน้าจอที่รับเข้ามา | PII |
-| PDPA-02 | P1 | ขอความยินยอมแบบมัดรวมหรือติ๊กมาให้แล้ว | ผู้ใช้กดยอมรับทั้งก้อนเพื่อจะใช้งานต่อได้ ทั้งที่ในนั้นมีการใช้ข้อมูลเพื่อการตลาดปนอยู่ ความยินยอมที่ได้จึงใช้อ้างไม่ได้เมื่อมีข้อพิพาท | แยกความยินยอมตามวัตถุประสงค์ ค่าเริ่มต้นต้องไม่ติ๊ก และปฏิเสธข้อที่ไม่จำเป็นได้โดยยังใช้งานหลักได้ พร้อมเก็บหลักฐานว่ายอมรับข้อความรุ่นไหนเมื่อไร | PII |
-| PDPA-03 | P2 | ไม่มีระยะเวลาเก็บที่ผูกกับวัตถุประสงค์ | ข้อมูลจากงานที่จบไปห้าปีแล้วยังอยู่ครบ เพราะไม่มีใครกล้าลบและไม่มีเอกสารบอกว่าเก็บถึงเมื่อไร | ทุกชุดข้อมูลต้องมีระยะเวลาเก็บที่อ้างวัตถุประสงค์หรือข้อกำหนดทางบัญชี/กฎหมายได้ และมีงานที่ลบหรือทำให้ระบุตัวตนไม่ได้เมื่อครบกำหนดจริง | PII |
-| PDPA-04 | P1 | คำขอลบไปไม่ถึงสำเนาทุกที่ | ลบจากตารางหลักแล้ว แต่ยังอยู่ใน backup, log, แคชรายงาน และสำเนาที่ทีมเอาไปทดสอบ เจ้าของข้อมูลได้รับแจ้งว่าลบแล้วทั้งที่ยังอยู่ | ทำบัญชีว่าข้อมูลชุดนี้ไปอยู่ที่ไหนบ้าง แล้วให้คำขอลบเดินครบทุกที่ในบัญชีนั้น ที่ที่ลบทันทีไม่ได้ (เช่น backup) ต้องระบุว่าจะหมดอายุเมื่อไรและกันไม่ให้ถูกกู้กลับมาใช้ | PII |
-| PDPA-05 | P2 | ไม่มีทางให้เจ้าของข้อมูลขอดูหรือขอสำเนาของตัวเอง | พอมีคนขอ ทีมต้องไล่ query มือจากหลายระบบ ใช้เวลาเป็นสัปดาห์และไม่มีใครรู้ว่าครบหรือยัง | มีเส้นทางเดียวที่รวบรวมข้อมูลของคนคนหนึ่งจากทุกระบบได้ พร้อมบันทึกว่าใครขอเมื่อไรและส่งอะไรไป | PII |
-| PDPA-06 | P2 | ไม่มีบันทึกว่าระบบไหนใช้ข้อมูลส่วนบุคคลทำอะไรบ้าง | พอต้องตอบผู้ตรวจหรือประเมินความเสี่ยง ต้องเริ่มไล่จากศูนย์ทุกครั้ง และตอบไม่ตรงกันในแต่ละรอบ | เก็บบันทึกกิจกรรมการประมวลผลไว้เป็นไฟล์ในที่เดียวกับโค้ด ระบุชุดข้อมูล วัตถุประสงค์ ผู้รับ และระยะเวลาเก็บ แล้วอัปเดตพร้อมกับการเปลี่ยน schema | PII |
-| PDPA-07 | P1 | ส่งข้อมูลให้ระบบภายนอกโดยไม่มีข้อตกลงและไม่มีบันทึก | ข้อมูลลูกค้าไหลออกไปที่ผู้ให้บริการภายนอกผ่าน integration ที่ทำไว้นานแล้ว ไม่มีใครรู้ว่าเขาเก็บไว้นานแค่ไหนหรือส่งต่อให้ใครอีก | ทุกปลายทางที่รับข้อมูลส่วนบุคคลต้องมีข้อตกลงระบุขอบเขตการใช้และการลบ และมีรายการปลายทางที่อัปเดตพร้อมโค้ด ห้ามเพิ่มปลายทางใหม่โดยไม่ผ่านรายการนี้ | PII |
-| PDPA-08 | P2 | ไม่มีขั้นตอนที่ซ้อมแล้วสำหรับแจ้งเหตุละเมิด | พอข้อมูลหลุดจริง ทีมเสียเวลาสามวันไปกับการหาว่าใครต้องตัดสินใจและต้องบอกใครบ้าง ทั้งที่กรอบเวลาแจ้งหน่วยงานกำกับคือ 72 ชั่วโมงนับแต่พบเหตุ | เขียนขั้นตอนไว้ว่าใครประเมิน ใครตัดสินใจ แจ้งใครภายในเวลาเท่าไร และเหตุแบบไหนต้องแจ้งเจ้าของข้อมูลด้วย แล้วซ้อมอย่างน้อยปีละครั้ง | PII |
-| PDPA-09 | P1 | ข้อมูลอ่อนไหวปนอยู่กับข้อมูลทั่วไปโดยไม่มีการควบคุมแยก | ประวัติสุขภาพหรือข้อมูลชีวมิติอยู่ในตารางเดียวกับชื่อที่อยู่ ใครเข้าถึงตารางได้ก็เห็นหมด | แยกที่เก็บและสิทธิ์การเข้าถึงของข้อมูลอ่อนไหวออกจากข้อมูลทั่วไป และบันทึกทุกครั้งที่มีการอ่าน ไม่ใช่แค่ตอนแก้ | PII |
-| PDPA-10 | P1 | เอาข้อมูลที่เก็บมาเพื่อเรื่องหนึ่งไปใช้อีกเรื่องโดยไม่บอก | เบอร์ที่ให้ไว้เพื่อแจ้งสถานะการจัดส่ง ถูกเอาไปใช้ส่งโปรโมชัน ผู้ใช้ไม่เคยรู้และไม่มีทางปฏิเสธเฉพาะเรื่องนั้น | การใช้เพื่อวัตถุประสงค์ใหม่ต้องแจ้งและขอใหม่ หรือมีฐานอื่นที่เขียนไว้ชัด และต้องปฏิเสธเฉพาะวัตถุประสงค์นั้นได้โดยไม่กระทบบริการหลัก | PII |
+| PDPA-01 | P1 | Collecting personal data with no stated basis for collecting it | When asked why a phone number is stored, nobody can answer, and it cannot be deleted later because other systems already reference it | Every personal-data field carries a line stating its lawful basis and purpose; if you cannot write one, do not collect it, and remove it from the input screen | PII |
+| PDPA-02 | P1 | Bundled or pre-ticked consent | Users accept everything to keep using the service, with marketing use mixed in, so the consent cannot be relied on in a dispute | Separate consent per purpose, unticked by default, with non-essential items refusable without losing core service; record which text version was accepted and when | PII |
+| PDPA-03 | P2 | No retention period tied to purpose | Data from work that ended five years ago is all still there, because nobody dares delete it and nothing says how long to keep it | Every data set has a retention period justified by purpose or accounting/legal requirement, and a job that actually deletes or anonymises it when due | PII |
+| PDPA-04 | P1 | Erasure requests do not reach every copy | Deleted from the main table but still in backups, logs, report caches and test copies; the data subject is told it is deleted while it still exists | Inventory where the data lives and have erasure requests cover every place on that inventory; where immediate deletion is impossible (e.g. backups), state when it expires and prevent it from being restored into use | PII |
+| PDPA-05 | P2 | No way for data subjects to access or get a copy of their data | Each request means hand-written queries across systems, taking weeks, with nobody sure it is complete | One path that gathers a person's data from every system, logging who asked, when, and what was sent | PII |
+| PDPA-06 | P2 | No record of which systems process personal data for what | Every auditor question or risk assessment starts from zero, with different answers each round | Keep records of processing activities as a file alongside the code, listing data set, purpose, recipients and retention, updated with schema changes | PII |
+| PDPA-07 | P1 | Sending data to external systems with no agreement and no record | Customer data flows to a third-party provider through an old integration; nobody knows how long they keep it or who they pass it to | Every destination receiving personal data has an agreement covering use and deletion, and a destination list updated with the code; no new destination without going through that list | PII |
+| PDPA-08 | P2 | No rehearsed breach notification procedure | When data actually leaks, the team spends three days working out who decides and whom to tell, while the regulator notification window is 72 hours from discovery | Write down who assesses, who decides, whom to notify within what time, and which breaches also require notifying data subjects; rehearse at least once a year | PII |
+| PDPA-09 | P1 | Sensitive data mixed with general data without separate controls | Health or biometric data sits in the same table as names and addresses; anyone with table access sees everything | Separate storage and access rights for sensitive data, and log every read, not just writes | PII |
+| PDPA-10 | P1 | Reusing data collected for one purpose for another without notice | A phone number given for delivery updates is used for promotions; the user never knew and cannot opt out of just that use | A new purpose requires notice and fresh consent, or another clearly documented lawful basis, and must be refusable on its own without affecting core service | PII |
 
-## สรุปจำนวน
+## Summary counts
 
-<!-- generate ด้วย scripts/build-summary.py ห้ามแก้มือ -->
-| หมวด | จำนวน | หมวด | จำนวน |
+<!-- generated by scripts/build-summary.py — do not edit by hand -->
+| Category | Count | Category | Count |
 |---|---|---|---|
 | ARCH | 21 | TIME | 15 |
 | SQL | 34 | FILE | 12 |
@@ -761,4 +766,4 @@
 | PERF | 16 | ML | 13 |
 | INT | 16 | PDPA | 10 |
 | JOB | 13 |  |  |
-| **รวม** | **498** | **หมวด** | **31** |
+| **Total** | **498** | **Categories** | **31** |

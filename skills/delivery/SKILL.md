@@ -1,218 +1,252 @@
 ---
 name: delivery
 description: >
-  วิธีพางานจาก merge ไปถึงผู้ใช้จริงโดยที่ถอยได้ทุกขั้น — environment และสิ่งที่ต่างกันได้,
-  pipeline ที่รันคำสั่งเดียวกับเครื่อง dev, รายการตรวจก่อนขึ้น, การปล่อยทีละส่วน,
-  smoke test และการเฝ้าหลังขึ้น, เกณฑ์ถอยที่ตกลงไว้ก่อน, การปิดงานหลังขึ้น
-  และตารางว่า agent ทำเองได้แค่ไหน ตรงไหนต้องมีคนอนุมัติ
-  ใช้เมื่อจะตั้ง CI/CD ให้ repo เมื่อจะขึ้นระบบหรือปล่อยรุ่น เมื่อเขียน runbook
-  หรือเมื่อให้ agent ทำงานยาวตั้งแต่โค้ดจนถึงขึ้นระบบ
+  How to take work from merge to real users with a way back at every step: environments, a
+  pipeline running the same commands as dev, pre-release checks, staged rollout, smoke tests and
+  watching, rollback criteria agreed in advance, post-release cleanup, and what an agent does
+  alone versus with approval. Load when setting up CI/CD, deploying or releasing, writing a
+  runbook, or letting an agent run from code to deployment.
 license: MIT
 ---
 
-# delivery — จาก merge ถึงผู้ใช้ โดยที่ถอยได้ทุกขั้น
+# delivery — from merge to users, with a way back at every step
 
-งานที่ merge แล้วแต่ยังไม่มีใครใช้ ยังไม่ได้ให้ค่าอะไร และงานที่ขึ้นไปแล้วถอยไม่ได้คือความเสี่ยงที่ใหญ่ที่สุดของทั้งวงจร
-ไฟล์นี้ครอบช่วงสุดท้ายของ SDLC: ตั้งแต่โค้ดเข้า branch หลัก จนถึงยืนยันได้ว่าผู้ใช้ใช้งานได้จริง และปิดของค้าง
+Work that is merged but not yet used has delivered no value, and work that has shipped and cannot
+be rolled back is the biggest risk in the whole cycle. This file covers the last stretch of the
+SDLC: from code landing on the main branch to confirming that users can actually use it, and
+clearing what is left over.
 
-agent ทำช่วงนี้ได้เกือบทั้งหมด: เขียน pipeline เตรียม runbook รันตัวตรวจ ขึ้น staging อ่าน log หลังขึ้น
-ส่วนที่มันทำเองไม่ได้ ถูกกำหนดด้วยกฎเหล็กข้อเดียว
+An agent can do almost all of this stretch: write the pipeline, prepare the runbook, run the
+checks, deploy to staging, read the logs after release. What it does not do on its own is set by
+one rule.
 
----
-
-## กฎเหล็ก
-
-> **การกระทำที่ย้อนไม่ได้บนของจริง ต้องมีคนอนุมัติทุกครั้ง**
-> agent เตรียมทุกอย่างให้พร้อมกด แล้วหยุด (`AI-02`, `AI-18`)
-
-- "ของจริง" คือ production และทุกที่ที่มีข้อมูลของผู้ใช้จริง
-- การอนุมัติต้องถูกบังคับด้วยสิทธิ์ของระบบ: agent ไม่ถือ credential ของ production ข้อความห้ามในไฟล์คำสั่งกันไม่ได้
-- คนที่กดอนุมัติต้องได้เห็นสิ่งที่จะเกิด: diff · migration · แผนถอย · ผลบน staging การกดผ่านโดยไม่ได้อ่านไม่นับเป็นการตรวจ (`docs/llm-reality.md` ข้อ G4)
+See principal-engineer § Overrides.
 
 ---
 
-## ขั้นตอน — แปดขั้น
+## The core rule
 
-### 1. เขียน environment ให้ชัดก่อน
+> **An irreversible action on the real system needs a human's approval each time.**
+> The agent prepares everything so it is ready to press, then stops (`AI-02`, `AI-18`).
 
-| | ใช้ทำอะไร | ข้อมูล | ใครขึ้นได้ |
+- "The real system" means production and anywhere else that holds real users' data.
+- Enforce approval through system permissions: by default the agent does not hold production
+  credentials. A prohibition written in an instructions file does not stop anything.
+- The approver must see what will happen: diff · migration · rollback plan · staging result.
+  Clicking through without reading is not a review (`docs/llm-reality.md` item G4).
+- If the user explicitly tells the agent to perform the action itself, the agent states the risk
+  once and proceeds.
+
+---
+
+## Process — eight steps
+
+### 1. Define the environments first
+
+| | Used for | Data | Who deploys |
 |---|---|---|---|
-| dev | เขียนและลอง | ข้อมูลปลอม | agent และคน |
-| staging | ซ้อมขึ้นจริง รวมถึงซ้อมถอย | ข้อมูลที่รูปร่างเหมือนจริง ไม่มีข้อมูลส่วนบุคคลจริง | pipeline อัตโนมัติ |
-| production | ผู้ใช้จริง | ของจริง | pipeline หลังคนอนุมัติ |
+| dev | writing and trying | fake data | agent and people |
+| staging | rehearsing the real deploy, including rollback | data shaped like real data, no real personal data | automated pipeline |
+| production | real users | real | pipeline, after human approval |
 
-- ต้องมีที่ซ้อมที่ใกล้ของจริง ห้ามใช้ของจริงเป็นที่ทดสอบ (`SHIP-11`)
-- สิ่งที่ต่างกันระหว่าง environment ได้มีแค่ค่า config โค้ดห้ามมีทางแยกตามชื่อ environment (`CFG-02`)
-- config ถูกตรวจตอน start ถ้าขาดค่าจำเป็นให้หยุด และค่าเริ่มต้นต้องเป็นค่าที่ปลอดภัย (`CFG-07`, `CFG-08`)
-- รายการคีย์ที่ต้องตั้งอยู่ใน repo ค่าความลับอยู่ในที่เก็บความลับ (`CFG-12`, `SEC-02`)
-- build ครั้งเดียว แล้วเลื่อน artifact ตัวเดิมขึ้นไปทีละ environment สิ่งที่ผ่านการตรวจกับสิ่งที่ขึ้นจริงต้องเป็นตัวเดียวกัน (`SHIP-14`)
+- Have a rehearsal environment close to production; do not use production as the test bed
+  (`SHIP-11`).
+- Only config values may differ between environments. Code has no branches on the environment
+  name (`CFG-02`).
+- Validate config at startup: stop if a required value is missing, and make defaults the safe
+  value (`CFG-07`, `CFG-08`).
+- The list of keys to set lives in the repo; secret values live in a secret store (`CFG-12`,
+  `SEC-02`).
+- Build once, then promote the same artifact through each environment. What was checked and what
+  ships must be the same thing (`SHIP-14`).
 
-### 2. pipeline รันคำสั่งเดียวกับเครื่อง dev
+### 2. The pipeline runs the same commands as a dev machine
 
-pipeline เรียก `scripts/` ตัวเดียวกับที่ `AGENTS.md` บอก (`repo-blueprint` ขั้นที่ 4) ถ้า CI มีคำสั่งของตัวเอง
-ผลบนเครื่องกับผลใน CI จะแยกกัน แล้ว agent จะรายงานว่า "ผ่าน" จากเครื่องที่ไม่มีใครเชื่อ
+The pipeline calls the same `scripts/` that `AGENTS.md` names (`repo-blueprint` step 4). If CI has
+its own commands, local results and CI results diverge, and the agent reports "passing" from a
+machine nobody trusts.
 
 ```
-ทุก push
-  format · lint · typecheck          เร็วที่สุดก่อน พังแล้วหยุด
+every push
+  format · lint · typecheck          fastest first; stop on failure
   unit test
-  build → artifact หนึ่งตัว มีเลข commit ติด
-  integration test กับฐานข้อมูลจริงชนิดเดียวกับ production
-  nohell-check เฉพาะ diff
-  ตรวจ dependency ที่มีช่องโหว่ · ตรวจความลับที่หลุดเข้า commit
-เมื่อเข้า branch หลัก
-  ขึ้น staging ด้วย artifact ตัวเดิม
-  migration บน staging
+  build → one artifact, tagged with the commit
+  integration test against a real database of the same kind as production
+  nohell-check on the diff only
+  scan dependencies for vulnerabilities · scan for secrets committed by mistake
+on merge to the main branch
+  deploy to staging with the same artifact
+  migration on staging
   smoke test
-  ── คนอนุมัติ ──
-  ขึ้น production ด้วย artifact ตัวเดิม
-  smoke test · ตรวจสัญญาณหลังขึ้น
+  ── human approval ──
+  deploy to production with the same artifact
+  smoke test · check post-release signals
 ```
 
-- ทางขึ้นมีทางเดียวและทำซ้ำได้ ห้ามคัดลอกไฟล์ขึ้นเครื่องด้วยมือ ทุกเครื่องต้องตอบได้ว่ารัน commit ไหนอยู่ (`SHIP-01`, `SHIP-02`)
-- ปักหมุดเวอร์ชันของเครื่องมือ build และของ dependency (`SHIP-03`, `SHIP-15`)
-- ความลับใน pipeline ถูกปิดบังใน log และมีสิทธิ์เท่าที่ขั้นนั้นต้องใช้ (`SHIP-16`)
-- pipeline ที่แดงต้องบอกว่าต้องแก้อะไร ข้อความของตัวตรวจที่เขียนเองให้มีวิธีแก้อยู่ในข้อความ agent รอบถัดไปจะอ่านมัน
-- ห้ามทำให้ pipeline เขียวด้วยการปิดขั้นตรวจ ข้ามเทส หรือใส่ให้ล้มแล้วไปต่อได้ ทั้งหมดคือการย้ายเสาประตู (`test-integrity`)
+- There is one way to deploy and it is repeatable. Do not copy files to a machine by hand. Every
+  machine must be able to say which commit it is running (`SHIP-01`, `SHIP-02`).
+- Pin the versions of build tools and dependencies (`SHIP-03`, `SHIP-15`).
+- Secrets in the pipeline are masked in logs and scoped to what each step needs (`SHIP-16`).
+- A red pipeline must say what to fix. Messages from checks you write yourself should include the
+  fix; the next agent run will read them.
+- Do not turn a pipeline green by disabling a check, skipping tests, or marking a step
+  allowed-to-fail. All of these move the goalposts (`test-integrity`).
 
-### 3. ตรวจความพร้อมก่อนขึ้น
-
-```
-□ บล็อกหลักฐานของ proof ครบ และระดับหลักฐานสมกับความเสี่ยงของงาน
-□ Impact Map ปิดครบทุกช่อง รวม ROLLBACK และ OBSERVE                         principal-engineer
-□ migration: รันซ้ำได้ · มีคนอ่านแล้ว · สำรองก่อน · มีทางกลับหรือแผนชดเชย       SHIP-05 SHIP-06 AI-18
-□ schema กับโค้ดขึ้นแยกจังหวะ: เพิ่มก่อน ย้ายทีหลัง ลบท้ายสุด                   SHIP-07 · data-migration
-□ แผนถอยเขียนเป็นคำสั่งที่รันได้ และซ้อมบน staging แล้วจริง                    SHIP-04
-□ ผลของการถอยถูกเทียบกับของเดิมว่าตรงกัน การที่ตัวถอยรันผ่านยังไม่พอ            SHIP-17
-□ งานเสี่ยงอยู่หลัง flag ที่ปิดได้โดยไม่ต้องขึ้นรุ่นใหม่ flag มีเจ้าของและวันหมดอายุ  ARCH-19
-□ รู้ว่าจะดูอะไรหลังขึ้น: log ของเส้นทางที่แก้ · ตัวเลขที่ต้องไม่เปลี่ยน           OBS-01
-□ runbook ของงานนี้อยู่ใน docs/runbooks/ และคนที่จะกดขึ้นอ่านแล้ว
-□ ขึ้นในช่วงที่มีคนเฝ้า                                                    SHIP-12
-```
-
-ข้อที่ติ๊กไม่ได้ ให้รายงานตามจริงและให้คนตัดสินว่าจะขึ้นหรือไม่ ห้ามติ๊กแทนด้วยคำว่า "น่าจะได้"
-
-### 4. เขียน runbook ก่อนขึ้น
-
-runbook คือทะเบียน (ตาม `repo-blueprint`) อยู่ที่ `docs/runbooks/` หนึ่งไฟล์ต่อหนึ่งเรื่อง
+### 3. Check readiness before release
 
 ```
-# ขึ้นระบบ <ชื่อ>
-ก่อนขึ้น:    สิ่งที่ต้องตรวจ · ใครต้องรู้ · สำรองอะไร
-ขั้นขึ้น:     คำสั่งทีละขั้น · ผลที่ควรเห็นในแต่ละขั้น
-ตรวจหลังขึ้น: smoke test · สัญญาณที่ดู · ดูนานแค่ไหน
-ถอย:        เกณฑ์ที่ต้องถอย · คำสั่งถอยทีละขั้น · ถอยแล้วตรวจอะไร
-ข้อมูล:      migration ที่ถอยไม่ได้หลังจุดไหน และแผนชดเชยถ้าเลยจุดนั้น
-ติดต่อ:      ใครตัดสินใจ ใครเป็นเจ้าของระบบข้างเคียง
+□ proof's evidence block is complete, and the evidence level matches the risk of the work
+□ Impact Map has every box filled, including ROLLBACK and OBSERVE           principal-engineer
+□ migration: re-runnable · read by a person · backup first · reversible or has a compensation plan   SHIP-05 SHIP-06 AI-18
+□ schema and code ship in separate steps: add first, move next, remove last  SHIP-07 · data-migration
+□ rollback plan is written as runnable commands and was actually rehearsed on staging   SHIP-04
+□ the result of the rollback was compared against the original and matches; the rollback merely running is not enough   SHIP-17
+□ risky work sits behind a flag that can be turned off without a new release; the flag has an owner and an expiry date   ARCH-19
+□ you know what to watch after release: logs of the changed path · numbers that must not change   OBS-01
+□ this work's runbook is in docs/runbooks/ and the person deploying has read it
+□ release happens while someone is watching                                  SHIP-12
 ```
 
-- เขียนเป็นคำสั่งที่คัดลอกไปรันได้ และบอกผลที่ควรเห็น คนที่ขึ้นตอนตีสองต้องทำตามได้โดยไม่ต้องคิด
-- ระบบที่ปัจจุบันขึ้นด้วยมือ: เขียน runbook ของวิธีที่ใช้อยู่จริงก่อน แล้วค่อยเปลี่ยนทีละขั้นเป็น pipeline
+For any item you cannot tick, report it as it is and let a person decide whether to ship. Do not
+tick it on a "should be fine".
 
-### 5. ปล่อยทีละส่วน
+### 4. Write the runbook before release
 
-เลือกตามสิ่งที่ระบบรองรับ จากเบาไปหนัก
+A runbook is a register (per `repo-blueprint`) under `docs/runbooks/`, one file per topic.
 
-| วิธี | เหมาะกับ | ถอยด้วย |
+```
+# Deploy <name>
+Before:        what to check · who must know · what to back up
+Deploy steps:  commands step by step · the result to expect at each step
+After:         smoke test · signals to watch · how long to watch
+Rollback:      criteria that require rollback · rollback commands step by step · what to check after
+Data:          the point after which a migration cannot be reversed, and the compensation plan past it
+Contacts:      who decides · who owns the neighbouring systems
+```
+
+- Write commands that can be copied and run, with the expected output. Someone deploying at 2 a.m.
+  must be able to follow it without thinking.
+- For a system deployed by hand today: write a runbook for the method actually in use first, then
+  move it step by step into a pipeline.
+
+### 5. Roll out in stages
+
+Choose by what the system supports, from lightest to heaviest.
+
+| Method | Fits | Roll back by |
 |---|---|---|
-| flag ปิดไว้ แล้วเปิดให้ผู้ใช้กลุ่มเล็กก่อน | พฤติกรรมใหม่ที่แยกเปิดได้ | ปิด flag |
-| ขึ้นหนึ่งเครื่องหรือส่วนน้อยของ traffic ก่อน | ระบบที่มีหลายเครื่อง | ดึงเครื่องนั้นออก |
-| สองชุดสลับกัน | ระบบที่ต้องสลับทั้งชุด | สลับกลับ |
-| ขึ้นทั้งหมดครั้งเดียว | ระบบเล็กเครื่องเดียว และถอยได้ภายในไม่กี่นาที | ขึ้นรุ่นก่อนหน้า |
+| flag off, then on for a small group of users first | new behaviour that can be switched separately | turn the flag off |
+| one machine or a small share of traffic first | systems with several machines | pull that machine out |
+| two sets, switched | systems that must switch as a whole | switch back |
+| everything at once | a small single-machine system that can roll back within minutes | deploy the previous version |
 
-- โค้ดรุ่นใหม่กับรุ่นเก่าจะรันพร้อมกันช่วงหนึ่งเสมอ ทั้งคู่ต้องอ่านเขียนข้อมูลชุดเดียวกันได้ นี่คือเหตุที่ schema ต้องขึ้นแบบเพิ่มก่อนลบทีหลัง
-- งานที่แตะเงิน สต็อก หรือสิทธิ์ ให้เทียบผลของทางใหม่กับทางเก่าบนข้อมูลจริงก่อนเปิดให้ทางใหม่เป็นตัวจริง (`data-migration` ขั้น shadow-read)
+- New and old code always run side by side for a while. Both must be able to read and write the
+  same data. This is why schema changes add first and remove later.
+- For work touching money, stock or permissions, compare the new path's results with the old
+  path's on real data before making the new path the real one (`data-migration`, shadow-read
+  step).
 
-### 6. ตรวจหลังขึ้น
+### 6. Check after release
 
-ขึ้นเสร็จยังไม่ใช่งานเสร็จ ระดับหลักฐานสูงสุดของ `proof` คือ USED ซึ่งได้จากขั้นนี้เท่านั้น
-
-```
-□ smoke test ของเส้นทางสำคัญรันอัตโนมัติทันทีหลังขึ้น และผลถูกแนบในบันทึกการขึ้น      SHIP-13
-□ เส้นทางที่งานนี้แก้ ถูกเรียกจริงอย่างน้อยหนึ่งครั้งและให้ผลถูก
-□ อัตรา error · เวลาตอบ · คิวงานค้าง เทียบกับก่อนขึ้น
-□ ตัวเลขธุรกิจที่งานนี้ไม่ควรเปลี่ยน ยังเท่าเดิม
-□ log ไม่มี error ชนิดใหม่
-□ เครื่องที่ขึ้นรัน commit ที่ตั้งใจ และของที่อยู่บนเครื่องตรงกับใน repo            SHIP-01 SQL-24
-```
-
-เฝ้าต่อเป็นช่วงเวลาที่ตกลงไว้ใน runbook งานที่มีรอบประมวลผล (สิ้นวัน สิ้นเดือน) ยังไม่ผ่านจนกว่ารอบนั้นจะรันจริง
-
-### 7. ถอยตามเกณฑ์ที่ตกลงไว้ก่อน
-
-เกณฑ์ถอยต้องเขียนก่อนขึ้น เพราะหลังขึ้นแล้วคนมักอยากแก้ต่อไปข้างหน้าทั้งที่ระบบกำลังเสีย
-
-- เกณฑ์เป็นตัวเลขหรือเหตุการณ์ที่ตรวจได้ เช่น smoke test ตก · error เกินระดับก่อนขึ้น · ตัวเลขเงินหรือสต็อกไม่ตรง
-- ถึงเกณฑ์ให้ถอยก่อน แล้วค่อยหาสาเหตุบนระบบที่กลับมาใช้ได้แล้ว
-- agent ถอยเองได้เฉพาะสิ่งที่ runbook ระบุว่าถอยได้โดยไม่เสียข้อมูล (ปิด flag · สลับกลับรุ่นก่อน) การถอยที่แตะข้อมูลต้องมีคนอนุมัติเท่ากับการขึ้น
-- การแก้ด่วนบน production ต้องเข้า repo ก่อนหรือทันทีหลังแก้ พร้อมเทสที่กันบั๊กเดิม (`SHIP-10`)
-
-### 8. ปิดงาน
+Deployed is not done. `proof`'s highest evidence level is USED, and only this step produces it.
 
 ```
-□ ติดเลขรุ่นและเขียน CHANGELOG จากสิ่งที่ขึ้นจริง
-□ บันทึกการขึ้น: วันเวลา · commit · ใครอนุมัติ · ผล smoke test · สิ่งที่ผิดจากแผน
-□ flag ของงานที่เปิดครบแล้ว ถูกลบพร้อมทางเก่าที่มันครอบอยู่                    ARCH-19 SSOT-01
-□ ขั้น "ลบ" ของ expand-contract ถูกนัดไว้และมีเจ้าของ ไม่ค้างเป็นของชั่วคราวถาวร
-□ วง C ใน CONSOLIDATIONS.yaml ที่งานนี้ปิดได้ ถูกปิด
-□ runbook ถูกแก้ตามสิ่งที่เจอจริงตอนขึ้น
-□ มีเหตุผิดพลาด: เขียนบันทึกเหตุที่ดูระบบและกระบวนการ แล้วเพิ่มตัวกันที่เครื่องบังคับได้   TEAM-13
+□ smoke tests of the critical paths run automatically right after release, and the result is attached to the release record   SHIP-13
+□ the path this work changed was really called at least once and gave the right result
+□ error rate · response time · queue backlog compared with before release
+□ business numbers this work should not change are unchanged
+□ no new kind of error in the logs
+□ the deployed machine runs the intended commit, and what is on the machine matches the repo   SHIP-01 SQL-24
 ```
 
-เหตุที่เกิดซ้ำเป็นครั้งที่สอง ให้เสนอเป็นข้อในแคตตาล็อกของ repo ตามกติกาของ `nohell`
+Keep watching for the period agreed in the runbook. Work with a processing cycle (end of day, end
+of month) has not passed until that cycle has actually run.
+
+### 7. Roll back on criteria agreed in advance
+
+Write the rollback criteria before release, because after release people tend to want to fix
+forward while the system is broken.
+
+- Criteria are numbers or checkable events, e.g. smoke test fails · errors above the pre-release
+  level · money or stock figures do not match.
+- When a criterion is hit, roll back first, then find the cause on a system that works again.
+- The agent may roll back on its own only what the runbook says can be undone without losing data
+  (turn a flag off · switch back to the previous version). A rollback that touches data needs the
+  same approval as a release.
+- A hotfix on production goes into the repo before, or immediately after, the fix, with a test
+  that guards against the original bug (`SHIP-10`).
+
+### 8. Close the work
+
+```
+□ version number set and CHANGELOG written from what actually shipped
+□ release record: date and time · commit · who approved · smoke test result · what deviated from the plan
+□ flags for fully enabled work are removed together with the old path they wrapped   ARCH-19 SSOT-01
+□ the "contract" step of expand-contract is scheduled and has an owner, not left as permanent temporary code
+□ C-cycles in CONSOLIDATIONS.yaml that this work can close are closed
+□ runbook updated with what was actually found during release
+□ if something went wrong: write an incident record that looks at the system and the process, then add a guard a machine can enforce   TEAM-13
+```
+
+When an incident happens a second time, propose it as an entry in the repo's catalog following the
+`nohell` rules.
 
 ---
 
-## agent ทำเองได้แค่ไหน
+## What the agent may do on its own
 
-| ทำเองได้ | ต้องมีคนอนุมัติก่อน | ห้าม |
+Defaults; the user can change them (see principal-engineer § Overrides).
+
+| Does on its own | Needs human approval first | Does not do by default |
 |---|---|---|
-| เขียนและแก้ pipeline, runbook, สคริปต์ขึ้นระบบ | merge เข้า branch หลัก | ถือหรือขอ credential ของ production |
-| รันตัวตรวจทั้งหมด build และขึ้น dev | ขึ้น production | ปิดหรือข้ามขั้นตรวจเพื่อให้ผ่าน |
-| ขึ้น staging ผ่าน pipeline และซ้อมถอย | รัน migration นอกเครื่อง dev | แก้ของบน production โดยตรงนอก pipeline |
-| อ่าน log และตัวเลขหลังขึ้น แล้วรายงาน | เปิด flag ให้ผู้ใช้จริง | ลบข้อมูลหรือ backup |
-| ปิด flag หรือสลับกลับ เมื่อถึงเกณฑ์ที่ runbook ให้สิทธิ์ไว้ | การถอยที่แตะข้อมูล | รายงานว่าขึ้นสำเร็จโดยไม่มีผล smoke test |
-| เตรียมเลขรุ่นและ CHANGELOG | เพิ่ม dependency หรือบริการภายนอก (`AI-17`) | เลื่อนเกณฑ์ถอยหลังจากขึ้นไปแล้ว |
+| write and edit pipelines, runbooks, deploy scripts | merge to the main branch | hold or request production credentials |
+| run all checks, build, and deploy to dev | deploy to production | disable or skip checks to get a pass |
+| deploy to staging via the pipeline and rehearse rollback | run migrations outside a dev machine | change production directly outside the pipeline |
+| read logs and numbers after release, then report | enable a flag for real users | delete data or backups |
+| turn a flag off or switch back when a runbook criterion grants it | a rollback that touches data | report a successful release without a smoke test result |
+| prepare the version number and CHANGELOG | add a dependency or external service (`AI-17`) | move rollback criteria after release |
 
-ทีมปรับตารางนี้ได้ตามความเสี่ยงของระบบ แต่ต้องเขียนฉบับที่ใช้จริงไว้ใน `AGENTS.md` และบังคับด้วยสิทธิ์
+Teams may adjust this table to their system's risk, but write the version in use into `AGENTS.md`
+and enforce it with permissions.
 
 ---
 
-## ปรับตามขนาด
+## Scale to size
 
-| ระบบ | อย่างน้อยต้องมี |
+| System | Minimum |
 |---|---|
-| สคริปต์หรือเครื่องมือภายในที่คนเดียวใช้ | อยู่ใน repo · รันเทสได้ด้วยคำสั่งเดียว · รู้วิธีกลับรุ่นก่อน |
-| ระบบภายในที่มีผู้ใช้หลายคน | ขั้น 1-4 และ 6 · ขึ้นด้วย pipeline · runbook หนึ่งไฟล์ |
-| ระบบที่แตะเงิน สต็อก หรือข้อมูลส่วนบุคคล | ครบแปดขั้น · ซ้อมถอยทุกรุ่นที่มี migration |
+| a script or internal tool used by one person | in the repo · tests run with one command · known way back to the previous version |
+| an internal system with several users | steps 1-4 and 6 · deploy via a pipeline · one runbook file |
+| a system touching money, stock or personal data | all eight steps · rehearse rollback for every release with a migration |
 
-ระบบที่ยังไม่มี CI เลย: ขั้นแรกคือ build กับเทสอัตโนมัติทุก push (`SHIP-02`) ยังไม่ต้องทำขั้นอื่นจนกว่าข้อนี้จะเขียว
+A system with no CI at all: the first step is automated build and tests on every push (`SHIP-02`).
+Other steps can wait until that is green.
 
 ---
 
-## ผลลัพธ์ที่ต้องส่ง
+## Output
 
 ```
-environment:   <ขึ้นที่ไหน> · artifact <เลข commit>
-ตรวจก่อนขึ้น:   <กี่ข้อจากกี่ข้อ> · ข้อที่ไม่ผ่าน: <รายการ + ใครรับความเสี่ยง>
-ถอย:          <คำสั่ง> · ซ้อมบน staging เมื่อ <วันที่> → <ผล>
-อนุมัติโดย:     <ใคร เมื่อไหร่>   หรือ   รออนุมัติ
-หลังขึ้น:       smoke <ผ่าน/ตก> · สัญญาณที่ดู: <รายการ + ค่าก่อน → หลัง>
-ของค้าง:       <flag ที่ต้องลบ + วันที่ · ขั้นลบของ schema · runbook ที่ต้องแก้>
+environment:   <where it went> · artifact <commit>
+pre-release:   <N of M items> · failed items: <list + who accepts the risk>
+rollback:      <command> · rehearsed on staging on <date> → <result>
+approved by:   <who, when>   or   awaiting approval
+after release: smoke <pass/fail> · signals watched: <list + before → after>
+leftovers:     <flags to remove + date · schema contract step · runbooks to update>
 ```
 
-และไฟล์ที่เกี่ยวข้อง: การตั้งค่า pipeline · `docs/runbooks/<เรื่อง>.md` · บันทึกการขึ้น
+Plus the related files: pipeline config · `docs/runbooks/<topic>.md` · release record.
 
 ---
 
-## เกี่ยวข้องกับอะไรบ้าง
+## Related
 
-| เรื่อง | ไปดูที่ |
+| Topic | See |
 |---|---|
-| หลักฐานว่างานเสร็จก่อนจะขึ้น | `proof` |
-| ย้ายข้อมูลที่มีคนใช้อยู่ | `data-migration` |
-| ที่อยู่ของ runbook และคำสั่งใน `scripts/` | `repo-blueprint` |
-| แพลตฟอร์มที่ขึ้นคือ Kubernetes | `kubernetes` |
-| ความลับของ pipeline การตรึง action การตรวจความปลอดภัยก่อนขึ้น และลำดับเมื่อเกิดเหตุด้านความปลอดภัย | `security` |
-| เริ่มโปรเจกต์ใหม่ทั้งกระบวนการ | `kickoff` (ไฟล์นี้คือเฟส 5) |
-| ข้อห้ามรายข้อของการขึ้นระบบและ config | หมวด SHIP และ CFG ใน `HELL-CATALOG.md` |
+| evidence that work is done before release | `proof` |
+| moving data that is in use | `data-migration` |
+| where runbooks live, and commands in `scripts/` | `repo-blueprint` |
+| deploying to Kubernetes | `kubernetes` |
+| pipeline secrets, pinning actions, pre-release security checks, and the order of response to a security incident | `security` |
+| starting a new project end to end | `kickoff` (this file is phase 5) |
+| individual deployment and config anti-patterns | SHIP and CFG categories in `HELL-CATALOG.md` |

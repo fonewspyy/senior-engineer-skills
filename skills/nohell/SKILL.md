@@ -1,148 +1,175 @@
 ---
 name: nohell
 description: >
-  แคตตาล็อก anti-pattern ระดับ enterprise (498 ข้อ) + กฎบังคับ.
-  ใช้เมื่อจะเขียน/รีวิว/รีแฟกเตอร์โค้ดหรือ stored procedure ในระบบงานจริง
-  เพื่อกันไม่ให้เกิด spaghetti, duplicated logic, God SP, silent data corruption.
-  คู่กับ ponytail: ponytail คุมว่า "อย่าเขียนเกิน", nohell คุมว่า "อย่าเขียนแบบที่จะกลายเป็นนรก".
+  Enterprise anti-pattern catalog (498 entries across 31 categories) plus enforceable rules. Load it when writing,
+  reviewing or refactoring code or stored procedures in a production system, to keep out spaghetti,
+  duplicated logic, God SPs and silent data corruption. Pairs with ponytail: ponytail asks "do not
+  write more than needed", nohell asks "do not write what will turn into hell".
 license: MIT
 compatibility: >
-  ชั้นกฎอัตโนมัติอยู่ที่ scripts/nohell-check.py ในรีโป ไม่ได้อยู่ใน skills/ จึงไม่ถูกติดตั้งไปพร้อมกัน
-  ต้องมี Python 3 + pyyaml + ripgrep และเรียกไฟล์นั้นจากรีโปที่ clone ไว้ ตัวแคตตาล็อกกับกฎในไฟล์นี้ใช้ได้โดยไม่ต้องมีของพวกนั้น
+  The automatic rule layer is scripts/nohell-check.py in the repo, not under skills/, so it is not
+  installed with the skill. It needs Python 3, pyyaml and ripgrep, run from a clone of the repo. The
+  catalog and the rules in this file work without any of that.
 ---
 
-# nohell — อย่าสร้างนรกใส่คนที่มาทีหลัง
+# nohell — do not build hell for whoever comes next
 
-ponytail ถามว่า *ต้องเขียนไหม*
-nohell ถามว่า *ถ้าเขียน มันจะกลายเป็นนรกไหม*
+ponytail asks *does this need writing at all?*
+nohell asks *if it is written, will it turn into hell?*
 
-ทั้งคู่ไม่ทับกัน: ponytail ลดปริมาณ, nohell ลดต้นทุนการอยู่กับมันอีก 5 ปี
+They do not overlap: ponytail cuts the amount of code, nohell cuts the cost of living with it for
+the next five years.
 
-## บันไดตัดสิน (รันหลัง ponytail ladder, ก่อนลงมือเขียน)
+See principal-engineer § Overrides.
 
-```
-1. logic นี้มีอยู่แล้วที่อื่นไหม?      → มี: เรียกใช้ / รวมเป็นที่เดียว  (DUP)
-2. ถ้าพัง จะรู้ได้ยังไง?              → ไม่รู้: ใส่ log/metric/alert ก่อน  (OBS)
-3. ถ้ารันซ้ำ 2 รอบ ผลเหมือนเดิมไหม?   → ไม่: ทำให้ idempotent  (TXN/JOB)
-4. คนอื่นอ่าน 6 เดือนหลัง จะเดาถูกไหม? → ไม่: ตั้งชื่อใหม่ / เขียน ADR  (CODE/LEGACY)
-5. ข้อมูลผิดเงียบๆ ได้ไหม?            → ได้: ใส่ constraint/validation ที่ขอบ  (DATA/API)
-6. ใครเป็นเจ้าของก้อนนี้?             → ไม่มี: อย่าเพิ่งสร้าง  (TEAM)
-7. ลบทิ้งวันไหน ใครลบ?               → ไม่มีคำตอบ: ใส่ deprecation plan  (LEGACY)
-```
-
-ผ่านครบ 7 ข้อ ค่อยเขียน ตกข้อไหน แก้ข้อนั้นก่อน ไม่ใช่เขียนต่อแล้วค่อยว่ากัน
-
-## วงจร C — หัวใจของ SSOT
-
-รวมโค้ดไม่ใช่การ **สร้าง** แต่คือการ **ลบ** ตัวส่งมอบของงาน consolidation คือ A กับ B ที่หายไป ไม่ใช่ C ที่โผล่มา
-
-สร้าง C แล้วไม่ลบ A/B = เดิมมีสองที่ ตอนนี้มีสามที่ แล้วอันที่สามมักเป็นอันที่ไม่มีใครใช้จริง นี่คือวิธีที่ระบบโตขึ้นเรื่อยๆ ทั้งที่ทุกคนตั้งใจจะทำให้มันเล็กลง
+## Decision ladder (run after the ponytail ladder, before writing)
 
 ```
-C0  รู้ว่า A กับ B ทำเรื่องเดียวกัน                     ← ยังไม่เริ่ม
-C1  พิสูจน์แล้วว่า A ≡ B จริง (ไม่ใช่แค่หน้าตาเหมือน)   ← ด่านกันไม่ให้สร้าง God SP ตัวใหม่
-C2  C มีอยู่ + A,B ยังทำงานเดิม                        ← อันตรายที่สุด: มี 3 ที่ ต้องจับเวลา
-C3  A,B เหลือเป็นเปลือกที่เรียก C (ไม่มี logic เหลือ)
-C4  ผู้เรียกทั้งหมดย้ายไป C แล้ว (ตัวนับผู้เรียก A,B = 0)
-C5  ลบ A และ B                                        ← ตรงนี้เท่านั้นที่เรียกว่าเสร็จ
-C6  ปิดประตู: มีกฎตรวจไม่ให้มีคนเขียน A ตัวใหม่
+1. Does this logic already exist elsewhere?        → yes: call it / merge into one place  (DUP)
+2. If it breaks, how will anyone know?             → no way: add log/metric/alert first  (OBS)
+3. Run it twice — is the result the same?          → no: make it idempotent  (TXN/JOB)
+4. Will someone reading it in 6 months guess right? → no: rename / write an ADR  (CODE/LEGACY)
+5. Can data go wrong silently?                     → yes: add a constraint/validation at the edge  (DATA/API)
+6. Who owns this piece?                            → nobody: do not build it yet  (TEAM)
+7. When is it deleted, and by whom?                → no answer: add a deprecation plan  (LEGACY)
 ```
 
-**กติกาที่บังคับได้**
+Pass all seven, then write. Fail one, fix that one first; do not write on and sort it out later.
 
-- ห้าม merge PR ที่พา C เข้าสถานะ C2 โดยไม่มีบรรทัดใน `CONSOLIDATIONS.yaml` ที่ระบุ A, B, เจ้าของ, และวันลบ
-- วง C ที่เลยวันลบ = P1 ต้องเลือกอย่างใดอย่างหนึ่ง: ลบให้จบ หรือ **ยกเลิกแล้วลบ C ทิ้ง** ห้ามปล่อยค้าง
-- งาน consolidation ต้องจบด้วยจำนวนบรรทัด/จำนวน SP **สุทธิติดลบ** ถ้าบวกต้องอธิบายว่าทำไม
-- ห้ามผ่านด่าน C1 ด้วยความรู้สึก ต้องมีหลักฐาน: เทียบผลบนข้อมูลจริง (shadow run), decision table, หรือ characterization test
-- ถ้า A ≢ B ให้ **แยกให้ขาด** อย่ารวมด้วย flag — `@ActionType` คือหน้าตาของการรวมสิ่งที่ไม่ควรรวม
-- SSOT ของ logic ไม่นับ ถ้าข้อมูลยังอยู่สองที่ แผนรวมตารางต้องมาคู่กัน
+## The C cycle — the heart of SSOT
 
-**ตัวเลขที่ต้องดู ไม่ใช่ความรู้สึก:** จำนวนวง C ที่เปิดอยู่ · อายุของวงที่เก่าที่สุด · จำนวนผู้เรียกที่เหลือของแต่ละ A,B
+Consolidating code is not **building**, it is **deleting**. The deliverable of a consolidation is
+A and B gone, not C added.
 
-## กฎแกน 12 ข้อ (always-on, ห้ามละเมิดโดยไม่มี ADR)
+Build C without deleting A and B, and two copies became three. The third is usually the one nobody
+really uses. This is how systems keep growing while everyone means to make them smaller.
 
-1. **Single source of truth = สร้าง C แล้ว *ลบ* A และ B** — rule หนึ่งเรื่องอยู่ได้ที่เดียว และงานยังไม่จบจนกว่าของเดิมจะหายไป ดูหมวด SSOT
-2. **ห้ามสร้างของใหม่ทับของเดิม** — ก่อนสร้าง SP/service/helper ใหม่ ต้องค้นของเดิมก่อนเสมอ แล้วบอกว่าทำไมของเดิมใช้ไม่ได้
-3. **ขอบเขตต้องตรวจ** — input จากภายนอกทุกทาง (HTTP, file, queue, SP param) validate ที่ขอบก่อนเข้าระบบเสมอ
-4. **ห้ามกลืน error** — catch ต้องจบด้วย จัดการ / แปลง / โยนต่อ อย่างใดอย่างหนึ่ง ห้าม `catch {}` ห้าม `return null` เงียบๆ
-5. **ทำซ้ำได้เสมอ** — ทุก write path ต้อง idempotent หรือมี key กันซ้ำ
-6. **ห้ามพังเงียบ** — พังแล้วต้องมี log + correlation id + สัญญาณให้คนรู้ ข้อมูลผิดเงียบแย่กว่าระบบล่ม
-7. **ห้าม magic** — ห้าม hard-code เลข/สถานะ/path/ID ที่มีความหมายทางธุรกิจ ต้องมีชื่อและที่อยู่
-8. **schema คือสัญญา** — ห้ามเปลี่ยน column/field/response shape แบบ breaking โดยไม่มี version + backward-compatible window
-9. **แก้ prod ต้องผ่าน repo** — DDL, SP, config ทุกอย่างมี source of truth ใน git ห้ามแก้ผ่าน SSMS/RDP แล้วจบ
-10. **แตะ legacy ต้องมีตาข่าย** — ก่อนรีแฟกเตอร์โค้ดเก่า ต้องมี characterization test หรือ production data oracle ก่อน
-11. **ทุกก้อนมีเจ้าของ** — โค้ดที่ไม่มีชื่อคนดูแล = โค้ดที่กำลังจะเป็นนรก
-12. **หนี้ต้องขึ้นทะเบียน** — ทางลัดทำได้ แต่ต้องทิ้ง `// nohell-debt: <เหตุผล> <วันหมดอายุ>` ไว้เสมอ
+```
+C0  known: A and B do the same job                      ← not started
+C1  proven A ≡ B (not just similar-looking)             ← the gate that stops a new God SP
+C2  C exists + A, B still run as before                 ← most dangerous: three copies, start the clock
+C3  A, B are shells that call C (no logic left)
+C4  every caller moved to C (caller count of A, B = 0)
+C5  A and B deleted                                     ← only here is it done
+C6  door closed: a rule stops anyone writing a new A
+```
 
-## วิธีใช้
+**Rules that can be enforced**
 
-| งาน | ทำอะไร |
+- By default, do not merge a PR that takes C into state C2 without a line in `CONSOLIDATIONS.yaml`
+  naming A, B, the owner and the deletion date.
+- A C cycle past its deletion date is a P1. Choose one: finish the deletion, or **cancel and delete
+  C**. Do not leave it open.
+- Consolidation work ends with a **net negative** line or SP count. If it is positive, explain why.
+- Gate C1 needs evidence, not a feeling: compare results on real data (shadow run), a decision
+  table, or a characterization test.
+- If A ≢ B, **split them cleanly**; do not merge them behind a flag. `@ActionType` is what merging
+  things that should not be merged looks like.
+- SSOT of logic does not count while the data still lives in two places. A table-merge plan comes
+  with it.
+
+**Figures to watch, not feelings:** number of open C cycles · age of the oldest · callers left for
+each A and B.
+
+## Twelve core rules (on by default; a deliberate exception gets an ADR)
+
+1. **Single source of truth = build C, then *delete* A and B.** One rule lives in one place, and the
+   work is not done until the old copies are gone. See the SSOT category.
+2. **Do not build new over old.** Before creating an SP, service or helper, search for an existing
+   one and say why it cannot be used.
+3. **Validate at the boundary.** Every external input (HTTP, file, queue, SP parameter) is validated
+   at the edge before it enters the system.
+4. **Do not swallow errors.** A catch ends in exactly one of: handle, translate, rethrow. No
+   `catch {}`, no silent `return null`.
+5. **Make it safe to repeat.** Every write path is idempotent or carries a deduplication key.
+6. **Do not fail silently.** A failure leaves a log, a correlation id and a signal a person sees.
+   Silently wrong data is worse than an outage.
+7. **No magic.** Do not hard-code numbers, statuses, paths or IDs that carry business meaning; give
+   them a name and a home.
+8. **The schema is a contract.** Do not make a breaking change to a column, field or response shape
+   without a version and a backward-compatible window.
+9. **Production changes go through the repo.** DDL, SPs and config all have their source of truth in
+   git. A fix made in SSMS or over RDP is not finished.
+10. **Touching legacy needs a net.** Before refactoring old code, have a characterization test or a
+    production data oracle.
+11. **Every piece has an owner.** Code with no named maintainer is code about to become hell.
+12. **Debt gets registered.** Shortcuts are allowed, but always leave
+    `// nohell-debt: <reason> <expiry date>`.
+
+## How to use it
+
+| Task | What to do |
 | --- | --- |
-| กำลังเขียนโค้ดใหม่ | ใช้บันได 7 ขั้น + กฎแกน 12 ข้อ ไม่ต้องโหลดแคตตาล็อก |
-| รีวิว diff | โหลด `HELL-CATALOG.md` เฉพาะหมวดที่ diff แตะ **แล้วกรองด้วยช่อง `ใช้กับ` ให้เหลือเฉพาะ stack ของโปรเจกต์** รายงานเป็น `ID — ไฟล์:บรรทัด — กฎที่ละเมิด — แก้ยังไง` |
-| audit ทั้ง repo | ไล่ `hell-rules.yaml` ทีละข้อ (ข้อที่ตรวจอัตโนมัติได้) แล้วค่อยไล่ manual เฉพาะ P1 |
-| audit ฐานข้อมูล | รัน `detect-sqlserver.sql` แล้ว map ผลกลับเป็น ID |
-| CI gate | `hell-rules.yaml` → เลือก severity ที่จะ block (แนะนำ: P1 = block, P2 = warn) |
+| Writing new code | Use the 7-step ladder and the 12 core rules. No need to load the catalog. |
+| Reviewing a diff | Load only the `HELL-CATALOG.md` categories the diff touches, **then filter by the `Applies to` column to the project's stack**. Report as `ID — file:line — rule broken — how to fix`. |
+| Auditing a whole repo | Walk `hell-rules.yaml` rule by rule (68 machine-checkable rules), then go through the manual entries for P1 only. |
+| Auditing a database | Run `detect-sqlserver.sql` and map the results back to IDs. |
+| CI gate | `hell-rules.yaml` → choose which severities block (suggested: P1 = block, P2 = warn). |
 
-## กติกาการรายงาน
+## Reporting rules
 
-- อ้าง ID เสมอ (`SQL-02`) ห้ามบ่นลอยๆ
-- หนึ่งข้อ = หนึ่งบรรทัด: `ID | ไฟล์:บรรทัด | สิ่งที่เห็น | แก้เป็น`
-- ห้ามเสนอ rewrite ทั้งไฟล์เมื่อแก้ 3 บรรทัดจบ (ponytail rule ยังใช้อยู่)
-- ถ้าละเมิดโดยตั้งใจ ต้องออก ADR ไม่ใช่เถียงใน PR
-- ห้ามรายงานข้อที่ไม่ได้อยู่ใน diff/scope ที่ขอ ยกเว้น P1 ที่เจอระหว่างทาง
+- Always cite the ID (`SQL-02`); no free-floating complaints.
+- One finding = one line: `ID | file:line | what you saw | change to`.
+- Do not propose rewriting a whole file when three lines fix it (the ponytail rule still applies).
+- A deliberate violation gets an ADR, not an argument in the PR.
+- Report only what is in the requested diff or scope, except a P1 met along the way.
 
-## โครงสร้างไฟล์
+## Files
 
 ```
 nohell/
-├── SKILL.md              ← ไฟล์นี้ (โหลดตลอด, ~3–4k tokens)
-├── HELL-CATALOG.md       ← 498 ข้อ 31 หมวด (โหลดตามหมวดเวลา audit)
-├── hell-rules.yaml       ← ชุดที่ตรวจอัตโนมัติได้ + คำสั่งตรวจ
-├── detect-sqlserver.sql  ← สคริปต์สแกน SQL Server (God SP, dup logic, schema smell)
-└── CONSOLIDATIONS.example.yaml ← เทมเพลตทะเบียนวง C (คัดลอกไปไว้ที่ราก repo เป้าหมาย)
+├── SKILL.md              ← this file (always loaded, ~2–3k tokens)
+├── HELL-CATALOG.md       ← 498 entries across 31 categories (load by category during an audit)
+├── hell-rules.yaml       ← the machine-checkable set + check commands
+├── detect-sqlserver.sql  ← SQL Server scan script (God SP, duplicated logic, schema smells)
+└── CONSOLIDATIONS.example.yaml ← C-cycle registry template (copy to the target repo's root)
 ```
 
-## อ่านเฉพาะที่เกี่ยวกับ stack ตัวเอง
+## Read only what fits your stack
 
-ทุกข้อมีช่อง **ใช้กับ** บอกเงื่อนไขที่ทำให้มันเกี่ยวกับคุณ ก่อน audit ให้ตอบสองคำถามนี้ก่อน
-แล้วกรองแคตตาล็อกทิ้งตั้งแต่ต้น อย่าไล่อ่านข้อที่ใช้กับ stack ตัวเองไม่ได้
+Every entry has an **Applies to** column naming the condition that makes it relevant to you. Before
+an audit, answer these questions and filter the catalog up front. Do not read entries that cannot
+apply to your stack.
 
 ```
-ฐานข้อมูลอะไร        ไม่มี / RDBMS ใดก็ได้ / SQL Server
-ตรรกะอยู่ที่ไหน       ในแอป / ใน stored procedure
-หน้าบ้านเป็นเว็บไหม   ใช่ / ไม่ใช่
-ภาษาอะไร            TS-JS / .NET / อื่น
-มีแอปมือถือไหม       มี / ไม่มี
-มีโมเดล ML ไหม       มี / ไม่มี
-เก็บข้อมูลส่วนบุคคลไหม เก็บ / ไม่เก็บ
+Which database          none / any RDBMS / SQL Server
+Where the logic lives   in the app / in stored procedures
+Is the front end web    yes / no
+Which language          TS-JS / .NET / other
+Is there a mobile app   yes / no
+Is there an ML model    yes / no
+Is personal data stored yes / no
 ```
 
-| ใช้กับ | จำนวน | อ่านเมื่อ |
+| Applies to | Count | Read when |
 | --- | --- | --- |
-| `ทุกที่` | 369 | เสมอ ไม่ว่า stack ไหน |
-| `RDBMS` | 51 | มีฐานข้อมูลเชิงสัมพันธ์ |
-| `SQL Server` | 15 | ใช้ T-SQL |
-| `มี SP` | 7 | ตรรกะอยู่ใน stored procedure |
-| `เว็บ` | 17 | หน้าบ้านเป็นเว็บ |
-| `TS/JS` | 2 | เขียน TypeScript หรือ JavaScript |
-| `.NET` | 1 | เขียน C# หรือ .NET |
-| `mobile` | 13 | มีแอปมือถือที่ต้องทำงานตอนไม่มีเน็ต |
-| `ML` | 13 | มีโมเดลที่ตัดสินใจแทนคนในระบบจริง |
-| `PII` | 10 | ระบบเก็บข้อมูลส่วนบุคคลของคนจริง |
+| `everywhere` | 369 | Always, whatever the stack |
+| `RDBMS` | 51 | You have a relational database |
+| `SQL Server` | 15 | You use T-SQL |
+| `SP shops` | 7 | Logic lives in stored procedures |
+| `web` | 17 | The front end is web |
+| `TS/JS` | 2 | You write TypeScript or JavaScript |
+| `.NET` | 1 | You write C# or .NET |
+| `mobile` | 13 | A mobile app must work offline |
+| `ML` | 13 | A model makes decisions for people in a live system |
+| `PII` | 10 | The system stores personal data of real people |
 
-ร้าน Go + PostgreSQL ที่ไม่มี SP อ่าน 420 จาก 498 ข้อ · ร้าน .NET + SQL Server ที่ทำงานผ่าน SP อ่านครบเกือบทั้งหมด
+`everywhere` alone covers 369 entries (74%).
+A Go + PostgreSQL shop with no SPs reads 420 of 498 entries and skips the other 78.
+A .NET + SQL Server shop working through SPs reads nearly all of them.
 
-## รหัสหมวด
+## Category codes
 
-`ARCH` สถาปัตยกรรม · `SQL` stored procedure/T-SQL · `DATA` schema · `TXN` transaction/concurrency ·
-`API` สัญญา API · `CODE` โครงสร้างโค้ด · `CACHE` state/cache · `ERR` error handling ·
-`OBS` log/observability · `SEC` security · `CFG` config/secret · `SHIP` build/deploy/migration ·
-`TEST` การทดสอบ · `PERF` performance · `INT` integration/messaging · `JOB` batch/scheduler ·
-`TIME` วันเวลา/เงิน/ภาษา · `FILE` ไฟล์/รายงาน · `SSOT` การรวมและการลบของเดิม · `LEG` legacy/refactor · `TEAM` คน/กระบวนการ ·
-`AI` โค้ดที่ agent สร้าง · `FE` frontend · `TYPE` ชนิดข้อมูล/การแปลงโดยปริยาย · `AGG` การรวมยอด · `MEAS` การวัดที่เชื่อไม่ได้ ·
-`REG` ทะเบียนที่ต้องอัปเดตพร้อมกัน · `TOOL` ค่าเริ่มต้นของเครื่องมือ ·
-`MOBILE` แอปมือถือที่ทำงานตอนไม่มีเน็ต · `ML` โมเดลที่ผิดโดยไม่มีใครเห็น ·
-`PDPA` ข้อมูลส่วนบุคคลที่ถือไว้โดยไม่มีสิทธิ์
+`ARCH` architecture · `SQL` stored procedures/T-SQL · `DATA` schema · `TXN` transactions/concurrency ·
+`API` API contracts · `CODE` code structure · `CACHE` state/cache · `ERR` error handling ·
+`OBS` logging/observability · `SEC` security · `CFG` config/secrets · `SHIP` build/deploy/migration ·
+`TEST` testing · `PERF` performance · `INT` integration/messaging · `JOB` batch/scheduler ·
+`TIME` dates, money and locale · `FILE` files/reports · `SSOT` consolidating and deleting the old ·
+`LEG` legacy/refactoring · `TEAM` people/process · `AI` agent-generated code · `FE` frontend ·
+`TYPE` data types/implicit conversion · `AGG` aggregation · `MEAS` untrustworthy measurement ·
+`REG` registers that must change together · `TOOL` tool defaults ·
+`MOBILE` mobile apps that work offline · `ML` models that are wrong where nobody sees ·
+`PDPA` personal data held without a right to it (e.g. Thailand's PDPA, the EU's GDPR)
 
-ระดับ: **P1** = ทำให้ข้อมูลผิด/ระบบล่ม/ข้อมูลรั่ว · **P2** = ทำให้แก้ไม่ไหวในระยะยาว · **P3** = ทำให้ชีวิตแย่ลง
+Levels: **P1** 164 = data wrong, system down or data leaked · **P2** 174 = unmaintainable in the
+long run · **P3** 160 = makes life worse

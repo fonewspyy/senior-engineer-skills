@@ -1,16 +1,48 @@
 # Changelog
 
-รูปแบบตาม [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · เวอร์ชันตาม [SemVer](https://semver.org/lang/th/)
+Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · versions follow [SemVer](https://semver.org/).
+Entries before 2.0.0 are kept as written, in Thai; they are records, not instructions.
 
-> **ติดตั้งด้วย tag เสมอ ห้าม track `main`** — กฎในแคตตาล็อกเปลี่ยนได้ระหว่างทาง
-> ถ้า agent ของคุณอ่านจาก `main` พฤติกรรมจะเปลี่ยนกลาง sprint โดยไม่มีใครรู้
+> **Always install from a tag; never track `main`.** Rules change between releases; an agent reading `main`
+> changes behaviour mid-sprint with no record of why.
 >
 > ```sh
-> git clone --branch v1.6.0 --depth 1 https://github.com/fonewspyy/nohell-skill.git
+> git clone --branch v2.0.0 --depth 1 https://github.com/fonewspyy/senior-engineer-skills.git
 > ```
 
 ## [Unreleased]
 
+## [2.0.0] — 2026-12-19
+
+> The repo is renamed from `nohell-skill` to `senior-engineer-skills` (GitHub redirects the old URLs), and the whole
+> pack is now written in **English** as its single source. Breaking for anyone who edits or greps the Thai text;
+> installs keep working.
+
+### Changed
+
+- **English is the single source.** Every skill, the catalog (all entries, IDs and priorities unchanged), `hell-rules.yaml`
+  (patterns, IDs, severities and flags unchanged), the scripts, `CONTRIBUTING.md` and the top-level `docs/*.md` were
+  translated. No Thai copy is kept next to the English one (`SSOT-01`). `README.md` is English; `README.th.md` is a Thai
+  translation of it; `README.en.md` is removed.
+- **The harness advises; the user decides.** `principal-engineer` gains `## Overrides`: an explicit instruction to skip a
+  step wins, the agent states a P1-class risk in one sentence once and proceeds, never skips a default silently, and scales
+  ceremony to the task (a lane table: trivial / fast lane / full). The Impact Map, Ask Gate and STOP conditions are now
+  defaults. Every other skill points to the policy in one line instead of restating it. Absolute wording that was really a
+  default is now worded as a default.
+- Catalog contract: English headings, `Applies to` values `everywhere`, `RDBMS`, `SQL Server`, `SP shops`, `web`, `TS/JS`,
+  `.NET`, `mobile`, `ML`, `PII`. The scripts read English phrases, listed in `docs/design/v2-principles.md` §6.
+- Thai-specific examples became global or are labelled as one example; `PDPA` entries now name GDPR alongside.
+
+### Added
+
+- `skills/performance/` — performance by design: size `n` now and in two years, a Big-O budget per operation a user waits
+  on, the data structures and access paths that meet it, constant factors, measure before optimising, record the budget.
+  Cites `PERF-…` IDs. The `principal-engineer` router sends hot paths, large `n` and query design to it.
+- "One shape for the whole project" in `architecture` (pointed to from `repo-blueprint`): one layout per module kind, one
+  scaffold, a CI check that fails on divergence, and a step-by-step migration for an inconsistent repo.
+- `skills/humanizer/` — vendored unchanged from [blader/humanizer](https://github.com/blader/humanizer) (MIT), with its
+  licence and an upstream note.
+- `docs/design/v2-principles.md` — the brief this release follows.
 
 ## [1.6.0] — 2026-12-10
 

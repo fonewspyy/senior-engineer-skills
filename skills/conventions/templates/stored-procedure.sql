@@ -1,53 +1,53 @@
 /* =============================================================================
-   เทมเพลตมาตรฐานของ stored procedure ที่ "เขียนข้อมูล"
-   คัดลอกไปใช้ทั้งก้อน แล้วแก้เฉพาะส่วนที่ทำเครื่องหมาย <...>
-   ทุกบรรทัดที่มีอยู่ในนี้มีเหตุผล ถ้าจะลบต้องเขียนเหตุผลไว้แทนที่
+   Standard template for a stored procedure that WRITES data
+   Copy the whole block, then change only the parts marked <...>
+   Every line here has a reason. If you remove one, write the reason in its place.
    ============================================================================= */
 
 CREATE OR ALTER PROCEDURE <Domain>_<Verb><Object>
-    @<ParamName>   <ชนิดตรงกับคอลัมน์เป๊ะ รวมความยาว>,
-    @ActionBy      nvarchar(50)          -- ใครเป็นคนทำ บังคับทุก SP ที่เขียนข้อมูล
+    @<ParamName>   <type matching the column exactly, including length>,
+    @ActionBy      nvarchar(50)          -- who did it; required on every SP that writes data
 AS
 /* -----------------------------------------------------------------------------
-   ทำอะไร   : <ประโยคเดียวที่คนที่ไม่รู้จักระบบอ่านแล้วเข้าใจ>
-   กฎธุรกิจ : <กฎที่ยึด + ใครยืนยัน + เมื่อไหร่>  เช่น BR-014 ยืนยันโดยหัวหน้าคลัง 2026-08-20
-   คืนอะไร  : result set 1 ชุด — (DocNo nvarchar(20), DocId bigint)
-              ไม่มี result set อื่น ถ้าจะเพิ่มต้องแก้บรรทัดนี้ด้วย
-   ปฏิเสธเมื่อ:
-              50001 ไม่พบคลังที่ระบุ
-              50002 จำนวนต้องมากกว่าศูนย์
-              50003 เอกสารนี้ยืนยันไปแล้ว
-   ผลข้างเคียง: เขียน GoodsReceipt, GoodsReceiptItem, StockBalance
-              ส่ง event ผ่านตาราง Outbox (ไม่ยิงงานภายนอกในนี้)
-   รันซ้ำได้ : ได้ — กันซ้ำด้วย UQ_GoodsReceipt_DocNo
-   แก้ล่าสุด : <วันที่> <ใคร/agent>
+   Does         : <one sentence someone new to the system can understand>
+   Business rule: <rule relied on + who confirmed + when>  e.g. BR-014 confirmed by warehouse lead 2026-08-20
+   Returns      : 1 result set — (DocNo nvarchar(20), DocId bigint)
+                  no other result sets; to add one, update this line too
+   Rejects when :
+                  50001 warehouse not found
+                  50002 quantity must be greater than zero
+                  50003 this document is already confirmed
+   Side effects : writes GoodsReceipt, GoodsReceiptItem, StockBalance
+                  sends events through the Outbox table (no external calls in here)
+   Re-runnable  : yes — duplicates blocked by UQ_GoodsReceipt_DocNo
+   Last changed : <date> <who/agent>
 ----------------------------------------------------------------------------- */
 BEGIN
-    SET NOCOUNT ON;      -- ไม่ให้ rowcount รบกวน client และลด round-trip
-    SET XACT_ABORT ON;   -- error กลางทางแล้ว transaction ต้องไม่ค้าง (SQL-17)
+    SET NOCOUNT ON;      -- keep rowcount messages from disturbing the client and save round-trips
+    SET XACT_ABORT ON;   -- an error midway must not leave a transaction open (SQL-17)
 
     ---------------------------------------------------------------------------
-    -- 1. ตรวจ input ให้จบก่อน ยังไม่เปิด transaction
-    --    ล้มเร็วและไม่ถือ lock ระหว่างตรวจ
+    -- 1. Finish validating input before opening a transaction
+    --    fail fast and hold no locks while checking
     ---------------------------------------------------------------------------
     IF @ActionBy IS NULL OR LTRIM(RTRIM(@ActionBy)) = ''
-        THROW 50000, N'ต้องระบุผู้ทำรายการ', 1;
+        THROW 50000, N'ActionBy is required', 1;
 
     IF NOT EXISTS (SELECT 1 FROM dbo.Warehouse WHERE WarehouseId = @WarehouseId)
-        THROW 50001, N'ไม่พบคลังที่ระบุ', 1;
+        THROW 50001, N'Warehouse not found', 1;
 
     IF @Quantity IS NULL OR @Quantity <= 0
-        THROW 50002, N'จำนวนต้องมากกว่าศูนย์', 1;
+        THROW 50002, N'Quantity must be greater than zero', 1;
 
     ---------------------------------------------------------------------------
-    -- 2. เตรียมข้อมูลที่อ่านอย่างเดียว ก่อนเปิด transaction
-    --    ยิ่งเปิด transaction สั้นเท่าไหร่ยิ่งดี (TXN-02)
+    -- 2. Prepare read-only data before opening the transaction
+    --    the shorter the transaction, the better (TXN-02)
     ---------------------------------------------------------------------------
     DECLARE @DocDate     date = CAST(SYSDATETIME() AS date);
     DECLARE @DocNo       nvarchar(20);
     DECLARE @DocId       bigint;
 
-    -- ค่าที่เปลี่ยนตามเวลา ต้องเลือกด้วยวันที่ของเอกสาร ไม่ใช่วันนี้ (TIME-15)
+    -- values that change over time are selected by the document date, not today (TIME-15)
     DECLARE @TaxRate decimal(9,4) =
     (
         SELECT TOP (1) Rate
@@ -58,16 +58,16 @@ BEGIN
     );
 
     IF @TaxRate IS NULL
-        THROW 50004, N'ไม่พบอัตราภาษีที่มีผล ณ วันที่ของเอกสาร', 1;
+        THROW 50004, N'No tax rate in effect on the document date', 1;
 
     ---------------------------------------------------------------------------
-    -- 3. งานที่เขียนข้อมูล
+    -- 3. The writes
     ---------------------------------------------------------------------------
     BEGIN TRY
         BEGIN TRANSACTION;
 
-            -- เลขที่เอกสารต้องมาจากตัวสร้างที่ทนการแข่งขัน
-            -- ห้ามใช้ MAX(id)+1 เด็ดขาด (TXN-07)
+            -- document numbers come from a generator that is safe under concurrency
+            -- never MAX(id)+1 (TXN-07)
             EXEC dbo.Document_NextNumber
                  @DocType = 'GR', @DocDate = @DocDate, @DocNo = @DocNo OUTPUT;
 
@@ -78,13 +78,13 @@ BEGIN
 
             SET @DocId = SCOPE_IDENTITY();
 
-            -- เขียนเป็นชุด ห้ามวนทีละแถว (SQL-26)
+            -- write as a set; do not loop row by row (SQL-26)
             INSERT dbo.GoodsReceiptItem (DocId, ProductId, Quantity)
             SELECT @DocId, s.ProductId, s.Quantity
             FROM   @Items AS s;
 
-            -- ผลข้างเคียงที่ต้องให้ระบบอื่นรู้ ให้ลง outbox ในทรานแซกชันเดียวกัน
-            -- ห้ามยิง HTTP หรือส่งเมลในนี้ (TXN-01, INT-08)
+            -- side effects other systems must learn about go to the outbox in the same transaction
+            -- no HTTP calls or emails in here (TXN-01, INT-08)
             INSERT dbo.Outbox (EventType, PayloadJson, CreatedAt)
             VALUES ('GoodsReceiptCreated',
                     (SELECT @DocId AS docId, @DocNo AS docNo FOR JSON PATH),
@@ -93,18 +93,18 @@ BEGIN
         COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        -- ตรวจสถานะจริงก่อน rollback — อาจถูก abort ไปแล้ว
+        -- check the real state before rolling back — it may already be aborted
         IF XACT_STATE() <> 0
             ROLLBACK TRANSACTION;
 
-        -- ห้ามกลืน error ห้าม RETURN 0 (SQL-16)
-        -- THROW เปล่า ๆ ส่ง error เดิมพร้อมบรรทัดที่เกิดจริงขึ้นไป
+        -- do not swallow the error, do not RETURN 0 (SQL-16)
+        -- a bare THROW re-raises the original error with the line where it really happened
         THROW;
     END CATCH;
 
     ---------------------------------------------------------------------------
-    -- 4. result set ชุดเดียวตามที่ประกาศไว้ที่หัวไฟล์
-    --    ระบุคอลัมน์เสมอ ห้าม SELECT * (SQL-05)
+    -- 4. The single result set declared in the header
+    --    always name the columns; no SELECT * (SQL-05)
     ---------------------------------------------------------------------------
     SELECT DocNo = @DocNo,
            DocId = @DocId;
@@ -112,13 +112,13 @@ END
 GO
 
 /* -----------------------------------------------------------------------------
-   ก่อน merge ตรวจให้ครบ
-   [ ] ไม่มี PRINT / SELECT * FROM #tmp / IF @Debug ค้างอยู่          (SQL-20)
-   [ ] ไม่มี NOLOCK                                                    (SQL-15)
-   [ ] ไม่มีพารามิเตอร์ที่เปลี่ยนความหมายทั้ง SP (@Mode/@ActionType)   (SQL-01)
-   [ ] ชนิดพารามิเตอร์ตรงกับคอลัมน์ทุกตัว                              (SQL-11)
-   [ ] เงื่อนไข WHERE ใช้ index ได้ ไม่มีฟังก์ชันครอบคอลัมน์            (SQL-10)
-   [ ] รันสองครั้งด้วย input เดิม ผลลัพธ์ไม่ซ้ำ                         (TXN-06)
-   [ ] มีคนอ่านและอนุมัติก่อนรันนอกเครื่อง dev                          (AI-18)
-   [ ] มี SP อื่นที่ทำเรื่องเดียวกันอยู่แล้วหรือไม่ ค้นก่อนตอบ          (SQL-02, SSOT-01)
+   Check all of these before merging
+   [ ] no leftover PRINT / SELECT * FROM #tmp / IF @Debug             (SQL-20)
+   [ ] no NOLOCK                                                       (SQL-15)
+   [ ] no parameter that changes the whole SP's meaning (@Mode/@ActionType) (SQL-01)
+   [ ] every parameter type matches its column                         (SQL-11)
+   [ ] WHERE conditions can use an index; no function wrapping a column (SQL-10)
+   [ ] running twice with the same input produces no duplicates        (TXN-06)
+   [ ] someone has read and approved it before it runs outside dev     (AI-18)
+   [ ] does another SP already do the same thing? search before answering (SQL-02, SSOT-01)
 ----------------------------------------------------------------------------- */
