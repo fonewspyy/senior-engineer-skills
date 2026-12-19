@@ -1,5 +1,7 @@
 # senior-engineer-skills
 
+![senior-engineer-skills: principal-engineer → search-first → nohell → proof → peer-review](assets/social-preview.png)
+
 **Agent Skills that make your coding agent think like a senior engineer before it types — and get out of your way when you tell it to.**
 
 [![validate](https://github.com/fonewspyy/senior-engineer-skills/actions/workflows/validate.yml/badge.svg)](https://github.com/fonewspyy/senior-engineer-skills/actions/workflows/validate.yml)

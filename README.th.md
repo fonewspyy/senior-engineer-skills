@@ -1,5 +1,7 @@
 # senior-engineer-skills
 
+![senior-engineer-skills: principal-engineer → search-first → nohell → proof → peer-review](assets/social-preview.png)
+
 **ชุด Agent Skills ที่ทำให้ coding agent คิดแบบวิศวกรอาวุโสก่อนลงมือ และหลบให้ทันทีเมื่อคุณสั่ง**
 
 > ฉบับนี้แปลจาก [README.md](README.md) ซึ่งเป็นต้นฉบับ · เนื้อหา skill ทุกตัวเป็นภาษาอังกฤษตั้งแต่ v2.0.0
