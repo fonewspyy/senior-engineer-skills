@@ -1,207 +1,246 @@
 ---
 name: repo-blueprint
 description: >
-  วิธีวางโครง repo ให้ทั้งคนและ agent ทำงานได้โดยไม่ต้องถามกัน — โครงโฟลเดอร์ที่แยกชัด
-  AGENTS.md ที่เป็นแผนที่สั้น ๆ ชั้นเอกสาร context ที่โหลดตามงานเพื่อประหยัด token
-  (สารบัญ, glossary, ARCHITECTURE, spec, ADR, runbook) ตัวตรวจที่กันเอกสารเน่า
-  และรอยต่อกับคน (README, CODEOWNERS, แม่แบบ PR)
-  ใช้เมื่อเริ่ม repo ใหม่ เมื่อ agent ทำงานใน repo เดิมแล้วหลงหรือถามซ้ำ
-  หรือเมื่อ AGENTS.md/CLAUDE.md ยาวจนไม่มีใครอ่าน
+  How to lay out a repo so people and agents can work in it without asking each other: a clear
+  folder structure, an AGENTS.md that is a short map, layers of context docs loaded per task to
+  save tokens (index, glossary, ARCHITECTURE, specs, ADRs, runbooks), checks that stop docs from
+  rotting, one scaffold so every module of a kind has the same shape, and the human seams (README,
+  CODEOWNERS, PR template). Load it when starting a new repo, when an agent working in an existing
+  repo gets lost or asks the same questions again, or when AGENTS.md/CLAUDE.md has grown too long
+  for anyone to read.
 license: MIT
 ---
 
-# repo-blueprint — repo ที่ session ใหม่เข้ามาแล้วทำงานต่อได้เลย
+# repo-blueprint — a repo a new session can pick up and work in
 
-agent ไม่มีความจำข้าม session ทุกรอบมันรู้เท่าที่ repo บอก ความรู้ที่อยู่ในแชต ในหัวคน หรือในเอกสารนอก repo
-ไม่มีอยู่จริงสำหรับมัน แล้วมันจะเดาแทน (`AI-06`, `TEAM-02`)
+See principal-engineer § Overrides.
 
-ทางแก้ที่คนมักทำคือเขียนไฟล์คำสั่งยาวขึ้นเรื่อย ๆ ซึ่งได้ผลตรงข้าม ทุกบรรทัดในไฟล์ที่โหลดทุกครั้ง
-แย่งความสนใจจากงานจริง และเมื่อยาวพอ กฎสำคัญจะจมอยู่กลางกอง (`docs/llm-reality.md` ข้อ X3)
+An agent has no memory across sessions. Each round it knows only what the repo tells it. Knowledge
+in a chat, in someone's head or in documents outside the repo does not exist for it, and it guesses
+instead (`AI-06`, `TEAM-02`).
 
-โครงในไฟล์นี้แก้ทั้งสองเรื่องพร้อมกัน: **ความรู้ทั้งหมดอยู่ใน repo แต่โหลดเข้า context เฉพาะส่วนที่งานนั้นต้องใช้**
+The usual fix is to keep making the instruction file longer, which backfires. Every line in a file
+loaded every time competes with the real task for attention, and once it is long enough the
+important rules sink into the middle of the pile (`docs/llm-reality.md` item X3).
 
----
-
-## กฎเหล็กสองข้อ
-
-1. **ไม่อยู่ใน repo = ไม่มีอยู่จริง** การตัดสินใจที่ตกลงกันในแชตหรือที่ประชุม ต้องถูกเขียนลงไฟล์ในวันเดียวกัน (`TEAM-05`)
-2. **เอกสารที่ไม่มีอะไรกันมันเน่า ให้ลบ** เอกสารที่ผิดพา agent หลงไกลกว่าไม่มีเอกสาร (`TEAM-08`) ไฟล์ที่บอกสภาพปัจจุบันทุกไฟล์ต้องมีตัวตรวจหรือเจ้าของ ตามขั้นที่ 5
+The structure here solves both at once: **all knowledge lives in the repo, but only the part a task
+needs is loaded into context.**
 
 ---
 
-## ขั้นตอน — เจ็ดขั้น
+## Two default rules
 
-### 1. แยกเอกสารเป็นสองชนิดก่อนวางโฟลเดอร์
+1. **Not in the repo means it does not exist.** A decision agreed in a chat or meeting is written to
+   a file the same day (`TEAM-05`).
+2. **A doc nothing keeps true rots; delete it.** A wrong doc leads an agent further astray than no
+   doc (`TEAM-08`). Every file that describes the current state has a check or an owner, per step 5.
 
-| ชนิด | ตอบคำถาม | กติกา | ตัวอย่าง |
+---
+
+## Process — seven steps
+
+### 1. Split docs into two kinds before laying out folders
+
+| Kind | Answers | Rule | Examples |
 |---|---|---|---|
-| **ทะเบียน** | ตอนนี้เป็นอย่างไร | ต้องจริงเสมอ แก้ในคอมมิตเดียวกับโค้ดที่ทำให้มันเปลี่ยน | `AGENTS.md` · `ARCHITECTURE.md` · glossary · context · runbook |
-| **บันทึก** | ตอนนั้นตัดสินอะไร เพราะอะไร | ลงวันที่ ห้ามแก้ย้อนหลังให้ตรงกับปัจจุบัน เปลี่ยนใจเมื่อไหร่ให้เขียนฉบับใหม่ที่ระบุว่าแทนฉบับไหน | ADR · Impact Map · ผล kickoff · ผล archaeology |
+| **Register** | What is it like now? | Always true; edited in the same commit as the code that changes it | `AGENTS.md` / `ARCHITECTURE.md` / glossary / context / runbook |
+| **Record** | What was decided then, and why? | Dated; never edited later to match the present; a change of mind is a new record that names the one it supersedes | ADR / Impact Map / kickoff output / archaeology output |
 
-agent ต้องรู้ว่ากำลังอ่านชนิดไหน ทะเบียนเชื่อได้ว่าเป็นปัจจุบัน บันทึกเชื่อได้แค่ว่าจริง ณ วันที่เขียน
-โฟลเดอร์จึงแยกสองชนิดนี้ออกจากกัน ไม่ปนในที่เดียว
+An agent must know which kind it is reading. A register can be trusted as current; a record only
+as true on the day it was written. Folders keep the two kinds apart.
 
-### 2. วางโครงชั้นบน
+### 2. Lay out the top level
 
 ```
-AGENTS.md              ← ทะเบียน · แผนที่สำหรับ agent · โหลดทุก session จึงต้องสั้น (ขั้นที่ 3)
-README.md              ← ทะเบียน · สำหรับคน: ระบบนี้คืออะไร รันขึ้นด้วยคำสั่งเดียวอย่างไร
-ARCHITECTURE.md        ← ทะเบียน · หนึ่งหน้า: โดเมนมีอะไรบ้าง ชั้นมีอะไรบ้าง ใครเรียกใครได้
-CONSOLIDATIONS.yaml    ← ทะเบียน · วง C ที่ยังเปิดอยู่ (nohell)
-CHANGELOG.md           ← บันทึก · อะไรเปลี่ยนในแต่ละรุ่น
+AGENTS.md              ← register / map for agents / loaded every session, so short (step 3)
+README.md              ← register / for people: what this is, how to run it with one command
+ARCHITECTURE.md        ← register / one page: domains, layers, who may call whom
+CONSOLIDATIONS.yaml    ← register / open C cycles (nohell)
+CHANGELOG.md           ← record / what changed in each release
 docs/
-├── index.md           ← ทะเบียน · สารบัญ หนึ่งบรรทัดต่อไฟล์ (ขั้นที่ 4)
-├── glossary.md        ← ทะเบียน · คำศัพท์ธุรกิจและชื่อในโค้ด (conventions)
-├── context/           ← ทะเบียน · ความรู้ที่อยู่นาน หนึ่งไฟล์ต่อหนึ่งเรื่อง
-│                         ภาพรวมระบบ · กฎธุรกิจ · โมเดลข้อมูล · ระบบภายนอกที่ต่ออยู่
-├── product/           ← ทะเบียน · ปัญหา ผู้ใช้ เส้นทางการใช้งาน ตัววัด backlog (product-context)
-│   └── sprints/       ← บันทึก · หนึ่งไฟล์ต่อรอบ
-├── specs/             ← ทะเบียนจนกว่าจะสร้างเสร็จ · หนึ่งไฟล์ต่อฟีเจอร์ พร้อมเกณฑ์ยอมรับ
-├── runbooks/          ← ทะเบียน · ขึ้นระบบ ถอย แก้เหตุ (delivery)
-├── references/        ← ทะเบียน · เอกสารของไลบรารีภายนอก ฉบับย่อที่ agent อ่านได้
-├── generated/         ← สร้างจากของจริงด้วยสคริปต์ ห้ามแก้มือ: schema · รายการ endpoint
-├── adr/               ← บันทึก · การตัดสินใจที่ย้อนยาก มีเลขลำดับ
-├── impact/            ← บันทึก · Impact Map ต่องาน (principal-engineer)
-├── kickoff/           ← บันทึก · ผลของเฟส 0-2 (kickoff)
-└── archaeology/       ← บันทึก · ผลการสืบของเดิม (archaeology)
-src/                   ← หรือโครงที่ framework กำหนด · ข้างในแบ่งตามสิ่งที่ธุรกิจทำ (architecture)
-tests/                 ← หรือวางคู่กับโค้ด ตามธรรมเนียมของ stack เลือกแบบเดียว
-scripts/               ← คำสั่งที่คน agent และ CI เรียกตัวเดียวกัน
-.github/               ← CI · CODEOWNERS · แม่แบบ PR  (หรือเทียบเท่าของระบบที่ใช้)
+├── index.md           ← register / table of contents, one line per file (step 4)
+├── glossary.md        ← register / business terms and names in code (conventions)
+├── context/           ← register / long-lived knowledge, one file per topic
+│                         system overview / business rules / data model / connected systems
+├── product/           ← register / problem, users, journeys, metrics, backlog (product-context)
+│   └── sprints/       ← record / one file per iteration
+├── specs/             ← register until built / one file per feature, with acceptance criteria
+├── runbooks/          ← register / deploy, roll back, handle incidents (delivery)
+├── references/        ← register / condensed docs of external libraries an agent can read
+├── generated/         ← produced from the real thing by a script, never hand-edited: schema / endpoint list
+├── adr/               ← record / hard-to-reverse decisions, numbered
+├── impact/            ← record / Impact Map per task (principal-engineer)
+├── kickoff/           ← record / output of phases 0-2 (kickoff)
+└── archaeology/       ← record / findings about existing code (archaeology)
+src/                   ← or the framework's layout / split inside by what the business does (architecture)
+tests/                 ← or next to the code, per the stack's convention; pick one
+scripts/               ← the commands people, agents and CI all call
+.github/               ← CI / CODEOWNERS / PR template (or the equivalent for your platform)
 ```
 
-- **สร้างโฟลเดอร์เมื่อมีไฟล์แรกจะใส่** ห้ามสร้างโครงเปล่าทั้งชุดไว้ก่อน โฟลเดอร์ว่างและไฟล์ที่มีแต่หัวข้อคือของค้างชนิดหนึ่ง (`AI-20`)
-- ชื่อโฟลเดอร์ชุดนี้ตรงกับที่ skill ตัวอื่นในชุดเขียนไฟล์ลง ถ้า repo มีธรรมเนียมเดิมอยู่แล้ว ให้ใช้ของเดิมและจดการจับคู่ไว้ใน `AGENTS.md`
-- ของหนึ่งเรื่องอยู่ที่เดียว ที่อื่นชี้มา ห้ามคัดลอกเนื้อข้ามไฟล์ (`SSOT-01`)
+- **Create a folder when its first file arrives.** Do not create the whole empty tree up front.
+  Empty folders and headings-only files are leftovers too (`AI-20`).
+- These folder names match where the other skills in this pack write files. If the repo already has
+  its own conventions, use them and record the mapping in `AGENTS.md`.
+- One topic lives in one place; everything else points to it. Do not copy content between files
+  (`SSOT-01`).
+- Inside `src/`, every module of the same kind has the same layout, names and layers, and comes from
+  one scaffold with a CI check that fails on divergence. The process, including how to migrate a
+  repo that already has several shapes, is in `architecture` § One shape for the whole project.
 
-### 3. เขียน `AGENTS.md` เป็นแผนที่
+### 3. Write `AGENTS.md` as a map
 
-ไฟล์นี้ถูกโหลดทุก session จึงจ่ายราคาทุกบรรทัดทุกครั้ง เป้าคือราวหนึ่งร้อยบรรทัด และไม่ควรเกินสองร้อย
+This file is loaded every session, so every line is paid for every time. Aim for about a hundred
+lines, and stay under two hundred.
 
-**ใส่**
+**Include**
 ```
-□ ระบบนี้คืออะไร ในสามบรรทัด
-□ คำสั่งที่รันได้จริง: ติดตั้ง · build · รันเทสทั้งชุด · รันเทสไฟล์เดียว · lint · รันระบบ
-□ แผนที่โฟลเดอร์ชั้นบน หนึ่งบรรทัดต่อโฟลเดอร์
-□ ตารางชี้ทาง: "จะทำงานแบบนี้ ให้อ่านไฟล์นี้ก่อน"
-□ กฎที่เคยต้องเตือนซ้ำเกินสองครั้ง และกฎธุรกิจที่มองไม่เห็นจากโค้ด
-□ วิธีพิสูจน์ว่างานเสร็จ (ชี้ไปที่ proof)
-□ สิ่งที่ห้ามทำโดยไม่มีคนอนุมัติ (ขึ้น production · migration · เพิ่ม dependency)
-□ โฟลเดอร์ที่ไม่ต้องอ่าน (ของที่ build ออกมา · ของผู้อื่นที่ฝังมา · ไฟล์ที่สร้างอัตโนมัติ)
+□ What this system is, in three lines
+□ Commands that actually run: install / build / full test suite / single test file / lint / run
+□ A map of the top-level folders, one line per folder
+□ A routing table: "for this kind of work, read this file first"
+□ Rules that had to be repeated more than twice, and business rules not visible from the code
+□ How to prove the work is done (point to proof)
+□ What needs human approval (production deploy / migration / new dependency)
+□ Folders not worth reading (build output / vendored code / generated files)
 ```
 
-**ไม่ใส่**
-- สิ่งที่อ่านจากโค้ดแล้วรู้เอง
-- รายละเอียดสถาปัตยกรรม (อยู่ที่ `ARCHITECTURE.md`) และรายละเอียดของงานเฉพาะทาง (อยู่ที่ `docs/context/` หรือ skill)
-- กฎรูปแบบที่ formatter และ linter บังคับได้ (`CODE-17`)
-- คำเน้นตัวใหญ่ซ้ำ ๆ กฎที่ห้ามพลาดจริงให้ไปอยู่ใน CI หรือ hook ของเครื่องมือ ซึ่งบังคับได้แน่กว่าข้อความ
+**Leave out**
+- Anything you learn by reading the code.
+- Architecture detail (in `ARCHITECTURE.md`) and detail of specialised work (in `docs/context/` or
+  a skill).
+- Style rules a formatter or linter can enforce (`CODE-17`).
+- Repeated capitalised emphasis. A rule that truly must not be missed belongs in CI or a tool hook,
+  which enforces it more reliably than text.
 
-**ตารางชี้ทาง** คือส่วนที่ประหยัด token มากที่สุดในไฟล์
+**The routing table** is the biggest token saver in the file.
 
 ```
-| จะทำอะไร | อ่านก่อน |
+| To do | Read first |
 |---|---|
-| เริ่มฟีเจอร์ใหม่ · ไม่แน่ใจว่าทำให้ใคร | docs/product/brief.md |
-| แตะเรื่องเงินหรือสต็อก | docs/context/business-rules.md |
-| เพิ่มตารางหรือคอลัมน์ | docs/generated/db-schema.md · docs/runbooks/migration.md |
-| เพิ่มหน้าจอ | docs/context/ui.md · docs/product/personas.md |
-| ขึ้นระบบ | docs/runbooks/deploy.md |
-| หาเอกสารเรื่องอื่น | docs/index.md |
+| Start a new feature / unsure who it is for | docs/product/brief.md |
+| Touch money or stock | docs/context/business-rules.md |
+| Add a table or column | docs/generated/db-schema.md / docs/runbooks/migration.md |
+| Add a screen | docs/context/ui.md / docs/product/personas.md |
+| Deploy | docs/runbooks/deploy.md |
+| Find docs on anything else | docs/index.md |
 ```
 
-- โฟลเดอร์ย่อยที่มีกติกาของตัวเองให้มี `AGENTS.md` ของโฟลเดอร์นั้น เครื่องมือที่รองรับรูปแบบนี้ใช้ไฟล์ที่ใกล้ไฟล์ที่กำลังแก้ที่สุด กติกาเฉพาะที่จึงไม่ต้องอยู่ในไฟล์ราก
-- เครื่องมือที่อ่านไฟล์ชื่ออื่น (เช่น `CLAUDE.md`) ให้ไฟล์นั้นชี้มาที่ `AGENTS.md` ห้ามมีสองสำเนา
+- A subfolder with its own rules gets its own `AGENTS.md`. Tools that support this use the file
+  nearest the file being edited, so local rules need not live in the root file.
+- A tool that reads a differently named file (such as `CLAUDE.md`) gets a file that points to
+  `AGENTS.md`. Do not keep two copies.
 
-### 4. จัดชั้นการโหลดเพื่อประหยัด token
+### 4. Layer loading to save tokens
 
-ความรู้ทั้งหมดอยู่ใน repo แต่ไม่ได้เข้า context พร้อมกัน แบ่งเป็นสามชั้น
+All knowledge is in the repo, but it does not enter context at once. Three layers:
 
-| ชั้น | อะไร | โหลดเมื่อไหร่ | งบ |
+| Layer | What | Loaded when | Budget |
 |---|---|---|---|
-| ติดตัว | `AGENTS.md` ราก | ทุก session | ราวร้อยบรรทัด |
-| ตามงาน | `ARCHITECTURE.md` · ไฟล์ใน `context/` `specs/` `runbooks/` `generated/` | เมื่อตารางชี้ทางหรือ `docs/index.md` ส่งมา | หนึ่งถึงสามไฟล์ต่องาน |
-| ค้นเมื่อสงสัย | `adr/` `impact/` `kickoff/` `archaeology/` | ค้นด้วยคำ เมื่อต้องรู้ว่า "ทำไมถึงเป็นแบบนี้" | อ่านเฉพาะไฟล์ที่ค้นเจอ |
+| Always | Root `AGENTS.md` | Every session | About a hundred lines |
+| Per task | `ARCHITECTURE.md` / files in `context/` `specs/` `runbooks/` `generated/` | When the routing table or `docs/index.md` sends you there | One to three files per task |
+| Search when in doubt | `adr/` `impact/` `kickoff/` `archaeology/` | Searched by keyword when you need to know "why is it like this" | Only the files the search finds |
 
-กติกาที่ทำให้ชั้นนี้ทำงานได้จริง
+What makes the layering work:
 
-- **`docs/index.md` หนึ่งบรรทัดต่อไฟล์**: ชื่อไฟล์ · ตอบคำถามอะไร · อ่านเมื่อไหร่ agent อ่านสารบัญหนึ่งหน้าแล้วเปิดไฟล์เดียว แทนที่จะไล่เปิดทั้งโฟลเดอร์
-- **ทุกไฟล์ขึ้นต้นด้วยสามบรรทัด**: ไฟล์นี้ตอบว่าอะไร · อ่านเมื่อไหร่ · ไม่ครอบคลุมอะไร อ่านสามบรรทัดแล้วรู้ว่าต้องอ่านต่อหรือปิด
-- **หนึ่งไฟล์หนึ่งเรื่อง** ไฟล์ที่ยาวเกินราวสองร้อยบรรทัดมักมีสองเรื่อง ให้แยก
-- **ตารางและรายการแทนร้อยแก้ว** สำหรับข้อเท็จจริง เก็บร้อยแก้วไว้ให้เหตุผล
-- **`generated/` แทนการให้ agent ประกอบเอง** สรุป schema ห้าสิบบรรทัดที่สคริปต์สร้าง ถูกกว่าการอ่าน migration สี่สิบไฟล์ทุก session และไม่ผิดเพราะมาจากของจริง
-- **`references/` สำหรับไลบรารีที่ใช้หนัก** เก็บฉบับย่อของเอกสารที่ตรงกับเวอร์ชันที่ปักหมุดไว้ agent จะไม่เดา API จากความจำของรุ่นอื่น
-- **`scripts/` ห่อคำสั่งยาว** `scripts/test` `scripts/dev` `scripts/check` ให้คำสั่งเดียวจบ agent ไม่ต้องใช้หลายรอบค้นหาว่ารันอย่างไร และ CI เรียกตัวเดียวกัน
-- **ชื่อไฟล์และชื่อสัญลักษณ์ตาม glossary** ค้นครั้งเดียวเจอ ไม่ต้องลองสามคำ (`conventions`)
+- **`docs/index.md`, one line per file**: file name / what question it answers / when to read it.
+  An agent reads one page of contents and opens one file instead of opening the whole folder.
+- **Every file opens with three lines**: what it answers / when to read it / what it does not cover.
+  Three lines tell the reader whether to continue or close.
+- **One file, one topic.** A file past about two hundred lines usually holds two topics; split it.
+- **Tables and lists for facts**; keep prose for reasoning.
+- **`generated/` instead of having the agent assemble it.** A fifty-line schema summary produced by
+  a script is cheaper than reading forty migration files every session, and cannot be wrong because
+  it comes from the real thing.
+- **`references/` for heavily used libraries.** Keep condensed docs matching the pinned version, so
+  the agent does not guess an API from memory of another version.
+- **`scripts/` wraps long commands.** `scripts/test`, `scripts/dev`, `scripts/check`: one command
+  each, so the agent does not spend rounds working out how to run things, and CI calls the same
+  ones.
+- **File and symbol names follow the glossary.** One search finds it; no trying three words
+  (`conventions`).
 
-วัดได้: นับบรรทัดของ `AGENTS.md` รากใน CI แล้วห้ามโตเกินเพดานที่ตั้ง (`LEG-15`)
+Measurable: count the lines of the root `AGENTS.md` in CI and fail if it grows past the ceiling you
+set (`LEG-15`).
 
-### 5. กันเอกสารเน่า
+### 5. Stop docs from rotting
 
-ทะเบียนแต่ละชนิดต้องมีสิ่งที่ทำให้มันผิดไม่ได้นาน ทะเบียนที่เขียนมือแล้วไม่มีอะไรเทียบกับของจริง จะต่างจากของจริงโดยไม่มีใครรู้ (`REG-07`)
+Each kind of register needs something that keeps it from being wrong for long. A hand-written
+register that nothing compares against reality drifts from reality without anyone noticing
+(`REG-07`).
 
-| ทะเบียน | ตัวกัน |
+| Register | Guard |
 |---|---|
-| คำสั่งใน `AGENTS.md` และ README | CI เรียก `scripts/` ตัวเดียวกับที่เอกสารบอก คำสั่งพังเมื่อไหร่ CI แดง |
-| `generated/` | CI สร้างใหม่แล้วเทียบ ต่างจากที่ commit ไว้ = แดง |
-| ลิงก์และพาธในเอกสาร | ตัวตรวจลิงก์ใน CI ไฟล์ที่ถูกย้ายหรือลบจะฟ้องทันที |
-| `docs/index.md` | ตัวตรวจว่าทุกไฟล์ในโฟลเดอร์ทะเบียนมีบรรทัดในสารบัญ และทุกบรรทัดชี้ไปไฟล์ที่มีอยู่ |
-| `ARCHITECTURE.md` | กฎทิศ dependency ใน lint ตาม `architecture` ขั้นที่ 6 ถ้าโค้ดขัดกับแผนที่ lint แดง |
-| context · glossary · runbook | แก้ในคอมมิตเดียวกับโค้ด และมีชื่อเจ้าของในไฟล์ |
+| Commands in `AGENTS.md` and README | CI calls the same `scripts/` the docs name; a broken command turns CI red |
+| `generated/` | CI regenerates and compares; any difference from the committed copy is red |
+| Links and paths in docs | A link checker in CI; a moved or deleted file is reported at once |
+| `docs/index.md` | A check that every file in a register folder has a line, and every line points to an existing file |
+| `ARCHITECTURE.md` | Dependency-direction rules in lint per `architecture` step 6; code that contradicts the map turns lint red |
+| Module shape | The one-shape check per `architecture` § One shape for the whole project |
+| context / glossary / runbook | Edited in the same commit as the code, with an owner named in the file |
 
-- แม่แบบ PR ถามหนึ่งข้อ: งานนี้ทำให้ทะเบียนไฟล์ไหนไม่จริงอีกต่อไป
-- ตั้งรอบกวาดเอกสารเป็นระยะ (ทุกรุ่น หรือทุกเดือน): ให้ agent เทียบทะเบียนกับโค้ดจริงแล้วเปิด PR แก้เฉพาะจุดที่ไม่ตรง
-- ทะเบียนที่ไม่มีใครรักษาให้จริงได้ ให้ลบ แล้วให้ agent อ่านจากโค้ดแทน
+- The PR template asks one question: which register does this change make untrue?
+- Schedule a periodic doc sweep (every release or every month): an agent compares registers with the
+  real code and opens a PR fixing only what differs.
+- A register nobody can keep true should be deleted; let the agent read the code instead.
 
-### 6. รอยต่อกับคน
+### 6. The human seams
 
-repo ที่ agent ทำงานได้ดี ต้องยังเป็น repo ที่คนตรวจงานได้เร็ว
+A repo where agents work well must still be one where people can review work quickly.
 
 ```
-□ README พาคนใหม่ไปถึง "รันได้และแก้อะไรสักอย่างได้" ในวันแรก                     TEAM-09
-□ CODEOWNERS หรือไฟล์เทียบเท่า บอกว่าใครเป็นเจ้าของส่วนไหน                          TEAM-16
-□ แม่แบบ PR มีช่อง: ทำอะไร · ลิงก์ Impact Map · บล็อกหลักฐานของ proof · ทะเบียนที่แก้
-□ PR เล็กพอที่คนอ่านจบในครั้งเดียว เรื่องเดียวต่อ PR แยกการจัดโครงออกจากการเพิ่มพฤติกรรม   SHIP-09 LEG-06
-□ branch หลักถูกป้องกัน: เข้าได้ทาง PR ที่ CI ผ่านเท่านั้น
-□ สิ่งที่ต้องมีคนอนุมัติ ถูกบังคับด้วยสิทธิ์ ไม่ใช่ด้วยข้อความใน AGENTS.md              AI-02
-□ งานที่ agent ทำมีป้ายบอกใน commit                                                AI-11
-□ หลาย agent ทำพร้อมกัน แยก worktree และแยกขอบเขตไฟล์                              AI-15
+□ README gets a newcomer to "it runs and I changed something" on day one          TEAM-09
+□ CODEOWNERS or equivalent says who owns which part                                TEAM-16
+□ PR template has: what / Impact Map link / proof evidence block / registers edited
+□ PRs small enough to read in one sitting, one topic each; restructuring separate
+  from new behaviour                                                               SHIP-09 LEG-06
+□ Main branch protected: only via PRs with green CI
+□ What needs human approval is enforced by permissions, not by text in AGENTS.md   AI-02
+□ Agent work is labelled in commits                                                AI-11
+□ Several agents at once: separate worktrees and separate file scopes              AI-15
 ```
 
-### 7. ใส่โครงนี้ให้ repo ที่มีอยู่แล้ว
+### 7. Apply this to an existing repo
 
-ห้ามทำทั้งชุดในรอบเดียว ทำตามลำดับที่คืนทุนเร็วสุด และหยุดได้ทุกขั้น
-repo ที่รับต่อจากคนอื่นให้เข้าทาง `takeover` ก่อน ขั้นนี้คือข้อ 8 ของไฟล์นั้น
+Do not do it all in one round. Go in the order that pays back fastest, and stop at any step. An
+inherited repo goes through `takeover` first; this step is item 8 there.
 
-1. `AGENTS.md` ที่มีคำสั่งรันได้จริงและแผนที่โฟลเดอร์
-2. `scripts/` ที่ห่อคำสั่ง build เทส และ lint แล้วให้ CI เรียก
-3. `ARCHITECTURE.md` หนึ่งหน้า จากผลขั้นที่ 1 ของ `architecture`
-4. `docs/glossary.md` เริ่มจากคำที่เคยถูกแปลผิด
-5. `docs/index.md` กับไฟล์ `context/` ไฟล์แรก เมื่อมีคำถามเดียวกันถูกถามเป็นครั้งที่สอง (`TEAM-02`)
-6. ตัวกันเน่าของขั้นที่ 5 ทีละตัว ตามทะเบียนที่มีแล้ว
+1. `AGENTS.md` with commands that actually run and a folder map.
+2. `scripts/` wrapping build, test and lint, called by CI.
+3. A one-page `ARCHITECTURE.md` from `architecture` step 1.
+4. `docs/glossary.md`, starting with the terms that have been misread before.
+5. `docs/index.md` and the first `context/` file, when the same question is asked a second time
+   (`TEAM-02`).
+6. The step 5 guards, one at a time, for the registers that exist.
+7. One module shape per kind, when modules of one kind have drifted apart (`architecture` § One
+   shape for the whole project).
 
-เอกสารเดิมที่กระจายอยู่ ให้ตัดสินทีละไฟล์: ยังจริง → ย้ายเข้าโครงและใส่ในสารบัญ · ไม่จริงแล้ว → ลบ · ไม่รู้ → ทำ `archaeology` ก่อนเชื่อ
+For scattered existing docs, decide file by file: still true → move into the structure and list in
+the index / no longer true → delete / unknown → run `archaeology` before trusting it.
 
 ---
 
-## ผลลัพธ์ที่ต้องส่ง
+## Deliverables
 
-1. **โครงโฟลเดอร์** เฉพาะส่วนที่มีไฟล์จริง พร้อมป้ายทะเบียน/บันทึก
-2. **`AGENTS.md`** ที่ผ่านเกณฑ์: session ใหม่อ่านแล้ว build รันเทส และหาเอกสารของงานถัดไปเจอโดยไม่ต้องถาม
-3. **`docs/index.md`** ที่ครอบทุกทะเบียน
-4. **ตัวกันเน่า** ที่เพิ่มใน CI และรายการทะเบียนที่ยังไม่มีตัวกัน
-5. **จำนวนบรรทัดของ `AGENTS.md`** เป็นเลขตั้งต้น
+1. **The folder structure**, only the parts with real files, each labelled register or record.
+2. **An `AGENTS.md`** that passes the test: a new session reads it, builds, runs tests and finds the
+   docs for the next task without asking.
+3. **A `docs/index.md`** covering every register.
+4. **The rot guards** added to CI, and the list of registers that still have none.
+5. **The line count of `AGENTS.md`** as a baseline.
 
-ตรวจด้วยการลองจริง: เปิด session ใหม่ที่ไม่มีบทสนทนานี้ ให้งานเล็กหนึ่งงาน แล้วดูว่ามันต้องถามอะไร คำถามทุกข้อคือช่องโหว่ของแผนที่
+Test it for real: open a new session without this conversation, give it one small task, and see
+what it has to ask. Every question is a hole in the map.
 
 ---
 
-## เกี่ยวข้องกับอะไรบ้าง
+## Related
 
-| เรื่อง | ไปดูที่ |
+| Topic | Go to |
 |---|---|
-| ข้างใน `src/` แบ่งอย่างไร | `architecture` |
-| เริ่มโปรเจกต์ใหม่ทั้งกระบวนการ | `kickoff` (ไฟล์นี้คือเฟส 4) |
-| คำศัพท์และการตั้งชื่อ | `conventions` |
-| ข้อมูลผู้ใช้ backlog และไฟล์ของแต่ละรอบ | `product-context` |
-| runbook และ pipeline | `delivery` |
-| ที่มาของแนวทาง (แผนที่ราวร้อยบรรทัด · ความรู้ใน repo เป็นแหล่งหลัก · รอบกวาดเอกสาร) | `docs/industry-practices.md` ในรีโปต้นทาง |
+| How to split inside `src/`; one module shape and its scaffold | `architecture` |
+| Starting a new project end to end | `kickoff` (this skill is phase 4) |
+| Terms and naming | `conventions` |
+| User data, backlog and per-iteration files | `product-context` |
+| Runbooks and pipeline | `delivery` |
+| Sources for this approach (a ~100-line map / the repo as primary source / doc sweeps) | `docs/industry-practices.md` in the source repo |

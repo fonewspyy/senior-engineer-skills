@@ -1,12 +1,12 @@
-# glob ที่ nohell-check ข้าม — ระดับ repo
-# เหตุผลเดียวที่รับได้คือ "ไฟล์นี้นิยามกฎ จึงตรงกับกฎของตัวเอง"
-# ห้ามใส่เพื่อเลี่ยงงาน ถ้าจะยกเว้นรายจุดให้ใช้ allow_comment ของกฎนั้น
+# Repo-level globs that nohell-check skips.
+# The only acceptable reason is "this file defines the rules, so it matches its own rules".
+# Never add a file to dodge work. To exempt a single hit, use that rule's allow_comment.
 
-# ไฟล์กฎเก็บ pattern ไว้เป็นข้อความ ⇒ ตรงกับตัวเองทุกครั้ง (วัดแล้ว: CFG-08 ที่บรรทัด 309)
+# The rules file stores patterns as text, so it always matches itself (measured: CFG-08 at line 309)
 skills/nohell/hell-rules.yaml
 
-# แคตตาล็อกบรรยายสิ่งที่ห้ามทำ ⇒ ตรงกับสิ่งที่มันห้าม (วัดแล้ว: CODE-18)
+# The catalog describes what not to do, so it matches what it forbids (measured: CODE-18)
 skills/nohell/HELL-CATALOG.md
 
-# เทมเพลตมี checklist ที่เขียนสิ่งที่ห้ามทำไว้เป็นตัวอย่าง (วัดแล้ว: SQL-05 ที่บรรทัด 116)
+# The templates carry checklists that spell out forbidden things as examples (measured: SQL-05 at line 116)
 skills/conventions/templates/**

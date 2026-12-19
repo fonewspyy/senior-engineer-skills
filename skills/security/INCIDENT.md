@@ -1,175 +1,240 @@
-# security — เมื่อเกิดเหตุ
+# security — when an incident happens
 
-เปิดไฟล์นี้เมื่อสงสัยว่าถูกเจาะ ความลับหลุด เครื่องติด ransomware หรือข้อมูลรั่ว ความสงสัยก็พอให้เริ่ม ไม่ต้องรอให้แน่ใจ
-ท้ายไฟล์มีแม่แบบของแผนรับเหตุ ให้คัดไปไว้ใน repo ของโปรเจกต์และกรอกก่อนวันที่ต้องใช้
+Open this file when you suspect a breach, a leaked secret, ransomware on a machine, or a data leak.
+Suspicion is enough to start; do not wait to be sure. At the end is a template incident plan; copy it
+into the project repo and fill it in before the day you need it.
 
-ลำดับในไฟล์นี้เรียบเรียงจากสี่แหล่งที่อ่านเมื่อ 2026-12-08: NIST SP 800-61 ฉบับปรับปรุงครั้งที่ 3 (เม.ย. 2025) บทที่ 2 และตารางส่วนรับเหตุ
-รายการตรวจส่วนที่ 2 ของคู่มือ #StopRansomware ของ CISA ฉบับที่ระบุวันเผยแพร่ ต.ค. 2023 เอกสารของ GitHub และประกาศของ CISA เรื่อง npm
-สองแหล่งแรกอ่านจากไฟล์ PDF ต้นทางคำต่อคำ หน่วยงานที่คู่มือของ CISA ให้ติดต่อเป็นหน่วยงานของสหรัฐ องค์กรในประเทศอื่นใช้รายชื่อในแผนรับเหตุของตัวเอง
-ระบบระดับ ค ควรมีผู้เชี่ยวชาญด้านรับเหตุที่ติดต่อได้ไว้ล่วงหน้า
-
----
-
-## หลักระหว่างเหตุ
-
-1. **จำกัดวงก่อนหาสาเหตุ** ตัดทางที่ความเสียหายกำลังขยาย แล้วค่อยสืบว่าเข้ามาอย่างไร
-   NIST ระบุว่าการเลือกทางมีราคาเสมอ การเฝ้าดูผู้โจมตีเพื่อเก็บหลักฐานเพิ่มทำให้การจำกัดวงช้าลง และต้องคุยกับฝ่ายกฎหมายก่อนเลือกทางนั้น
-2. **เก็บหลักฐานก่อนล้าง** แยกเครื่องออกจากเครือข่ายก่อน ปิดเครื่องเฉพาะเมื่อแยกจากเครือข่ายไม่ได้ เพราะการปิดเครื่องทำให้หลักฐานในหน่วยความจำหาย
-3. **มีผู้นำเหตุหนึ่งคน และจดเวลาทุกการกระทำ** บันทึกนี้ใช้ทั้งตอนสืบ ตอนแจ้งหน่วยงาน และตอนเขียนบทเรียน
-   บันทึกของเหตุมีข้อมูลอ่อนไหว เช่นช่องโหว่ที่ถูกใช้และชื่อคนที่เกี่ยวข้อง ให้เฉพาะคนที่ได้รับมอบหมายอ่านได้ และกันการแก้ย้อนหลัง
-4. **ถือว่าช่องทางสื่อสารปกติอาจถูกอ่านอยู่** ถ้าอีเมลหรือแชตขององค์กรอยู่ในวงที่กระทบ ให้ย้ายไปช่องทางที่เตรียมไว้ เช่นโทรศัพท์
-5. **จัดลำดับตามความเสี่ยง ไม่ทำตามลำดับที่เหตุเข้ามา** ปัจจัยที่ NIST ยกเป็นตัวอย่าง: ความสำคัญของระบบที่กระทบ ผลต่อการทำงาน ผลต่อข้อมูล
-   ขั้นของการโจมตีที่เห็น และความยากของการกู้
-6. **บทเรียนส่งต่อทันทีที่พบ** ไม่รอให้กู้เสร็จ NIST ฉบับนี้เลิกมองการรับเหตุเป็นวงที่จบแล้วค่อยสรุป และวางการปรับปรุงไว้ตลอดทาง
+The order in this file is compiled from four sources read on 2026-12-08: NIST SP 800-61 Revision 3
+(April 2025) chapter 2 and its response tables; part 2 of the checklist in CISA's #StopRansomware
+guide, the edition dated October 2023; GitHub's documentation; and CISA's npm alert. The first two
+were read word for word from the source PDFs. The agencies CISA's guide tells you to contact are US
+agencies; organisations in other countries use the contact list in their own incident plan. Level-C
+systems should have incident-response specialists they can reach arranged in advance.
 
 ---
 
-## ชั่วโมงแรก
+## Principles during an incident
 
-| ลำดับ | ทำอะไร | ใครทำ |
+1. **Contain before you investigate.** Cut off the path along which damage is spreading, then work
+   out how they got in. NIST notes that every choice has a cost: watching the attacker to gather
+   more evidence slows containment, and should be discussed with legal before choosing it.
+2. **Preserve evidence before wiping.** Isolate the machine from the network first. Power it off only
+   when it cannot be isolated, because powering off loses the evidence in memory.
+3. **One incident lead, and a timestamp on every action.** This log is used in the investigation,
+   in reports to authorities, and in writing up lessons. The incident log contains sensitive
+   information, such as the vulnerability exploited and names of people involved; only assigned
+   people may read it, and it must be protected against retroactive edits.
+4. **Assume the normal communication channels may be read.** If the organisation's email or chat is
+   within the affected scope, move to a prepared channel, such as phone.
+5. **Prioritise by risk, not by the order incidents arrive.** Factors NIST gives as examples: how
+   important the affected system is, the effect on operations, the effect on data, the attack stage
+   observed, and how hard recovery will be.
+6. **Pass lessons on as soon as they are found**, without waiting for recovery to finish. This
+   revision of NIST no longer treats response as a cycle you close and then review; it places
+   improvement throughout.
+
+---
+
+## The first hour
+
+| Order | What | Who |
 |---|---|---|
-| 1 | ประกาศว่าเป็นเหตุตามเกณฑ์ที่เขียนไว้ ตั้งผู้นำเหตุหนึ่งคน และเปิดบันทึกเวลา | คนแรกที่พบ แล้วส่งต่อผู้นำเหตุ |
-| 2 | ย้ายการคุยเรื่องเหตุไปช่องทางนอกระบบที่กระทบ | ผู้นำเหตุ |
-| 3 | จำกัดวง: แยกเครื่อง ปิดบัญชี หรือปิดทางเข้าที่กระทบ | ผู้ดูแลระบบ |
-| 4 | เก็บหลักฐาน: snapshot ของเครื่องและดิสก์ สำเนา log ก่อนถูกหมุนทิ้ง | ผู้ดูแลระบบ |
-| 5 | เพิกถอนและออกใหม่ ทุกความลับที่เครื่องหรือบัญชีนั้นเข้าถึงได้ | เจ้าของความลับตามบัญชีความลับ |
-| 6 | ประเมินขอบเขต: ข้อมูลอะไร ของใคร ช่วงเวลาไหน และหาร่องรอยเดียวกันบนระบบอื่นที่อาจเป็นเป้า ไม่ดูเฉพาะเครื่องที่รู้ว่าโดน | ผู้นำเหตุกับเจ้าของข้อมูล |
-| 7 | แจ้งผู้บริหารและฝ่ายกฎหมาย เริ่มนับกรอบเวลาแจ้งเหตุตาม `PDPA-08` จากเวลาที่ทราบเหตุ | ผู้นำเหตุ |
-| 8 | กู้คืนจากของที่ตรวจแล้วว่าสะอาด แก้ต้นเหตุก่อนเปิดใช้ แล้วเฝ้าดูว่าผู้โจมตีกลับมาไหม | ผู้ดูแลระบบ |
+| 1 | Declare an incident per the written criteria, appoint one incident lead, and open the timestamped log | whoever finds it first, then hand over to the incident lead |
+| 2 | Move incident discussion to a channel outside the affected systems | incident lead |
+| 3 | Contain: isolate machines, disable accounts, or close the affected entry point | system administrators |
+| 4 | Preserve evidence: snapshots of machines and disks, copies of logs before they rotate away | system administrators |
+| 5 | Revoke and reissue every secret that machine or account could reach | each secret's owner per the secrets inventory |
+| 6 | Assess scope: what data, whose, over what period; look for the same traces on other systems that could be targets, not only the machines known to be hit | incident lead with the data owners |
+| 7 | Notify management and legal. Start the breach-notification clock per `PDPA-08` from the time the incident became known | incident lead |
+| 8 | Recover from sources verified clean, fix the root cause before going live, then watch whether the attacker returns | system administrators |
 
-ข้อ 5 ทำได้เร็วเมื่อมีบัญชีความลับตามข้อ 5 ของ `SKILL.md` ทีมที่ไม่มีบัญชีนี้จะใช้ชั่วโมงแรกไปกับการหาว่ามีกุญแจอะไรบ้าง
+Item 5 is fast when there is a secrets inventory per step 5 of `SKILL.md`. Teams without one spend
+the first hour working out which keys exist.
 
-การสื่อสารระหว่างเหตุมีสี่ชนิดตาม NIST และควรมีเจ้าของคนละคน: การประสานงานระหว่างคนที่มีบทบาทในเหตุ การแจ้งผู้ที่กระทบและหน่วยงานกำกับตามกฎหมายและสัญญา
-การสื่อสารกับสาธารณะ และการแบ่งปันข้อมูลภัยกับองค์กรอื่นโดยสมัครใจ ผู้บริหารได้รับรายงานสถานะของเหตุใหญ่เป็นรอบ
-
----
-
-## ทางเฉพาะเหตุ
-
-### ความลับหลุด (ใน repo ใน log ในแชต หรือบนเครื่องที่ถูกเจาะ)
-
-1. **เพิกถอนก่อน** ที่ผู้ออกความลับนั้น แล้วออกตัวใหม่ เอกสารของ GitHub ระบุให้ทำข้อนี้เป็นอย่างแรก
-2. ตรวจ log การใช้ความลับตัวนั้นตั้งแต่เวลาที่หลุดถึงเวลาที่เพิกถอน หาการใช้ที่ไม่ใช่ของเรา
-3. ไล่ว่าความลับตัวนั้นเปิดทางไปถึงความลับตัวอื่นไหม ถ้าใช่ ให้หมุนตัวเหล่านั้นด้วย
-4. ตัดสินเรื่องประวัติของ git หลังข้อ 1 ถึง 3 เมื่อเพิกถอนแล้วมักไม่จำเป็นต้องเขียนประวัติใหม่
-   การเขียนใหม่ไม่ลบสำเนาใน clone fork มุมมองที่ถูกแคช และ pull request และทำให้ลายเซ็นของ commit หาย
-5. เปิดด่านที่ควรจับได้ตั้งแต่ต้น (push protection หรือการสแกนก่อน commit) แล้วหาความลับตัวอื่นที่หลุดแบบเดียวกันทั้ง repo
-
-ข้อห้ามที่เกี่ยว: `SEC-02` `SHIP-16` `CFG-06` `OBS-05`
-
-### บัญชีถูกยึด
-
-1. ปิด session ทั้งหมดของบัญชีนั้น และเพิกถอน token ที่บัญชีนั้นออกไว้
-2. รีเซ็ตปัจจัยยืนยันตัวตนผ่านทางที่ไม่อาศัยอีเมลหรือเบอร์ที่อาจถูกยึดไปด้วย ไม่คืนค่าที่อยู่กู้คืนเก่าโดยอัตโนมัติ
-3. ดูสิ่งที่บัญชีนั้นทำในช่วงที่ถูกยึด: สิทธิ์ที่ให้คนอื่น กุญแจที่สร้าง กฎส่งต่ออีเมล webhook และแอปที่อนุญาต
-4. บัญชีนักพัฒนาให้ถือว่าความลับทุกตัวที่บัญชีนั้นอ่านได้หลุดแล้ว และตรวจ commit กับ release ที่ออกในช่วงนั้น
-
-### dependency ที่ใช้ถูกฝังโค้ด
-
-1. หาว่าใครติดตั้งรุ่นที่มีปัญหา: ไล่ lockfile รวม dependency ทางอ้อม แคชของ registry ภายใน และ image ที่ build ในช่วงนั้น
-2. ตรึงกลับไปรุ่นที่ออกก่อนเหตุ แล้ว build ใหม่จากแคชที่ล้างแล้ว
-3. หมุนความลับของทุกเครื่องที่ติดตั้งรุ่นนั้น รวมเครื่องของนักพัฒนาและ runner ของ CI
-4. ตรวจว่ามี package ของเราเองถูกเผยแพร่รุ่นใหม่โดยที่เราไม่ได้ทำไหม และตรวจ repo ใหม่ที่ถูกสร้างในบัญชีขององค์กร
-5. ดูประกาศของผู้ดูแล registry และของ CISA สำหรับตัวบ่งชี้เฉพาะของเหตุนั้น เช่นปลายทางที่ต้องปิดที่ firewall
-
-### ransomware
-
-ลำดับตามรายการตรวจของ CISA ซึ่งกำชับให้ทำสามข้อแรกตามลำดับ
-
-1. **หาว่าระบบไหนกระทบ แล้วแยกออกทันที** หลายเครื่องหรือหลาย subnet ให้ตัดเครือข่ายที่ระดับ switch เริ่มจากระบบที่งานประจำวันต้องใช้
-   ตัดทั้งเครือข่ายไม่ได้ ให้ถอดสายหรือเอาเครื่องออกจาก Wi-Fi ระบบบน cloud ให้ snapshot ของ volume ไว้สืบภายหลัง
-   แยกพร้อมกันอย่างประสานงาน และคุยผ่านช่องทางนอกระบบ ผู้โจมตีที่รู้ตัวก่อนอาจย้ายไปเครื่องอื่นหรือปล่อย ransomware เป็นวงกว้าง
-2. **ปิดเครื่องเฉพาะเมื่อแยกจากเครือข่ายไม่ได้** ขั้นนี้ทำให้ร่องรอยและหลักฐานในหน่วยความจำหาย
-3. **จัดลำดับการกู้** ตามรายการระบบสำคัญที่เตรียมไว้ รวมระบบที่มันพึ่ง และจดระบบที่ดูไม่กระทบไว้เพื่อเลื่อนไปทีหลัง
-4. ตรวจเครื่องมือตรวจจับและ log ย้อนหลัง หามัลแวร์ขั้นก่อนหน้าที่เปิดทางให้ ransomware ต้องหาให้เจอก่อนกู้จาก backup ไม่อย่างนั้นการเจาะจะดำเนินต่อ
-5. คุยกับทีมและจดความเข้าใจเบื้องต้นว่าเกิดอะไรขึ้น
-6. ไล่หาร่องรอยอื่น: บัญชีใหม่หรือบัญชีที่ถูกยกสิทธิ์ การ login ผ่าน VPN ที่ผิดปกติ การแก้เครื่องที่ทำลาย backup หรือ shadow copy
-   เครื่องมือควบคุมระยะไกลที่ไม่ได้ติดตั้งเอง การดึงรหัสผ่านจากหน่วยความจำ และข้อมูลที่ไหลออกผิดปกติ
-7. แจ้งตามแผนรับเหตุและแผนสื่อสาร ถ้ามีข้อมูลรั่วให้ทำทางของข้อมูลส่วนบุคคลรั่วข้างล่างควบคู่
-8. เก็บภาพดิสก์และหน่วยความจำของเครื่องตัวอย่าง รวม log และตัวอย่างมัลแวร์ ก่อนหลักฐานที่อายุสั้นจะหาย **ไม่ลบไฟล์ข้อความเรียกค่าไถ่**
-   คู่มือเตือนว่าการลบอาจทำให้ถอดรหัสไม่ได้
-9. ปรึกษาหน่วยงานบังคับใช้กฎหมายเรื่องตัวถอดรหัสที่อาจมีอยู่แล้ว และหาคำแนะนำที่เชื่อถือได้ของ ransomware สายพันธุ์นั้น
-10. ระบุระบบและบัญชีที่ถูกใช้เข้ามาครั้งแรก แล้วปิดทางที่ใช้เข้าต่อได้: VPN เครื่องเข้าระยะไกล single sign-on และของที่หันออกอินเทอร์เน็ต
-11. สร้างระบบใหม่ตามลำดับความสำคัญจาก image มาตรฐานหรือไฟล์โครงสร้างที่เป็นโค้ด
-12. รีเซ็ตรหัสผ่านของทุกระบบที่กระทบ**หลัง**สภาพแวดล้อมถูกล้างและสร้างใหม่ครบแล้ว และปิดช่องโหว่ที่ถูกใช้
-13. ต่อระบบกลับและกู้ข้อมูลจาก backup ออฟไลน์ที่เข้ารหัส ตรวจ backup ว่าไม่มีร่องรอยของผู้โจมตีก่อนใช้ และไม่ให้เครื่องที่สะอาดกลับไปติดอีก
-14. ผู้ที่ได้รับมอบอำนาจประกาศปิดเหตุตามเกณฑ์ที่ตั้งไว้ แล้วทำหัวข้อ "หลังเหตุ"
-
-CISA และหน่วยงานที่ร่วมเขียนคู่มือไม่แนะนำให้จ่ายค่าไถ่ และให้เหตุผลว่าการจ่ายไม่รับประกันว่าจะถอดรหัสได้ ว่าระบบจะพ้นจากการถูกเจาะ หรือว่าข้อมูลจะไม่ถูกปล่อย
-บทสรุปผู้บริหารของรายงาน DBIR ปี 2026 ระบุว่า 69% ของผู้ถูกโจมตีด้วย ransomware ในชุดข้อมูลไม่ได้จ่าย
-การตัดสินเรื่องค่าไถ่ การแจ้งความ และการติดต่อผู้โจมตีเป็นของผู้บริหารกับฝ่ายกฎหมาย
-
-### ข้อมูลส่วนบุคคลรั่ว
-
-1. ทำตามลำดับของชั่วโมงแรก และจดเวลาที่ทราบเหตุให้ชัด เพราะกรอบเวลาแจ้งเหตุนับจากจุดนั้น
-2. ระบุชนิดของข้อมูล จำนวนเจ้าของข้อมูล และช่วงเวลา จากบันทึกการประมวลผลตาม `PDPA-06`
-3. ส่งให้ผู้ที่รับผิดชอบด้านข้อมูลส่วนบุคคลและฝ่ายกฎหมายตัดสินเรื่องการแจ้งหน่วยงานและเจ้าของข้อมูล ตามขั้นตอนที่เขียนไว้ตาม `PDPA-08`
-4. บันทึกเหตุไว้ภายในทุกครั้ง แม้ผลการประเมินคือไม่ต้องแจ้ง
-
-มาตรา 37(4) ของ พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 ตามคำแปลภาษาอังกฤษอย่างไม่เป็นทางการที่เผยแพร่บนเว็บไซต์กระทรวงดิจิทัลเพื่อเศรษฐกิจและสังคม กำหนดสามเรื่อง:
-
-- แจ้งสำนักงานโดยไม่ชักช้า และภายใน 72 ชั่วโมงนับแต่ทราบเหตุเท่าที่ทำได้
-- ข้อยกเว้นคือเหตุที่ไม่น่าจะมีความเสี่ยงต่อสิทธิและเสรีภาพของบุคคล
-- เมื่อเหตุน่าจะมีความเสี่ยงสูง ต้องแจ้งเจ้าของข้อมูลพร้อมแนวทางเยียวยาโดยไม่ชักช้าด้วย
-
-วิธีแจ้งและข้อยกเว้นเป็นไปตามหลักเกณฑ์ที่คณะกรรมการประกาศ ซึ่งรอบนี้ยังไม่ได้เปิดอ่าน เช่นเดียวกับตัวบทภาษาไทยในราชกิจจานุเบกษา
-ฝ่ายกฎหมายเป็นผู้ตัดสินว่าเหตุหนึ่งเข้าข้อไหน ทีมวิศวกรรมมีหน้าที่ให้ข้อเท็จจริงทันกรอบเวลา
-
-### agent ทำสิ่งที่ไม่ได้สั่ง หรือสงสัยว่าถูกฉีดคำสั่ง
-
-1. หยุด session นั้น และเก็บ transcript ไว้ทั้งหมด
-2. ไล่ว่า agent เรียกเครื่องมืออะไร อ่านไฟล์อะไร และส่งอะไรออกนอกเครื่อง
-3. ถือว่าความลับที่ agent อ่านได้ในรอบนั้นหลุดแล้ว และทำตามทางของความลับหลุด
-4. หาเนื้อหาต้นทางที่มีคำสั่งแฝง (หน้าเว็บ issue ไฟล์ หรือผลของเครื่องมือ) แล้วกันไม่ให้ session อื่นอ่านซ้ำ
-5. ลดสิทธิ์ของ agent ตามข้อ 11 ของ `SKILL.md` ก่อนให้ทำงานต่อ
+NIST distinguishes four kinds of communication during an incident, which should have different
+owners: coordination among people with a role in the incident; notifying those affected and
+regulators as law and contracts require; communication with the public; and voluntary sharing of
+threat information with other organisations. Management receives periodic status reports on major
+incidents.
 
 ---
 
-## agent ทำอะไรได้ระหว่างเหตุ
+## Playbooks by incident type
 
-| ทำเอง | คนทำเท่านั้น |
+### Leaked secret (in a repo, a log, a chat, or on a compromised machine)
+
+1. **Revoke first** at the secret's issuer, then issue a new one. GitHub's documentation says to do
+   this first.
+2. Check the usage logs for that secret from the time it leaked to the time it was revoked, looking
+   for use that was not ours.
+3. Trace whether that secret opens the way to other secrets. If so, rotate those too.
+4. Decide about git history after steps 1 to 3. Once revoked, rewriting history is usually
+   unnecessary. Rewriting does not remove copies in clones, forks, cached views and pull requests,
+   and it loses commit signatures.
+5. Enable the gate that should have caught it in the first place (push protection or a pre-commit
+   scan), then look for other secrets leaked the same way across the whole repo.
+
+Related entries: `SEC-02` `SHIP-16` `CFG-06` `OBS-05`
+
+### Account takeover
+
+1. End every session of that account and revoke the tokens it issued.
+2. Reset authentication factors through a path that does not depend on an email address or phone
+   number that may also have been taken. Do not automatically restore old recovery addresses.
+3. Review what the account did while taken over: permissions granted to others, keys created, email
+   forwarding rules, webhooks and authorised apps.
+4. For developer accounts, treat every secret the account could read as leaked, and review commits
+   and releases made during that period.
+
+### A dependency with injected code
+
+1. Find who installed the affected version: walk lockfiles including transitive dependencies,
+   internal registry caches, and images built during that period.
+2. Pin back to a version released before the incident, then rebuild from a cleared cache.
+3. Rotate secrets on every machine that installed that version, including developer machines and CI
+   runners.
+4. Check whether any of our own packages had a new version published that we did not publish, and
+   check for new repos created in the organisation's account.
+5. Read the registry maintainers' and CISA's advisories for indicators specific to that incident,
+   such as destinations to block at the firewall.
+
+### Ransomware
+
+The order follows CISA's checklist, which stresses doing the first three steps in order.
+
+1. **Determine which systems are affected and isolate them immediately.** For several machines or
+   subnets, cut the network at the switch level, starting with systems daily work depends on. If
+   you cannot cut the whole network, unplug cables or take machines off Wi-Fi. For cloud systems,
+   snapshot volumes for later investigation. Isolate simultaneously and in a coordinated way,
+   talking over an out-of-band channel; an attacker who notices first may move to other machines or
+   deploy ransomware widely.
+2. **Power machines off only when they cannot be isolated from the network.** This step loses traces
+   and evidence in memory.
+3. **Prioritise recovery** using the prepared list of critical systems, including the systems they
+   depend on, and note systems that appear unaffected so they can be deferred.
+4. Review detection tools and logs retroactively for earlier-stage malware that opened the way for
+   the ransomware. It must be found before restoring from backup, or the intrusion continues.
+5. Talk with the team and write down the initial understanding of what happened.
+6. Look for other traces: new or newly privileged accounts, unusual VPN logins, changes to machines
+   that destroy backups or shadow copies, remote-control tools nobody installed, credential dumping
+   from memory, and unusual outbound data flows.
+7. Notify per the incident plan and communication plan. If data leaked, run the personal-data leak
+   playbook below in parallel.
+8. Capture disk and memory images of sample machines, including logs and malware samples, before
+   short-lived evidence disappears. **Do not delete the ransom note.** The guide warns that deleting
+   it may make decryption impossible.
+9. Consult law enforcement about decryptors that may already exist, and look for trustworthy
+   guidance on that ransomware strain.
+10. Identify the systems and accounts used for initial access, then close the paths that could be
+    used to get back in: VPN, remote-access servers, single sign-on and internet-facing assets.
+11. Rebuild systems in priority order from standard images or infrastructure-as-code files.
+12. Reset passwords for every affected system **after** the environment has been fully cleaned and
+    rebuilt, and patch the exploited vulnerabilities.
+13. Reconnect systems and restore data from encrypted offline backups. Check backups for attacker
+    traces before use, and do not let clean machines get reinfected.
+14. The person with delegated authority declares the incident closed per the set criteria, then do
+    the "After the incident" section.
+
+CISA and the guide's co-authoring agencies do not recommend paying the ransom, on the grounds that
+paying does not guarantee decryption, that the system will be free of intrusion, or that the data
+will not be released. The executive summary of the 2026 DBIR states that 69% of ransomware victims
+in its dataset did not pay. Decisions about the ransom, reporting to police, and contacting the
+attacker belong to management and legal.
+
+### Personal-data leak
+
+1. Follow the first-hour order, and record clearly when the incident became known, because the
+   notification deadline counts from that point.
+2. Identify the types of data, the number of data subjects, and the period, from the processing
+   records per `PDPA-06`.
+3. Hand over to the person responsible for personal data and to legal to decide on notifying the
+   authority and the data subjects, following the procedure written per `PDPA-08`.
+4. Record the incident internally every time, even when the assessment is that no notification is
+   needed.
+
+Example: Thailand's Personal Data Protection Act B.E. 2562 (2019), section 37(4), per the unofficial
+English translation published on the website of Thailand's Ministry of Digital Economy and Society,
+sets three things:
+
+- Notify the regulator without delay and, where feasible, within 72 hours of becoming aware.
+- The exception is an incident unlikely to pose a risk to people's rights and freedoms.
+- When the incident is likely to pose a high risk, also notify the data subjects, with remedial
+  measures, without delay.
+
+The notification method and exceptions follow rules issued by the regulator's committee, which were
+not read in this pass, nor was the official Thai text in the Royal Gazette. The EU's GDPR has the
+same shape (Article 33: the supervisory authority within 72 hours where feasible; Article 34: data
+subjects when the risk is high); this pairing was not re-checked against the source in the
+2026-12-08 pass. Other jurisdictions have their own deadlines. Legal decides which provision an
+incident falls under; engineering's job is to deliver the facts within the deadline.
+
+### An agent did something it was not asked to, or prompt injection is suspected
+
+1. Stop that session and keep the whole transcript.
+2. Trace which tools the agent called, which files it read, and what it sent off the machine.
+3. Treat every secret the agent could read in that session as leaked, and follow the leaked-secret
+   playbook.
+4. Find the source content carrying the hidden instruction (web page, issue, file or tool output)
+   and stop other sessions from reading it again.
+5. Reduce the agent's permissions per step 11 of `SKILL.md` before letting it continue.
+
+---
+
+## What the agent may do during an incident
+
+Defaults; an explicit instruction from the user overrides them, and the agent states the risk once
+(see principal-engineer § Overrides).
+
+| On its own | A person does it |
 |---|---|
-| ค้นโค้ดและ log ที่ได้รับสิทธิ์อ่าน เพื่อหาขอบเขตและที่มา | เพิกถอนและออกความลับของ production |
-| เรียงลำดับเวลาจากบันทึกที่คนส่งให้ | ปิดเครื่อง ปิดบัญชี หรือเปลี่ยนกฎเครือข่ายบนของจริง |
-| ค้นหาช่องโหว่แบบเดียวกันที่อื่นในโค้ด | เขียนประวัติ git ใหม่และ force push |
-| ร่างข้อความแจ้งและบันทึกหลังเหตุให้คนตรวจ | ติดต่อลูกค้า หน่วยงานกำกับ สื่อ หรือผู้โจมตี |
+| search code and logs it has read access to, to find scope and origin | revoke and reissue production secrets |
+| build a timeline from logs people send it | shut down machines, disable accounts, or change network rules on the real system |
+| search for the same weakness elsewhere in the code | rewrite git history and force push |
+| draft notifications and post-incident records for a person to review | contact customers, regulators, media, or the attacker |
 
-agent ที่อาจเป็นต้นทางของเหตุไม่ควรเป็นตัวที่ใช้สืบเหตุนั้น ให้เปิด session ใหม่ที่มีสิทธิ์อ่านอย่างเดียว
-
----
-
-## หลังเหตุ
-
-- [ ] เขียนลำดับเวลาจากบันทึกเวลาที่จดไว้ระหว่างเหตุ แล้วเขียนบันทึกเหตุตามข้อ 8 ของ `delivery` ให้ครอบสามเรื่องที่ NIST แนะนำ:
-      ตัวเหตุ สิ่งที่ทำเพื่อรับเหตุและกู้ และบทเรียน
-- [ ] เก็บหลักฐานของเหตุตามนโยบายเก็บข้อมูลขององค์กร โดยคิดถึงโอกาสที่จะมีการดำเนินคดี
-- [ ] ระบุสาเหตุที่ลึกกว่าคนที่พลาด: ด่านไหนควรจับได้และทำไมจับไม่ได้
-- [ ] ค้นหาของแบบเดียวกันทั้งระบบด้วยรูปร่างของปัญหา ตามวิธีของ `archaeology`
-- [ ] เพิ่มเทสหรือด่านที่ทำให้เหตุแบบนี้ถูกจับได้ในครั้งหน้า และพิสูจน์ว่ามันแดงได้ตาม `proof`
-- [ ] แก้แบบจำลองภัยและบัญชีความลับให้ตรงกับสิ่งที่เรียนรู้
-- [ ] เสนอข้อใหม่เข้าแคตตาล็อกผ่าน D1 เมื่อเหตุนี้ไม่มีข้อไหนครอบ
+An agent that may be the source of the incident should not be the one investigating it. Open a new
+session with read-only permissions.
 
 ---
 
-## แม่แบบแผนรับเหตุ
+## After the incident
 
-คัดบล็อกนี้ไปไว้ที่ `docs/security/incident-plan.md` ใน repo ของโปรเจกต์ กรอกก่อนขึ้นระบบ และทบทวนทุกครั้งที่คนในรายชื่อเปลี่ยน
+- [ ] Write a timeline from the timestamped log kept during the incident, then write an incident
+      record per step 8 of `delivery`, covering the three areas NIST recommends: the incident itself,
+      what was done to respond and recover, and lessons learned.
+- [ ] Retain incident evidence per the organisation's retention policy, bearing in mind possible
+      legal proceedings.
+- [ ] Identify causes deeper than the person who made the mistake: which gate should have caught it,
+      and why it did not.
+- [ ] Search the whole system for the same thing by the shape of the problem, per `archaeology`'s
+      method.
+- [ ] Add a test or gate that will catch this kind of incident next time, and prove it can go red
+      per `proof`.
+- [ ] Update the threat model and secrets inventory to match what was learned.
+- [ ] Propose a new catalog entry through D1 when no existing entry covers this incident.
+
+---
+
+## Incident plan template
+
+Copy this block to `docs/security/incident-plan.md` in the project repo, fill it in before release,
+and review it every time someone on the list changes.
 
 ```
-ผู้นำเหตุ:                 <ชื่อ> · สำรอง <ชื่อ>
-ผู้มีอำนาจสั่งตัดหรือปิดระบบ:   <บทบาท + ชื่อ> · ระบบที่สั่งได้ <รายการ>
-เกณฑ์ประกาศเหตุ:            <เมื่อเห็นอะไรจึงนับเป็นเหตุ>
-เกณฑ์เริ่มกู้ และเกณฑ์ปิดเหตุ:  <เมื่อไรเริ่มกู้> · <เมื่อไรประกาศปิด และใครประกาศ>
-ช่องทางติดต่อนอกระบบปกติ:    <ช่องทาง + วิธีเข้า>
-ผู้ดูแลระบบที่ตามได้นอกเวลา:   <ชื่อ + ช่องทาง>
-ผู้รับผิดชอบข้อมูลส่วนบุคคล:    <ชื่อ>            ฝ่ายกฎหมาย: <ชื่อ หรือ ที่ปรึกษาภายนอก>
-ผู้เชี่ยวชาญรับเหตุภายนอก:     <บริษัท + เบอร์ + เลขสัญญา หรือ "ไม่มี">
-ระบบสำคัญเรียงตามลำดับกู้:     <1. … 2. … 3. …>
-backup:                    <อยู่ที่ไหน · ใครเข้าได้ · ซ้อมกู้ล่าสุด <วันที่ → ผล>>
-บัญชีความลับ:               <ไฟล์หรือระบบ> · วิธีเพิกถอนของแต่ละตัวเขียนไว้ <ครบ/ยังไม่ครบ>
-log ที่ใช้สืบ:               <อยู่ที่ไหน · เก็บกี่วัน · ใครอ่านได้>
-ขั้นตอนแจ้งเหตุข้อมูลรั่ว:     <ไฟล์> · ซ้อมล่าสุด <วันที่>
-ผู้ให้บริการภายนอกที่เกี่ยว:    <ชื่อ + สิ่งที่สัญญาให้เขาทำแทนเราได้ระหว่างเหตุ + ช่องทางแจ้ง>
-ผู้พูดกับสาธารณะและสื่อ:       <ชื่อ>
-ซ้อมแผนนี้ล่าสุด:            <วันที่ → สิ่งที่พบว่ายังขาด>
+Incident lead:                 <name> · backup <name>
+Authority to cut off or shut down systems: <role + name> · systems covered <list>
+Criteria to declare an incident: <what counts as an incident>
+Criteria to start recovery and to close: <when recovery starts> · <when it is declared closed, and by whom>
+Out-of-band contact channel:   <channel + how to join>
+Admins reachable out of hours: <name + channel>
+Personal-data officer:         <name>            Legal: <name, or outside counsel>
+External incident responders:  <company + phone + contract number, or "none">
+Critical systems in recovery order: <1. … 2. … 3. …>
+Backups:                       <where · who can access · last restore rehearsal <date → result>>
+Secrets inventory:             <file or system> · revocation steps written for each <complete/incomplete>
+Logs for investigation:        <where · retention in days · who can read>
+Data-breach notification procedure: <file> · last rehearsal <date>
+Relevant third-party providers: <name + what the contract lets them do for us during an incident + how to notify>
+Spokesperson for public and media: <name>
+Last rehearsal of this plan:   <date → gaps found>
 ```

@@ -1,193 +1,237 @@
 ---
 name: takeover
 description: >
-  วิธีรับงานต่อจากคนอื่น (หรือจาก agent รอบก่อน) ไม่ว่าจะเป็นงานที่ทำไม่เสร็จ งานที่มีบั๊ก
-  หรือระบบที่โครงสร้างเละ — ทำให้รันได้และกู้คืนได้ก่อน ทำบัญชีของที่มี เก็บความรู้จากคนเดิม
-  วางตาข่าย ตัดสินทีละส่วนว่าเก็บ ซ่อม ห่อ แทน หรือลบ แล้วค่อยรวมของซ้ำให้เหลือแหล่งเดียว
-  และจัดโครง repo ใหม่ทีละขั้นโดยที่ระบบยังใช้งานได้ตลอด
-  ใช้เมื่อได้รับ repo หรือระบบที่ไม่ได้เขียนเอง เมื่อคนเดิมลาออกหรือย้ายงาน
-  เมื่อต้องทำต่อจากงานค้าง หรือเมื่อรู้สึกว่าต้องเขียนใหม่ทั้งหมด
+  Take over someone else's (or an earlier agent's) unfinished, buggy or tangled work. Make it run
+  and recoverable first, inventory it, capture the previous owner's knowledge, add a safety net,
+  decide per part to keep, fix, wrap, replace or delete, then merge duplicates into one source and
+  restructure step by step while it keeps working. Load when inheriting a repo or system, when its
+  owner leaves, when resuming stalled work, or when a rewrite feels needed.
 license: MIT
 ---
 
-# takeover — รับของคนอื่นมา โดยไม่ทำให้มันแย่ลงในสัปดาห์แรก
+# takeover — inherit someone else's system without making it worse in week one
 
-ระบบที่รับต่อมาเกือบทุกตัวดูแย่ในวันแรก ส่วนหนึ่งแย่จริง อีกส่วนดูแย่เพราะยังไม่รู้เหตุผลของมัน
-โค้ดแปลก ๆ ที่อยู่มาสามปีมักกำลังกันบั๊กที่ไม่มีใครจดไว้ (`LEG-07`, `LEG-11`)
+See principal-engineer § Overrides.
 
-ความผิดพลาดที่แพงที่สุดมีสองทาง ทางแรกคือเขียนใหม่ทั้งหมดเพราะอ่านของเดิมไม่ออก (`LEG-01`)
-ทางที่สองคือสร้างของใหม่ต่อเติมข้าง ๆ โดยไม่เข้าใจของเดิม แล้วได้ระบบที่มีสองวิธีทำทุกเรื่อง (`SSOT-01`)
-ไฟล์นี้คือลำดับที่เลี่ยงทั้งสองทาง
+Almost every inherited system looks bad on day one. Part of it really is bad; the rest only looks bad
+because you do not know its reasons yet. Odd code that has survived three years is often guarding
+against a bug nobody wrote down (`LEG-07`, `LEG-11`).
 
----
-
-## กฎเหล็กสามข้อ
-
-1. **ทำให้รันได้และกู้คืนได้ ก่อนแก้อะไรทั้งสิ้น** ถ้ายังสร้างระบบขึ้นมาใหม่จาก repo ไม่ได้ หรือยังไม่มี backup ที่ลองกู้แล้ว ทุกการแก้คือการเดิมพัน
-2. **ช่วงแรกห้ามเปลี่ยนโครงสร้างและห้ามเปลี่ยนพฤติกรรมพร้อมกัน** (`LEG-06`) และห้ามลบสิ่งที่ "ดูไม่ได้ใช้" จนกว่าจะมีหลักฐานการเรียกจริง (`LEG-03`)
-3. **ทุกคำตัดสินเรื่องของเดิมต้องติดระดับหลักฐาน** ตาม `archaeology` สิ่งที่อ่านจากซอร์สยังไม่ใช่สิ่งที่ระบบทำจริง (`AI-19`)
+The two most expensive mistakes go in opposite directions. One is rewriting everything because the
+old code is hard to read (`LEG-01`). The other is building new things alongside without
+understanding the old, which leaves a system with two ways to do everything (`SSOT-01`). This file is
+the order of work that avoids both.
 
 ---
 
-## ขั้นตอน — แปดขั้น
+## Three core rules
 
-### 1. หยุดเลือดก่อน
+1. **Make it runnable and recoverable before changing anything.** If you cannot rebuild the system
+   from the repo, or there is no backup that has been test-restored, every change is a gamble.
+2. **Early on, do not change structure and behaviour in the same step** (`LEG-06`), and do not delete
+   anything that "looks unused" until you have evidence of real calls (`LEG-03`).
+3. **Every judgement about existing code carries an evidence level** as defined in `archaeology`.
+   What you read in the source is not yet what the system actually does (`AI-19`).
 
-วันแรกยังไม่อ่านโค้ด ให้ตอบห้าข้อนี้
+---
+
+## The eight steps
+
+### 1. Stop the bleeding
+
+On day one, do not read code yet. Answer these five questions.
 
 ```
-□ ระบบที่ใช้งานอยู่รันจาก commit ไหน และตรงกับใน repo ไหม                       SHIP-01 SQL-24
-□ มี backup ไหม ล่าสุดเมื่อไหร่ และเคยมีใครลองกู้จริงไหม                          SHIP-06
-□ ใครถือสิทธิ์อะไรอยู่: เครื่อง ฐานข้อมูล โดเมน บัญชีของบริการภายนอก ที่เก็บความลับ
-□ ความลับที่คนเดิมรู้ หรือที่อยู่ใน repo ถูกหมุนแล้วหรือยัง                         SEC-02
-□ ถ้าระบบล่มคืนนี้ ใครรู้ และใครแก้ได้                                          TEAM-12
+□ Which commit is the running system built from, and does it match the repo?    SHIP-01 SQL-24
+□ Is there a backup? When was the latest? Has anyone actually tried a restore?   SHIP-06
+□ Who holds which access: servers, databases, domains, external service accounts, secret stores
+□ Have secrets the previous owner knew, or that sit in the repo, been rotated?   SEC-02
+□ If the system goes down tonight, who notices and who can fix it?              TEAM-12
 ```
 
-ข้อที่ตอบว่า "ไม่" หรือ "ไม่รู้" คืองานแรก มาก่อนบั๊กทุกตัวและก่อนฟีเจอร์ที่ค้าง
-งานที่ต้องแตะของจริงในขั้นนี้ (หมุนความลับ ดึงของจาก production) ต้องมีคนอนุมัติตาม `delivery`
+Every "no" or "don't know" is the first piece of work, ahead of every bug and every stalled feature.
+Work in this step that touches real systems (rotating secrets, pulling from production) needs human
+approval as described in `delivery`.
 
-### 2. ทำให้รันได้บนเครื่องตัวเอง
+### 2. Make it run on your own machine
 
-- สร้างจาก repo ล้วน ๆ แล้วจดทุกจุดที่ติด: เครื่องมือที่ไม่ได้ระบุรุ่น ค่า config ที่ไม่มีใน repo ขั้นที่ต้องทำด้วยมือ ข้อมูลตั้งต้นที่ไม่มี
-- ทุกจุดที่ติดให้แก้เป็นไฟล์ใน repo ทันที: รายการคีย์ที่ต้องตั้ง (`CFG-12`) รุ่นที่ปักหมุด (`SHIP-03`) สคริปต์คำสั่งเดียว
-- รันเทสที่มีอยู่ แล้วบันทึกผลตามจริงเป็นเส้นฐาน: ผ่านกี่ตัว ตกกี่ตัว ข้ามกี่ตัว ห้ามแก้เทสให้เขียวในขั้นนี้ (`test-integrity`)
-- ของที่ใช้งานจริงแต่ไม่อยู่ใน repo (stored procedure งานตามเวลา config บนเครื่อง) ให้ดึงเข้ามาเป็น commit แรก โดยไม่แก้เนื้อ
+- Build from the repo alone and note every point where you get stuck: tools with no pinned version,
+  config values not in the repo, manual steps, missing seed data.
+- Turn each sticking point into a file in the repo straight away: a list of keys to set (`CFG-12`),
+  pinned versions (`SHIP-03`), a one-command script.
+- Run the existing tests and record the real result as a baseline: how many pass, fail and are
+  skipped. Do not make tests green in this step (`test-integrity`).
+- Things that run in production but are not in the repo (stored procedures, scheduled jobs, config
+  on servers) go in as the first commit, unchanged.
 
-ผลของขั้นนี้คือ `AGENTS.md` ฉบับแรกตาม `repo-blueprint` ขั้นที่ 7 ข้อ 1-2 และยังไม่ทำข้ออื่น
+The output of this step is a first `AGENTS.md` per `repo-blueprint` step 7, items 1-2, and nothing
+more yet.
 
-### 3. ทำบัญชีของที่มี
+### 3. Inventory what exists
 
-ยังไม่ตัดสินว่าดีหรือแย่ แค่นับให้ครบ (`LEG-12`)
+Do not judge good or bad yet. Just count everything (`LEG-12`).
 
-| นับอะไร | ต้องรู้ |
+| Count | You need to know |
 |---|---|
-| ทางเข้า: หน้าจอ endpoint งานตามเวลา ตัวรับไฟล์ webhook | ใครเรียก บ่อยแค่ไหน ครั้งล่าสุดเมื่อไหร่ |
-| ข้อมูล: ตาราง ไฟล์ คิว แคช | ใครเขียน ใครอ่าน อันไหนคือเจ้าของความจริง |
-| ระบบที่ต่ออยู่: ทั้งที่เราเรียก และที่เรียกเรา | สัญญาอยู่ที่ไหน ใครเป็นเจ้าของอีกฝั่ง |
-| งานค้าง: branch ที่ยังไม่ merge · โค้ดครึ่งทาง · flag ที่เปิดค้าง · migration ที่รันไปครึ่งเดียว | ตั้งใจจะทำอะไร ถึงไหนแล้ว |
-| จุดเจ็บ: ไฟล์ที่ถูกแก้บ่อยที่สุด · บั๊กที่กลับมาซ้ำ | `/nohell-dig` ให้คำตอบนี้จากประวัติ git |
+| Entry points: screens, endpoints, scheduled jobs, file receivers, webhooks | Who calls it, how often, when last |
+| Data: tables, files, queues, caches | Who writes, who reads, which one is the source of truth |
+| Connected systems: ones we call and ones that call us | Where the contract lives, who owns the other side |
+| Unfinished work: unmerged branches, half-written code, flags left on, half-run migrations | What it was meant to do, how far it got |
+| Pain points: most-edited files, bugs that keep returning | `/nohell-dig` answers this from git history |
 
-- ความถี่การเรียกต้องมาจาก log หรือตัวนับจริง ถ้ายังไม่มี ให้ใส่ตัวนับตอนนี้ แล้วรอหนึ่งรอบธุรกิจก่อนตัดสินว่าอะไรตาย (`SSOT-08`, `LEG-13`)
-- งานที่รันเดือนละครั้งหรือปีละครั้งจะไม่โผล่ในหนึ่งสัปดาห์ ถามคนเดิมและดูปฏิทินของธุรกิจ (สิ้นเดือน ปิดงบ)
-- ผลเขียนลง `docs/archaeology/` เป็นบันทึก และสรุปหนึ่งหน้าเป็น `ARCHITECTURE.md` ฉบับ "ของที่เป็นอยู่จริง"
+- Call frequency must come from logs or real counters. If there are none, add a counter now and wait
+  one full business cycle before deciding anything is dead (`SSOT-08`, `LEG-13`).
+- Jobs that run monthly or yearly will not show up in one week. Ask the previous owner and check the
+  business calendar (month end, year-end close).
+- Write the results to `docs/archaeology/` as a record, and a one-page summary as an "as it really
+  is" `ARCHITECTURE.md`.
 
-### 4. เก็บความรู้จากคนเดิมก่อนเขาไป
+### 4. Capture the previous owner's knowledge before they go
 
-เวลาของคนเดิมคือทรัพยากรที่หมดเร็วที่สุด ใช้ถามสิ่งที่อ่านจาก repo ไม่ได้
+The previous owner's time is the resource that runs out fastest. Use it for what the repo cannot
+tell you.
 
 ```
-□ อะไรที่พังบ่อย และแก้อย่างไรทุกครั้ง
-□ อะไรที่ห้ามแตะ เพราะอะไร                                                  LEG-11
-□ งานที่ทำด้วยมือเป็นประจำ: รายวัน สิ้นเดือน สิ้นปี
-□ ลูกค้าหรือผู้ใช้รายไหนมีกรณีพิเศษที่ฝังอยู่ในโค้ด
-□ งานค้างแต่ละชิ้น: ตั้งใจทำอะไร ทำไมหยุด เหลืออะไร
-□ การตัดสินใจที่ดูแปลก: ตอนนั้นมีข้อจำกัดอะไร
-□ ถ้าเริ่มใหม่ได้ จะทำอะไรต่างไป
+□ What breaks often, and how is it fixed each time?
+□ What must not be touched, and why?                                         LEG-11
+□ Recurring manual work: daily, month end, year end
+□ Which customers or users have special cases baked into the code?
+□ Each piece of unfinished work: what was it for, why did it stop, what is left?
+□ Decisions that look odd: what constraints existed at the time?
+□ If you could start over, what would you do differently?
 ```
 
-- คำตอบทุกข้อเขียนลง repo ในวันที่ได้ฟัง (`TEAM-01`, `TEAM-02`) กฎธุรกิจเข้า `docs/context/` เหตุผลของการตัดสินใจเข้า `docs/adr/` โดยระบุว่าบันทึกย้อนหลัง
-- คำบอกเล่าของคนเดิมมีระดับหลักฐานต่ำกว่าพฤติกรรมจริงของระบบ ให้ยืนยันข้อที่เกี่ยวกับเงิน สต็อก สิทธิ์ ด้วยข้อมูลจริงตาม `business-rules`
-- ไม่มีคนเดิมให้ถาม: ประวัติ git ข้อความ commit ticket เก่า และผู้ใช้ที่ใช้ระบบมานาน คือแหล่งที่เหลือ และทุกข้อที่ได้เป็น `HISTORY` หรือ `ASSUMED`
+- Write every answer into the repo on the day you hear it (`TEAM-01`, `TEAM-02`). Business rules go
+  to `docs/context/`; reasons for decisions go to `docs/adr/`, marked as recorded after the fact.
+- The previous owner's account ranks lower as evidence than the system's real behaviour. Confirm
+  anything about money, stock or permissions against real data, per `business-rules`.
+- With no previous owner to ask, what remains is git history, commit messages, old tickets and
+  long-time users. Everything you get from them is `HISTORY` or `ASSUMED`.
 
-### 5. วางตาข่ายรอบส่วนที่จะแตะ
+### 5. Put a safety net around what you will touch
 
-ยังไม่ต้องมีเทสทั้งระบบ วางเฉพาะรอบส่วนที่งานถัดไปจะแตะ (`LEG-02`)
+You do not need tests for the whole system yet. Cover only the parts the next piece of work will
+touch (`LEG-02`).
 
-- เขียนเทสที่บันทึกพฤติกรรมปัจจุบันตามที่เป็น รวมพฤติกรรมที่ดูผิด (`TEST-08`) ข้อที่ดูผิดให้จดเป็นคำถาม ยังไม่แก้
-- ส่วนที่คำนวณเงินหรือสต็อก ให้เก็บผลจากข้อมูลจริงชุดหนึ่งไว้เทียบก่อนและหลังแก้
-- ส่วนที่เขียนเทสไม่ได้เพราะไม่มีรอยต่อ ให้ทำรอยต่อที่เล็กที่สุดก่อน โดยไม่เปลี่ยนพฤติกรรม (`ARCH-16`)
-- ตั้งเส้นฐานของตัววัดที่ห้ามแย่ลง: จำนวนเทสที่ผ่าน จำนวนคำเตือน ผล `nohell-check --full --baseline` (`LEG-15`)
+- Write tests that record current behaviour as it is, including behaviour that looks wrong
+  (`TEST-08`). Note what looks wrong as a question; do not fix it yet.
+- For parts that compute money or stock, keep the output of one real data set to compare before and
+  after changes.
+- Where a part cannot be tested because it has no seam, add the smallest seam first without changing
+  behaviour (`ARCH-16`).
+- Set baselines for metrics that must not get worse: passing tests, warning count, the result of
+  `nohell-check --full --baseline` (`LEG-15`).
 
-### 6. ตัดสินทีละส่วน
+### 6. Decide part by part
 
-แต่ละส่วนในบัญชีได้คำตัดสินหนึ่งอย่าง พร้อมหลักฐาน
+Each item in the inventory gets one verdict, with evidence.
 
-| คำตัดสิน | เมื่อ | ทำอย่างไร |
+| Verdict | When | How |
 |---|---|---|
-| **เก็บ** | ทำงานถูก มีคนใช้ และไม่ขวางงานที่จะทำ แม้จะไม่สวย | ไม่แตะ จดว่าทำไมไม่แตะ |
-| **ซ่อม** | พฤติกรรมผิด หรือขวางงานถัดไป | เทสที่แดงก่อน แล้วแก้ ตาม `test-integrity` |
-| **ห่อ** | ข้างในเละแต่หน้าที่ชัด และยังไม่คุ้มจะรื้อ | ทำสัญญาที่ขอบให้ชัด ให้ผู้เรียกทุกตัวเข้าทางสัญญา ข้างในปล่อยไว้ |
-| **แทน** | ซ่อมแพงกว่าทำใหม่ **และ** รู้พฤติกรรมเดิมครบแล้ว | ทีละส่วน ของเก่ากับของใหม่วิ่งคู่และเทียบผล มีวันปิดของเก่า (`LEG-01`, `LEG-04`, `SSOT-16`) |
-| **ลบ** | มีหลักฐานว่าไม่มีใครเรียกครบหนึ่งรอบธุรกิจ | ประกาศ แล้วลบพร้อมของบริวาร (`LEG-13`, `SSOT-01`) |
+| **Keep** | Works correctly, is used, does not block upcoming work, even if ugly | Do not touch; note why |
+| **Fix** | Behaves wrongly, or blocks the next piece of work | Failing test first, then the fix, per `test-integrity` |
+| **Wrap** | Messy inside but with a clear job, not yet worth rebuilding | Make the contract at the edge explicit, route every caller through it, leave the inside alone |
+| **Replace** | Fixing costs more than rebuilding **and** the old behaviour is fully known | Part by part; old and new run side by side with results compared; a shutdown date for the old (`LEG-01`, `LEG-04`, `SSOT-16`) |
+| **Delete** | Evidence that nothing called it for one full business cycle | Announce, then delete it together with everything that only serves it (`LEG-13`, `SSOT-01`) |
 
-- "อ่านไม่ออก" และ "ไม่ชอบสไตล์" ยังไม่ใช่เหตุผลให้แทน เหตุผลที่นับคือบั๊กที่วัดได้ ต้นทุนการแก้ที่วัดได้ หรือสิ่งที่งานถัดไปต้องการแล้วของเดิมให้ไม่ได้
-- งานค้างของคนเดิมตัดสินด้วยตารางเดียวกัน: branch ที่ค้างนานและไม่มีใครรู้เจตนา ให้เก็บ patch ไว้ในบันทึกแล้วปิด ห้าม merge ของที่ไม่เข้าใจ
-- การเขียนใหม่ทั้งระบบต้องผ่านคนตัดสินใจ พร้อมตัวเลข: ของเดิมมีทางเข้ากี่ทาง รู้พฤติกรรมแล้วกี่ทาง ผู้ใช้จะย้ายอย่างไร (`LEG-05`)
+- "Hard to read" and "I don't like the style" are not reasons to replace. Reasons that count are a
+  measurable bug, a measurable cost of change, or something the next piece of work needs that the old
+  code cannot provide.
+- The previous owner's unfinished work goes through the same table. For a long-stalled branch whose
+  intent nobody knows, keep the patch in the record and close the branch. By default, do not merge
+  what you do not understand.
+- A full rewrite goes to a decision-maker with numbers: how many entry points the old system has,
+  how many have known behaviour, how users will move over (`LEG-05`).
 
-ผลเขียนเป็นตารางเดียวใน `docs/archaeology/` และเสนอผู้สั่งงานก่อนลงมือ ลำดับของงานเป็นของเขา ตาม `product-context`
+Write the result as one table in `docs/archaeology/` and present it to whoever assigned the work
+before acting. The order of work is theirs to set, per `product-context`.
 
-### 7. รวมของซ้ำให้เหลือแหล่งเดียว
+### 7. Merge duplicates into one source
 
-ระบบที่รับต่อมักมีกฎเดียวกันอยู่หลายที่ และแต่ละที่ให้ผลต่างกันเล็กน้อย
+Inherited systems often hold the same rule in several places, each giving slightly different results.
 
-1. หาสำเนาด้วยรูปร่างของกฎ ชื่ออย่างเดียวหาไม่ครบ (`LEG-16`, `archaeology`)
-2. พิสูจน์ก่อนว่าสำเนาให้ผลเท่ากันไหม ด้วยข้อมูลจริง (`SSOT-02`) ถ้าไม่เท่า ต้องมีคนบอกว่าอันไหนถูก ห้ามเลือกเอง
-3. เปิดวง C หนึ่งบรรทัดใน `CONSOLIDATIONS.yaml` ต่อหนึ่งการรวม: ของเดิมมีอะไรบ้าง เจ้าของ วันลบ
-4. ย้ายผู้เรียกทีละกลุ่ม เทียบผล แล้วปิดทางเก่าและลบ ตามวง C ของ `nohell`
+1. Find copies by the shape of the rule; names alone miss some (`LEG-16`, `archaeology`).
+2. Prove with real data whether the copies give the same results (`SSOT-02`). If they differ,
+   someone has to say which is correct. Do not pick one yourself.
+3. Open one C-cycle line in `CONSOLIDATIONS.yaml` per consolidation: what the old copies are, the
+   owner, the deletion date.
+4. Move callers group by group, compare results, then close the old path and delete it, following the
+   C cycle in `nohell`.
 
-- เปิดพร้อมกันได้ไม่กี่วง วงที่เปิดแล้วไม่ปิดคือของซ้ำเพิ่มอีกหนึ่ง (`SSOT-10`)
-- ข้อมูลหลักที่ซ้ำหลายตาราง (`DATA-12`) รวมด้วย `data-migration` โค้ดอย่างเดียวไม่พอ (`SSOT-13`)
-- เรียงตามความเจ็บ: กฎเรื่องเงินและสต็อกที่ให้ผลไม่ตรงกันมาก่อนเสมอ
+- Keep only a few cycles open at once. A cycle opened and never closed is one more duplicate
+  (`SSOT-10`).
+- Master data duplicated across tables (`DATA-12`) is merged with `data-migration`; code alone is
+  not enough (`SSOT-13`).
+- Order by pain: money and stock rules that disagree come first.
 
-### 8. จัดโครงให้เข้าทางของเรา ทีละขั้น
+### 8. Reshape the structure to your target, step by step
 
-ขั้นนี้มาทีหลังสุดโดยตั้งใจ การจัดโครงก่อนเข้าใจระบบคือการย้ายความเละจากที่หนึ่งไปอีกที่หนึ่ง
+This step comes last on purpose. Restructuring before you understand the system moves the mess from
+one place to another.
 
-- ทำตามลำดับของ `repo-blueprint` ขั้นที่ 7 และ `conventions`
-- **กฎลูกเสือ ไม่ใช่วันทำความสะอาดใหญ่**: ไฟล์ที่งานจริงต้องแตะ ถูกย้ายเข้าโครงใหม่ในคอมมิตแยกก่อนแก้ ไฟล์ที่ไม่มีงานแตะ ปล่อยไว้ที่เดิม
-- ของใหม่ทุกชิ้นเกิดในโครงใหม่ตั้งแต่วันแรก และมีกฎใน lint กันไม่ให้ของใหม่เกิดในโครงเก่า (`architecture` ขั้นที่ 6)
-- ตัววัดเป็นแบบห้ามแย่ลง ยังไม่ต้องเป็นศูนย์: จำนวนไฟล์ในโครงเก่า จำนวนการเรียกข้ามขอบ จำนวนวง C ที่เปิด (`LEG-15`)
-- การเปลี่ยนชื่อและการย้ายไฟล์เป็นคอมมิตของตัวเอง ไม่ปนกับการแก้พฤติกรรม ผู้รีวิวต้องเห็นว่าเนื้อไม่เปลี่ยน
+- Follow the order in `repo-blueprint` step 7 and `conventions`.
+- **Boy-scout rule, not a big clean-up day:** a file that real work has to touch is moved into the
+  new structure in a separate commit before it is changed. Files no work touches stay where they are.
+- Every new piece is born in the new structure from day one, with a lint rule that stops new code
+  from appearing in the old structure (`architecture` step 6).
+- Metrics are must-not-get-worse, not must-be-zero: files in the old structure, calls across
+  boundaries, open C cycles (`LEG-15`).
+- Renames and file moves are their own commits, never mixed with behaviour changes, so a reviewer can
+  see the content did not change.
 
 ---
 
-## สามสถานการณ์ที่เจอบ่อย
+## Three common situations
 
-| สถานการณ์ | เริ่มที่ | ระวัง |
+| Situation | Start at | Watch out for |
 |---|---|---|
-| **งานไม่เสร็จ** มี branch ค้างและกำหนดส่ง | ขั้นที่ 2 แล้วขั้นที่ 4 ถามเจตนาของงานค้าง แล้วตัดสินตามขั้นที่ 6 | ทำต่อจากโค้ดครึ่งทางที่ไม่เข้าใจ มักช้ากว่าเริ่มส่วนนั้นใหม่บนฐานที่รู้จัก เทียบสองทางก่อนเลือก |
-| **งานมีบั๊ก** ผู้ใช้แจ้งเข้ามาเรื่อย ๆ | ขั้นที่ 1-2 แล้วแก้ทีละตัวด้วยเทสที่แดงก่อน บั๊กที่กลับมาซ้ำพาไปขั้นที่ 7 | แก้อาการทีละจุดโดยไม่ดูว่ากฎเดียวกันมีกี่สำเนา จะแก้ไม่จบ (`AI-12`, `ARCH-08`) |
-| **โครงสร้างเละ** ทำงานได้แต่แก้อะไรก็พังที่อื่น | ครบแปดขั้น เน้นขั้นที่ 5 ก่อนแตะ | รื้อโครงก่อนมีตาข่าย หรือรื้อพร้อมเพิ่มฟีเจอร์ |
+| **Unfinished work**: stalled branches and a deadline | Step 2, then step 4 to learn the intent of the unfinished work, then decide per step 6 | Continuing half-written code you do not understand is often slower than restarting that part on known ground. Compare both before choosing |
+| **Buggy work**: users keep reporting issues | Steps 1-2, then fix one at a time with a failing test first. Recurring bugs lead to step 7 | Patching symptoms one spot at a time without checking how many copies of the rule exist never ends (`AI-12`, `ARCH-08`) |
+| **Tangled structure**: works, but every change breaks something elsewhere | All eight steps, with weight on step 5 before touching anything | Tearing down structure before the net exists, or restructuring while adding features |
 
 ---
 
-## สิ่งที่ห้ามทำในเดือนแรก
+## Avoid in the first month (by default)
 
-- เขียนใหม่ทั้งระบบ หรือเปลี่ยน framework ภาษา ฐานข้อมูล
-- ลบสิ่งที่ยังไม่มีตัวเลขการเรียก
-- จัดรูปแบบโค้ดทั้ง repo ในคอมมิตเดียวกับงานอื่น ทำได้ถ้าเป็นคอมมิตเดี่ยวที่มีแต่ผลของ formatter และตกลงกับทีมแล้ว
-- อัปเกรด dependency ยกชุดพร้อมแก้บั๊ก
-- สร้าง "ชั้นใหม่ที่ถูกต้อง" ครอบของเดิมโดยไม่มีแผนย้ายผู้เรียกและวันปิดของเดิม (`SSOT-05`)
-- ตำหนิคนเดิมในเอกสารหรือ commit บันทึกสิ่งที่ระบบเป็น และเหตุผลเท่าที่รู้ (`TEAM-13`)
+- Rewriting the whole system, or switching framework, language or database.
+- Deleting anything you have no call counts for.
+- Reformatting the whole repo in the same commit as other work. A standalone commit containing only
+  formatter output, agreed with the team, is fine.
+- Upgrading dependencies wholesale together with bug fixes.
+- Building a "correct new layer" over the old one with no plan to move callers and no date to shut
+  the old one down (`SSOT-05`).
+- Blaming the previous owner in docs or commits. Record what the system is and the reasons as far as
+  they are known (`TEAM-13`).
 
 ---
 
-## ผลลัพธ์ที่ต้องส่ง
+## Deliverables
 
 ```
-รันได้:        สร้างจาก repo ด้วย <คำสั่ง> · จุดที่เคยติดและแก้แล้ว: <รายการ>
-ของจริงกับ repo: ตรงกัน   หรือ   ต่างที่ <รายการ + ดึงเข้า repo แล้วหรือยัง>
-กู้คืน:         backup ล่าสุด <เมื่อไหร่> · ลองกู้ <เมื่อไหร่ → ผล>   หรือ   ยังไม่ได้ลอง
-เส้นฐาน:       เทส ผ่าน/ตก/ข้าม <เลข> · ตัววัดที่ห้ามแย่ลง: <รายการ>
-บัญชี:         ทางเข้า <กี่ทาง> · รู้ผู้เรียกแล้ว <กี่ทาง> · ยังไม่รู้ <รายการ>
-คำตัดสิน:       เก็บ <n> · ซ่อม <n> · ห่อ <n> · แทน <n> · ลบ <n> · ยังตัดสินไม่ได้ <รายการ + ขาดหลักฐานอะไร>
-วง C ที่เปิด:    <รายการ + วันลบ>
-ยังเป็น ASSUMED: <รายการ + วิธีตรวจ>
+Runs:            builds from the repo with <command> · past sticking points, now fixed: <list>
+Prod vs repo:    match   or   differ at <list + pulled into the repo yet?>
+Recovery:        latest backup <when> · test restore <when → result>   or   not tried yet
+Baseline:        tests pass/fail/skip <numbers> · must-not-get-worse metrics: <list>
+Inventory:       entry points <n> · callers known <n> · unknown <list>
+Verdicts:        keep <n> · fix <n> · wrap <n> · replace <n> · delete <n> · undecided <list + missing evidence>
+Open C cycles:   <list + deletion dates>
+Still ASSUMED:   <list + how to check>
 ```
 
-และไฟล์: `AGENTS.md` · `ARCHITECTURE.md` ฉบับของที่เป็นอยู่จริง · บันทึกใน `docs/archaeology/` · ADR ย้อนหลัง · `CONSOLIDATIONS.yaml`
+Files: `AGENTS.md` · the as-it-really-is `ARCHITECTURE.md` · records in `docs/archaeology/` ·
+after-the-fact ADRs · `CONSOLIDATIONS.yaml`
 
 ---
 
-## เกี่ยวข้องกับอะไรบ้าง
+## Related
 
-| เรื่อง | ไปดูที่ |
+| Topic | See |
 |---|---|
-| สืบพฤติกรรมของเรื่องเดียวให้ลึก และระดับหลักฐาน | `archaeology` |
-| ขุดประวัติ git หาสิ่งที่เจ็บซ้ำ | `/nohell-dig` |
-| วง C และ `CONSOLIDATIONS.yaml` | `nohell` |
-| ใส่โครง repo และ `AGENTS.md` ให้ของเดิม | `repo-blueprint` ขั้นที่ 7 |
-| ย้ายหรือรวมข้อมูลที่มีคนใช้อยู่ | `data-migration` |
-| ความลับที่ค้างใน repo และสิทธิ์ที่คนเดิมยังถืออยู่ | `security` ข้อ 5 และ `INCIDENT.md` ของ skill นั้น |
-| โครงเป้าหมายที่จะจัดไปหา | `architecture` · `system-design` |
-| ข้อห้ามรายข้อของงานกับของเก่า | หมวด LEG และ SSOT ใน `HELL-CATALOG.md` |
+| Investigating one behaviour in depth, and evidence levels | `archaeology` |
+| Digging git history for recurring pain | `/nohell-dig` |
+| C cycles and `CONSOLIDATIONS.yaml` | `nohell` |
+| Adding repo structure and `AGENTS.md` to an existing system | `repo-blueprint` step 7 |
+| Moving or merging data that is in use | `data-migration` |
+| Secrets left in the repo and access the previous owner still holds | `security` item 5 and that skill's `INCIDENT.md` |
+| The target structure to move towards | `architecture` · `system-design` |
+| Per-item rules for working with legacy code | the LEG and SSOT categories in `HELL-CATALOG.md` |

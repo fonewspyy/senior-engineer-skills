@@ -1,9 +1,9 @@
 #!/bin/sh
-# เทสของ scripts/nohell-check.py — เคส diff ที่รู้คำตอบ (เกณฑ์ผ่าน Phase 3 ข้อ 1)
+# Tests for scripts/nohell-check.py — diffs with known answers (Phase 3 exit criterion 1)
 #
-# ทุกเคสสร้าง repo ชั่วคราวใหม่ ใส่ diff ที่รู้คำตอบ แล้วยืนยันสองอย่าง:
-#   exit code ที่ควรได้ · ID ที่ควร/ไม่ควรโผล่ในรายงาน
-# ตรวจทั้งสองทางเสมอ เพราะเทสที่ดูแค่ "จับได้" หลอกตัวเองได้ (CONTRIBUTING)
+# Every case builds a fresh temp repo, adds a diff with a known answer, and asserts two things:
+#   the expected exit code · the IDs that must / must not appear in the report
+# Always both directions, because a test that only checks "caught" can fool itself (CONTRIBUTING)
 #
 #   sh scripts/test-nohell-check.sh
 set -u
@@ -14,7 +14,7 @@ YAML="$ROOT/skills/nohell/hell-rules.yaml"
 PY=${PY:-python}
 pass=0; fail=0
 
-setup() {                       # สร้าง repo ชั่วคราวที่มี commit ตั้งต้นหนึ่งอัน
+setup() {                       # build a temp repo with one initial commit
   T=$(mktemp -d)
   mkdir -p "$T/skills/nohell" "$T/scripts"
   cp "$YAML" "$T/skills/nohell/"
@@ -23,22 +23,22 @@ setup() {                       # สร้าง repo ชั่วคราว�
     && printf 'SELECT 1;\n' > base.sql && git add -A && git commit -qm base )
 }
 
-# check <ชื่อเคส> <exit ที่คาด> <ID ที่ต้องมี|-> <ID ที่ต้องไม่มี|->
+# check <case name> <expected exit> <ID that must appear|-> <ID that must not appear|->
 check() {
   name=$1; want=$2; must=$3; mustnot=$4
   out=$( cd "$T" && $PY scripts/nohell-check.py --base HEAD 2>&1 ); rc=$?
   ok=1
-  # traceback ทำให้ exit เป็น 1 ได้เหมือนกับ "เจอกฎที่ block" ⇒ เคสที่คาด 1 จะผ่านทั้งที่เครื่องมือพัง
-  # เจอมาแล้วจริง: keep.append() ใส่ค่าไม่ครบ แต่เทส 6 เคสยังขึ้น ok
+  # A traceback also exits 1, the same as "a blocking rule hit" => a case expecting 1 would pass
+  # while the tool is broken. It really happened: keep.append() got too few values and 6 cases still said ok
   if printf '%s' "$out" | grep -q 'Traceback'; then
-    ok=0; why="เครื่องมือ crash (Traceback) ไม่ใช่ผลตรวจ"
+    ok=0; why="the tool crashed (Traceback); this is not a check result"
   fi
-  [ "$rc" = "$want" ] || { ok=0; why="exit=$rc คาด $want"; }
+  [ "$rc" = "$want" ] || { ok=0; why="exit=$rc, expected $want"; }
   if [ "$must" != "-" ] && ! printf '%s' "$out" | grep -q "$must"; then
-    ok=0; why="ไม่เจอ $must ในรายงาน"
+    ok=0; why="$must not in the report"
   fi
   if [ "$mustnot" != "-" ] && printf '%s' "$out" | grep -q "$mustnot"; then
-    ok=0; why="เจอ $mustnot ที่ไม่ควรมี"
+    ok=0; why="found $mustnot, which must not be there"
   fi
   if [ "$ok" = 1 ]; then
     pass=$((pass+1)); printf 'ok    %s\n' "$name"
@@ -49,50 +49,50 @@ check() {
   rm -rf "$T"
 }
 
-# 1 — เพิ่ม NOLOCK ในไฟล์ .sql ต้อง block (SQL-15 = P1)
+# 1 — adding NOLOCK to a .sql file must block (SQL-15 = P1)
 setup
 printf 'SELECT a FROM t WITH (NOLOCK);\n' >> "$T/base.sql"
 ( cd "$T" && git add -A )
-check 'NOLOCK บนบรรทัดที่เพิ่ม -> block' 1 'SQL-15' '-'
+check 'NOLOCK on an added line -> block' 1 'SQL-15' '-'
 
-# 2 — เพิ่ม SELECT * ต้อง block (SQL-05 = P1)
+# 2 — adding SELECT * must block (SQL-05 = P1)
 setup
 printf 'SELECT * FROM orders;\n' >> "$T/base.sql"
 ( cd "$T" && git add -A )
-check 'SELECT * บนบรรทัดที่เพิ่ม -> block' 1 'SQL-05' '-'
+check 'SELECT * on an added line -> block' 1 'SQL-05' '-'
 
-# 3 — NOLOCK ในไฟล์ที่ไม่ตรง glob (**/*.sql) ต้องไม่ฟ้อง
+# 3 — NOLOCK in a file outside the glob (**/*.sql) must not be reported
 setup
-printf 'ตัวอย่างในเอกสาร: SELECT a FROM t WITH (NOLOCK)\n' > "$T/doc.md"
+printf 'Example in a document: SELECT a FROM t WITH (NOLOCK)\n' > "$T/doc.md"
 ( cd "$T" && git add -A )
-check 'NOLOCK ใน .md (ไม่ตรง glob) -> ไม่ฟ้อง' 0 '-' 'SQL-15'
+check 'NOLOCK in .md (outside the glob) -> not reported' 0 '-' 'SQL-15'
 
-# 4 — ของเดิมมี NOLOCK อยู่แล้ว แต่ diff แก้บรรทัดอื่น ต้องไม่ฟ้อง (diff-only ไม่ตัดสินโค้ดเก่า)
+# 4 — NOLOCK already existed, the diff changes another line: not reported (diff-only does not judge old code)
 setup
 printf 'SELECT a FROM t WITH (NOLOCK);\n' >> "$T/base.sql"
-( cd "$T" && git add -A && git commit -qm "ของเดิมมี NOLOCK" )
+( cd "$T" && git add -A && git commit -qm "existing NOLOCK" )
 printf 'SELECT 2;\n' >> "$T/base.sql"
 ( cd "$T" && git add -A )
-check 'NOLOCK บนบรรทัดเดิม แก้บรรทัดอื่น -> ไม่ฟ้อง' 0 '-' 'SQL-15'
+check 'NOLOCK on an old line, another line changed -> not reported' 0 '-' 'SQL-15'
 
-# 5 — allow_comment ต้องยกเว้นให้ (SQL-04 ประกาศ nohell-allow: SQL-04)
+# 5 — allow_comment must exempt (SQL-04 declares nohell-allow: SQL-04)
 setup
 printf 'EXEC (@sql); -- nohell-allow: SQL-04\n' >> "$T/base.sql"
 ( cd "$T" && git add -A )
-check 'allow_comment ยกเว้น SQL-04' 0 '-' 'SQL-04'
+check 'allow_comment exempts SQL-04' 0 '-' 'SQL-04'
 setup
 printf 'EXEC (@sql);\n' >> "$T/base.sql"
 ( cd "$T" && git add -A )
-check 'ไม่มี allow_comment -> SQL-04 ฟ้อง' 1 'SQL-04' '-'
+check 'no allow_comment -> SQL-04 reported' 1 'SQL-04' '-'
 
-# 6 — กฎ multiline (SQL-26) ต้องจับข้ามบรรทัดได้ ไม่ตายเงียบ
-#     SQL-26 เป็น P2 และ gate.block_on = [P1] ⇒ ผลที่ถูกคือ WARN + exit 0 ไม่ใช่ block
+# 6 — a multiline rule (SQL-26) must match across lines, not die silently
+#     SQL-26 is P2 and gate.block_on = [P1] => the right result is WARN + exit 0, not block
 setup
 printf 'WHILE (@i < 10)\nBEGIN\n  UPDATE t SET a = 1;\nEND\n' >> "$T/base.sql"
 ( cd "$T" && git add -A )
-check 'multiline SQL-26 จับข้ามบรรทัด (P2 -> warn)' 0 'WARN   SQL-26' '-'
+check 'multiline SQL-26 matches across lines (P2 -> warn)' 0 'WARN   SQL-26' '-'
 
-# 7 — pattern ที่ compile ไม่ผ่าน ต้อง exit 2 ห้ามกลืนเป็น 0
+# 7 — a pattern that does not compile must exit 2, never be swallowed as 0
 setup
 $PY - "$T/skills/nohell/hell-rules.yaml" <<'PY'
 import io, sys
@@ -106,33 +106,33 @@ io.open(p, 'w', encoding='utf-8', newline='\n').write(s)
 PY
 printf 'SELECT 3;\n' >> "$T/base.sql"
 ( cd "$T" && git add -A )
-check 'pattern พัง -> exit 2 (ไม่กลืน)' 2 'รันไม่ผ่าน' '-'
+check 'broken pattern -> exit 2 (not swallowed)' 2 'failed to run' '-'
 
-# 7b — skip_comments: SELECT * ที่ถูก comment ทิ้ง ต้องไม่ฟ้อง (SQL-05 ประกาศ skip_comments)
+# 7b — skip_comments: a commented-out SELECT * is not reported (SQL-05 declares skip_comments)
 setup
 printf -- '--SELECT * FROM OldTable;\n' >> "$T/base.sql"
 ( cd "$T" && git add -A )
-check 'skip_comments ข้ามโค้ดที่ comment ทิ้ง' 0 '-' 'SQL-05'
+check 'skip_comments skips commented-out code' 0 '-' 'SQL-05'
 
-# 7c — แต่ของจริงบนบรรทัดเดียวกับคอมเมนต์ท้ายบรรทัด ต้องยังฟ้อง (ตรวจสองทาง)
+# 7c — but real code with a trailing comment on the same line is still reported (both directions)
 setup
-printf 'SELECT * FROM Orders; -- ของจริง ไม่ใช่คอมเมนต์\n' >> "$T/base.sql"
+printf 'SELECT * FROM Orders; -- real code, not a comment\n' >> "$T/base.sql"
 ( cd "$T" && git add -A )
-check 'skip_comments ไม่กลืนของจริงที่มีคอมเมนต์ท้ายบรรทัด' 1 'SQL-05' '-'
+check 'skip_comments does not swallow real code with a trailing comment' 1 'SQL-05' '-'
 
-# 8 — .nohellignore ต้องยกเว้นไฟล์ที่ระบุ
+# 8 — .nohellignore must exempt the named file
 setup
 printf 'base.sql\n' > "$T/.nohellignore"
 printf 'SELECT a FROM t WITH (NOLOCK);\n' >> "$T/base.sql"
 ( cd "$T" && git add -A )
-check '.nohellignore ยกเว้นไฟล์ที่ระบุ' 0 '-' 'SQL-15'
+check '.nohellignore exempts the named file' 0 '-' 'SQL-15'
 
-# 9 — .nohellignore ต้องไม่กวาดเกินไปถึงไฟล์ที่ไม่ได้ระบุ (ตรวจสองทาง)
+# 9 — .nohellignore must not sweep in files it does not name (both directions)
 setup
 printf 'other/path.sql\n' > "$T/.nohellignore"
 printf 'SELECT a FROM t WITH (NOLOCK);\n' >> "$T/base.sql"
 ( cd "$T" && git add -A )
-check '.nohellignore ไม่กวาดไฟล์อื่น' 1 'SQL-15' '-'
+check '.nohellignore does not sweep in other files' 1 'SQL-15' '-'
 
-printf '\nผ่าน %d · ล้ม %d\n' "$pass" "$fail"
+printf '\npassed %d · failed %d\n' "$pass" "$fail"
 [ "$fail" = 0 ] || exit 1

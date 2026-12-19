@@ -1,260 +1,303 @@
 ---
 name: system-design
 description: >
-  วิธีออกแบบระบบทั้งตัวให้พอดีกับขนาดจริง ครอบหน้าบ้าน หลังบ้าน ชั้น API และฐานข้อมูล —
-  วัดขนาดก่อนแล้วเลือกรูปทรงตามระดับ ลากขอบของโดเมน ตัดสินทีละชั้นว่ากฎอยู่ที่ไหนและใครคุยกับใคร
-  ตกลงเรื่องที่ตัดขวางทุกชั้นครั้งเดียว แล้วตรวจด้วยเส้นทางการใช้งานจริง
-  มีตารางหลักฐานที่ต้องมีก่อนเพิ่มความซับซ้อนแต่ละชนิด (แคช คิว แยก service ชั้น abstraction ฯลฯ) เพื่อกัน over-engineering
-  ใช้เมื่อออกแบบระบบใหม่ เลือกสถาปัตยกรรม ตัดสินใจว่าจะแยกหรือรวม
-  หรือเมื่อมีคนเสนอให้เพิ่มเทคโนโลยีหรือชั้นใหม่เข้าระบบ
+  How to design a whole system sized to its real scale, covering frontend, backend, API layer and
+  database: measure size first and pick a shape by tier, draw domain boundaries, decide layer by
+  layer where rules live and who talks to whom, agree cross-cutting concerns once, then check
+  against real user journeys. Includes an evidence table required before each kind of added
+  complexity (cache, queue, separate service, abstraction layer and more) to prevent
+  over-engineering. Load it when designing a new system, choosing an architecture, deciding whether
+  to split or merge, or when someone proposes adding a technology or layer.
 license: MIT
 ---
 
-# system-design — รูปทรงของระบบ ตามขนาดที่วัดได้วันนี้
+# system-design — the shape of the system, for the size you can measure today
 
-"มาตรฐานองค์กร" ที่ระบบงานต้องมี คือความสม่ำเสมอ การตรวจย้อนได้ ความปลอดภัย และการดูแลต่อได้
-จำนวนกล่องในแผนภาพไม่ได้อยู่ในรายการนั้น ระบบของบริษัทใหญ่มีหลายชั้นเพราะมีหลายทีมและโหลดสูง
-ทีมสามคนที่ลอกรูปทรงนั้นมา ได้ต้นทุนของบริษัทใหญ่โดยไม่ได้ปัญหาที่รูปทรงนั้นแก้ (`ARCH-11`, `AI-04`)
+See principal-engineer § Overrides.
 
-`architecture` ตอบว่าโค้ดก้อนหนึ่งควรอยู่ที่ไหนในระบบ ไฟล์นี้ตอบคำถามที่มาก่อน: ระบบทั้งตัวควรมีรูปทรงอะไร
+The "enterprise standard" a business system needs is consistency, traceability, security and
+maintainability. The number of boxes in the diagram is not on that list. Large companies' systems
+have many layers because they have many teams and high load. A team of three that copies that
+shape gets the large company's costs without the problems the shape solves (`ARCH-11`, `AI-04`).
 
----
-
-## กฎเหล็กสามข้อ
-
-1. **ขนาดกำหนดรูปทรง** เลือกจากตัวเลขของวันนี้กับสิ่งที่รู้แน่ว่าจะเกิดในหนึ่งถึงสองปี ตัวเลขที่หวังไว้ไม่นับ
-2. **ความซับซ้อนทุกชิ้นต้องจ่ายด้วยหลักฐาน** ตามตารางท้ายไฟล์ ไม่มีหลักฐาน ให้ทำทางที่เล็กกว่า แล้วจดสัญญาณที่จะทำให้ต้องขยับ
-3. **ใช้เวลากับสิ่งที่ย้อนยาก** รูปร่างของข้อมูล สัญญาที่คนนอกผูกแล้ว และขอบของโดเมน ย้อนยาก ส่วนที่ย้อนง่ายให้เลือกแบบเรียบที่สุดแล้วไปต่อ
+`architecture` answers where one piece of code belongs in the system. This skill answers the
+question before that: what shape should the whole system have?
 
 ---
 
-## ขั้นตอน — แปดขั้น
+## Three default rules
 
-### 1. วัดขนาด แล้วเลือกระดับ
+1. **Size decides shape.** Choose from today's numbers and what is known for certain to happen in
+   one to two years. Hoped-for numbers do not count.
+2. **Every piece of complexity is paid for with evidence**, per the table at the end. Without
+   evidence, build the smaller option and record the signal that would make you move.
+3. **Spend time on what is hard to reverse.** The shape of the data, contracts outsiders already
+   depend on, and domain boundaries are hard to reverse. For what is easy to reverse, pick the
+   simplest option and move on.
 
-เก็บตัวเลขเหล่านี้ก่อน ส่วนมากอยู่ใน `docs/product/quality.md` ตาม `product-context` ข้อที่ไม่มีตัวเลขให้ถาม
+---
+
+## Process — eight steps
+
+### 1. Measure size, then pick a tier
+
+Collect these numbers first. Most are in `docs/product/quality.md` per `product-context`. Ask for
+any that are missing.
 
 ```
-คนที่แก้โค้ด:        กี่คน กี่ทีม ขึ้นระบบแยกรอบกันจริงไหม
-ผู้ใช้:             ทั้งหมดกี่คน ใช้พร้อมกันสูงสุดกี่คน
-ปริมาณ:            รายการต่อวัน · ข้อมูลโตปีละเท่าไร · ช่วงที่พีค
-ลูกข่าย:            มีกี่ชนิด (เว็บ มือถือ ระบบของคู่ค้า)
-ล่มได้นานเท่าไร:     และข้อมูลหายย้อนหลังได้มากสุดเท่าไร
-ระบบที่ต้องต่อ:      กี่ระบบ ใครเป็นเจ้าของ
-ข้อบังคับ:          กฎหมาย การตรวจสอบ ข้อมูลส่วนบุคคล
+People editing code:   how many, how many teams, do they really deploy on separate cycles
+Users:                 total, peak concurrent
+Volume:                transactions per day / data growth per year / peak periods
+Clients:               how many kinds (web, mobile, partner systems)
+Downtime tolerated:    and the maximum data loss tolerated
+Systems to integrate:  how many, who owns them
+Obligations:           law, audit, personal data
 ```
 
-| ระดับ | สัญญาณ | รูปทรงตั้งต้น | ยังไม่ต้องมี |
+| Tier | Signals | Starting shape | Not needed yet |
 |---|---|---|---|
-| **เล็ก** | ทีมหนึ่งถึงสามคน · ผู้ใช้หลักสิบถึงหลักร้อย · ล่มเป็นชั่วโมงได้ | แอปเดียว ฐานข้อมูลเดียว ขึ้นบนเครื่องเดียวที่มี backup ซึ่งลองกู้แล้ว | คิว แคช service แยก ตัวจัดการ container หลายเครื่อง |
-| **กลาง** | ทีมสามถึงสิบคน · ผู้ใช้หลักร้อยถึงหลักพัน · ลูกข่ายมากกว่าหนึ่งชนิด · ล่มได้เป็นนาที | แอปเดียวที่แบ่งโมดูลตามโดเมน ขอบโมดูลบังคับด้วย lint · ฐานเดียว · API ที่มีสัญญาเป็นไฟล์ · งานเบื้องหลังผ่านคิวตัวเดียว · สองเครื่องขึ้นไป | service แยกต่อโดเมน event bus กลาง หลายภูมิภาค |
-| **ใหญ่** | หลายทีมที่ขึ้นระบบแยกรอบ · ผู้ใช้หลักหมื่นขึ้นไป หรือบางส่วนรับโหลดต่างจากส่วนอื่นมาก · ล่มแทบไม่ได้ | service แยกตามโดเมนเท่าจำนวนที่มีทีมเป็นเจ้าของ · แต่ละ service เป็นเจ้าของข้อมูลของตัวเอง · แพลตฟอร์มกลางสำหรับขึ้นระบบและสังเกตการณ์ | service ต่อเอนทิตี เทคโนโลยีต่างกันทุก service |
+| **Small** | Team of one to three / tens to hundreds of users / an hour of downtime is acceptable | One app, one database, on one machine with a backup whose restore has been tested | Queues, caches, separate services, a multi-machine container orchestrator |
+| **Medium** | Team of three to ten / hundreds to thousands of users / more than one kind of client / minutes of downtime acceptable | One app split into modules by domain, module boundaries enforced by lint / one database / an API with its contract in a file / background work through a single queue / two or more machines | A service per domain, a central event bus, multiple regions |
+| **Large** | Several teams deploying on separate cycles / tens of thousands of users or more, or parts with very different load / downtime barely acceptable | Services split by domain, as many as there are owning teams / each service owns its own data / a shared platform for deployment and observability | A service per entity, a different technology in every service |
 
-- ตัวเลขในตารางเป็นค่าตั้งต้น ทีมปรับได้ แต่ต้องเขียนฉบับที่ใช้ไว้ใน `ARCHITECTURE.md`
-- คร่อมสองระดับ ให้เลือกระดับล่าง การขยับขึ้นเมื่อมีตัวเลขถูกกว่าการถอยลงเมื่อสร้างเกินไปแล้ว
-- ระบบเดิมที่มีรูปทรงอยู่แล้ว ให้ตามของเดิมก่อนตามกฎเหล็กของ `architecture` และใช้ตารางนี้ตัดสินเฉพาะส่วนที่จะเพิ่ม
+- The figures in the table are defaults. A team may adjust them, but writes the version it uses in
+  `ARCHITECTURE.md`.
+- If you straddle two tiers, choose the lower. Moving up when the numbers arrive is cheaper than
+  moving down after over-building.
+- An existing system with a shape already follows that shape first, per `architecture`'s default
+  rule. Use this table only for the parts being added.
 
-**แทนค่าตั้งต้นด้วยเกณฑ์ของทีม**
+**Replace the defaults with the team's own criteria**
 
-จำนวนคนและจำนวนผู้ใช้ในตารางเป็นค่าที่ผู้เขียนตั้ง ไม่ได้มาจากการวัด ใช้ได้ในวันที่ระบบยังไม่มีตัวเลขของตัวเอง
-เมื่อมีตัวเลขแล้ว ให้ตัดสินจากคำถามสามข้อนี้ ซึ่งเทียบกับเป้าของระบบเองแทนตัวเลขกลาง
+The headcounts and user counts in the table were set by the author, not measured. They serve while
+the system has no numbers of its own. Once it does, decide with these three questions, which compare
+against the system's own targets instead of generic figures.
 
-| คำถาม | วัดจาก | ขยับขึ้นหนึ่งระดับเมื่อ |
+| Question | Measured from | Move up one tier when |
 |---|---|---|
-| คนรอกันขึ้นระบบไหม | บันทึกของ pipeline และกระดานงาน | งานที่เสร็จแล้วต้องรอรอบขึ้นของงานอื่น และเกิดซ้ำสองรอบติดกัน |
-| เครื่องและฐานข้อมูลรับช่วงพีคไหวไหม | ตัวเลขช่วงพีคจริง เทียบกับเป้าใน `docs/product/quality.md` | เกินเป้าสองช่วงพีคติดกัน หลังแก้ query และดัชนีตาม `data-modeling` แล้ว |
-| ล่มนานเกินที่ธุรกิจรับได้ไหม | บันทึกเหตุ เทียบกับเวลาล่มที่รับได้ใน `quality.md` | มีเหตุที่ล่มนานเกินค่าที่รับได้ และสาเหตุคือรูปทรงของระบบ |
+| Are people waiting on each other to deploy? | Pipeline logs and the work board | Finished work waits for another piece of work's release, two cycles in a row |
+| Can the machines and database handle peak? | Real peak figures against the targets in `docs/product/quality.md` | Targets exceeded for two peaks in a row, after fixing queries and indexes per `data-modeling` and `performance` |
+| Is downtime longer than the business can accept? | Incident records against the tolerated downtime in `quality.md` | An outage exceeded the tolerated time, and the cause was the system's shape |
 
-- ขยับขึ้นจากตัวเลขที่วัดแล้วเท่านั้น การคาดว่าจะโตไม่นับ (`ARCH-11`)
-- ระบบเข้าระดับหนึ่งได้จากข้อเดียว ระบบที่ผู้ใช้น้อยแต่ล่มไม่ได้ อยู่ระดับกลางเพราะข้อที่สาม
-- "สองรอบติดกัน" เป็นค่าที่ผู้เขียนตั้งเช่นกัน ทีมเปลี่ยนได้ และต้องจดค่าที่ใช้
+- Move up only on measured numbers. Expected growth does not count (`ARCH-11`).
+- One question is enough to enter a tier. A system with few users that cannot go down is medium
+  because of the third question.
+- "Two in a row" was also set by the author. The team may change it, and records the value used.
 
-จดผลไว้ใน `ARCHITECTURE.md`
+Record the result in `ARCHITECTURE.md`:
 
 ```
-ระดับ:            <เล็ก | กลาง | ใหญ่> · ตัดสินเมื่อ <วันที่> โดย <ชื่อ>
-ตัวเลขที่ใช้:       คนแก้โค้ด <n> ใน <n> ทีม · ผู้ใช้พร้อมกันสูงสุด <n วัดจากไหน> · รายการต่อวัน <n> · ล่มได้ <เวลา> · ข้อมูลหายได้ <เวลา>
-เกณฑ์ที่ใช้:        <ค่าตั้งต้นของ system-design | ค่าของทีม: … เพราะ …>
-สัญญาณที่จะขยับ:    <ตัวเลขที่เฝ้า + วัดจากไหน + ใครดู + ดูทุกกี่สัปดาห์>
+Tier:              <small | medium | large> / decided on <date> by <name>
+Numbers used:      people editing code <n> in <n> teams / peak concurrent users <n, measured from where> /
+                   transactions per day <n> / downtime tolerated <time> / data loss tolerated <time>
+Criteria used:     <system-design defaults | team values: … because …>
+Signals to move:   <number watched + measured from where + who watches + every how many weeks>
 ```
 
-### 2. ลากขอบของโดเมน
+### 2. Draw domain boundaries
 
-- โดเมนมาจากคำใน glossary และจากคนที่เป็นเจ้าของงาน: รับของ จ่ายของ วางบิล เป็นสามโดเมนเพราะคนสามกลุ่มรับผิดชอบ และเปลี่ยนด้วยเหตุผลต่างกัน
-- ข้อมูลทุกก้อนมีโดเมนเดียวเป็นเจ้าของ โดเมนอื่นขอผ่านสัญญา (`ARCH-04`, `ARCH-12`)
-- ที่ระดับเล็กและกลาง ขอบนี้คือโฟลเดอร์และกฎ lint ที่ระดับใหญ่จึงเป็นขอบของ service ขอบเดียวกัน ต่างกันแค่วิธีบังคับ
-- วาดแผนที่หนึ่งหน้า: โดเมนมีอะไร ใครเรียกใคร ทิศเดียว ไม่มีวง (`ARCH-06`)
+- Domains come from glossary terms and from the people who own the work. Receiving, issuing and
+  billing are three domains because three groups are responsible and they change for different
+  reasons.
+- Every piece of data has one owning domain. Other domains ask through a contract (`ARCH-04`,
+  `ARCH-12`).
+- At small and medium tiers the boundary is a folder and a lint rule; at the large tier it becomes a
+  service boundary. Same boundary, different enforcement.
+- Draw a one-page map: the domains, who calls whom, one direction, no cycles (`ARCH-06`).
 
-### 3. หลังบ้าน
+### 3. Backend
 
-| ต้องตัดสิน | ค่าตั้งต้น | รหัสที่เกี่ยว |
+| To decide | Default | Related IDs |
 |---|---|---|
-| กฎธุรกิจอยู่ที่ไหน | ที่เดียวต่อหนึ่งกฎ ในชั้นธุรกิจของโดเมนเจ้าของ ระบบเดิมที่กฎอยู่ใน stored procedure ให้อยู่ที่นั่นต่อ ห้ามมีสำเนาในแอป | `ARCH-08` |
-| ขอบของ transaction | หนึ่งคำสั่งของผู้ใช้เท่ากับหนึ่ง transaction ไม่ครอบการเรียกระบบภายนอก | `TXN-01` |
-| ทำทันทีหรือทำเบื้องหลัง | ทำทันที จนกว่างานจะวัดแล้วว่านานเกินที่ผู้ใช้รอได้ | `API-16` |
-| คำขอเดียวกันมาซ้ำ | ทุกทางเขียนรับการส่งซ้ำได้โดยผลเท่าเดิม ด้วยคีย์ที่ฐานข้อมูลบังคับ | `TXN-06`, `DATA-25` |
-| ระบบภายนอก | เรียกผ่าน adapter ที่เดียว มี timeout และรู้ว่าทำอย่างไรเมื่อปลายทางล่ม | `ARCH-17` |
-| งานตามเวลา | มีตัวจัดตารางกลางตัวเดียว รันซ้ำได้ และรู้ว่ารันไม่สำเร็จ | หมวด JOB |
+| Where business rules live | One place per rule, in the owning domain's business layer. In an existing system whose rules live in stored procedures, they stay there; no copy in the app | `ARCH-08` |
+| Transaction boundary | One user command is one transaction; it does not wrap calls to external systems | `TXN-01` |
+| Immediate or background | Immediate, until the work is measured to take longer than the user can wait | `API-16` |
+| The same request arrives twice | Every write path accepts resubmission with the same result, via a key the database enforces | `TXN-06`, `DATA-25` |
+| External systems | Called through one adapter, with a timeout and a known behaviour when the other end is down | `ARCH-17` |
+| Scheduled work | One central scheduler; jobs are re-runnable and failures are visible | category JOB |
 
-### 4. ชั้น API
+### 4. API layer
 
-เริ่มจากถามว่าใครเรียก ลูกข่ายเดียวที่ทีมเดียวกันเป็นเจ้าของ กับคู่ค้าภายนอกสิบราย ต้องการความเข้มของสัญญาต่างกันมาก
+Start by asking who calls it. One client owned by the same team and ten external partners need very
+different contract strictness.
 
 ```
-□ สัญญาเป็นไฟล์ใน repo และ type ของสองฝั่งสร้างจากไฟล์นั้น                          API-12
-□ ออกแบบตามสิ่งที่ผู้ใช้ทำ ไม่สะท้อนตารางตรง ๆ                                     API-18
-□ การอ่านไม่มีผลข้างเคียง การเขียนรับคีย์กันส่งซ้ำ                                  API-08 TXN-06
-□ ข้อผิดพลาดมีรหัสคงที่ และสถานะ HTTP ตรงกับผลจริง                                API-04 API-05
-□ รายการทุกตัวแบ่งหน้า และมีเพดานขนาด                                           API-09
-□ ตรวจ input ที่ขอบ และตรวจสิทธิ์ที่ server ทุกคำขอ                                API-11 SEC-05
-□ เวลาส่งพร้อมเขตเวลา เงินส่งพร้อมสกุล                                           API-14
-□ มี timeout และเพดานอัตราเรียก                                                 API-17
-□ กติกาการเปลี่ยน: เพิ่มได้ ลบต้องประกาศและมีช่วงอยู่ร่วม                             API-01 API-02
+□ The contract is a file in the repo, and both sides' types are generated from it          API-12
+□ Designed around what users do, not mirroring tables                                     API-18
+□ Reads have no side effects; writes accept a duplicate-submission key                    API-08 TXN-06
+□ Errors have stable codes, and HTTP status matches the real outcome                      API-04 API-05
+□ Every list is paginated and has a size ceiling                                          API-09
+□ Input validated at the edge, and permission checked on the server for every request     API-11 SEC-05
+□ Times sent with time zone, money with currency                                          API-14
+□ Timeouts and rate limits                                                                API-17
+□ Change rules: additions allowed; removals announced with a coexistence period           API-01 API-02
 ```
 
-- ลูกข่ายภายในตัวเดียว: สามข้อสุดท้ายทำแบบเบาได้ ที่เหลือต้องครบ
-- ชั้นคั่นเฉพาะลูกข่าย หรือ gateway กลาง เพิ่มเมื่อผ่านตารางหลักฐานท้ายไฟล์
-- การตั้งชื่อเส้นทาง ฟิลด์ และรหัสข้อผิดพลาด อยู่ที่ `conventions`
+- A single internal client: the last three items can be light; the rest are complete.
+- A client-specific layer or a central gateway is added only when it passes the evidence table at
+  the end.
+- Naming of routes, fields and error codes is in `conventions`.
 
-### 5. ฐานข้อมูล
+### 5. Database
 
-- ฐานเดียวเป็นค่าตั้งต้นของระดับเล็กและกลาง แยกความเป็นเจ้าของด้วย schema หรือคำนำหน้าตามโดเมน และสิทธิ์ของบัญชีที่แอปใช้
-- ระบบอื่นที่อยากอ่านข้อมูล ให้เข้าทาง API หรือ view ที่ประกาศเป็นสัญญา ห้ามต่อตรงเข้าตาราง (`ARCH-04`)
-- รายงานเริ่มจากคิวรีบนฐานเดิม ย้ายไปสำเนาสำหรับอ่านเมื่อวัดแล้วว่ากดฐานหลัก และรู้ว่าข้อมูลในสำเนาเก่าได้มากสุดเท่าไร (`INT-16`)
-- โครงของตารางทำตาม `data-modeling` การเปลี่ยนของที่มีข้อมูลแล้วทำตาม `data-migration`
+- One database is the default at small and medium tiers. Separate ownership with schemas or
+  per-domain prefixes, and with the privileges of the app's database account.
+- Other systems that want to read data come through an API or a view declared as a contract, not
+  straight into tables (`ARCH-04`).
+- Reports start as queries on the existing database. Move them to a read replica when measurement
+  shows they load the primary, and you know the maximum acceptable staleness of the replica
+  (`INT-16`).
+- Table structure follows `data-modeling`; changes to tables holding data follow `data-migration`.
 
-### 6. หน้าบ้าน
+### 6. Frontend
 
-| ต้องตัดสิน | ค่าตั้งต้น |
+| To decide | Default |
 |---|---|
-| สร้างหน้าที่ไหน | ระบบงานภายในที่เป็นฟอร์มและตาราง: ให้ server สร้างหน้า หรือแอปหน้าเดียวตัวเดียว เลือกตามสิ่งที่ทีมถนัดและ framework ที่ใช้อยู่ |
-| กฎธุรกิจ | อยู่ที่หลังบ้านที่เดียว หน้าบ้านถามว่าทำได้ไหมและแสดงผล ห้ามคำนวณเงินหรือตัดสินสิทธิ์ซ้ำ (`ARCH-08`, `ARCH-21`) |
-| ข้อมูลจาก server | ถือเป็นสำเนาที่มีอายุ มีที่เดียวที่ดึงและทำให้สดใหม่ แยกจากสถานะของหน้าจอ |
-| การเรียก API | ผ่านตัวเรียกที่สร้างจากไฟล์สัญญา ไม่เขียน type ซ้ำด้วยมือ |
-| โครงของหน้าจอ | token ชิ้นพื้นฐาน ชิ้นประกอบ และตารางสถานะ ตาม `ui-composition` |
-| ทำงานตอนไม่มีสัญญาณ | เฉพาะเมื่อ persona ระบุว่าต้องมี แล้วไปดูข้อที่ช่อง `ใช้กับ` เป็น `mobile` |
+| Where pages are rendered | For internal systems of forms and tables: server-rendered pages or a single SPA, chosen by what the team knows and the framework already in use |
+| Business rules | In the backend only. The frontend asks whether an action is allowed and shows the result; it does not recompute money or permissions (`ARCH-08`, `ARCH-21`) |
+| Server data | Treated as a copy with an age; one place fetches and refreshes it, separate from screen state |
+| API calls | Through a client generated from the contract file; no hand-written duplicate types |
+| Screen structure | Tokens, primitives, composites and the state table, per `ui-composition` |
+| Offline operation | Only when a persona requires it; then see the catalog entries whose `Applies to` is `mobile` |
 
-หน้าบ้านหลายแอปที่ขึ้นระบบแยกกัน เป็นคำตอบของหลายทีม ทีมเดียวใช้โมดูลในแอปเดียว
+Several separately deployed frontend apps are the answer for several teams. One team uses modules
+in one app.
 
-### 7. ตกลงเรื่องที่ตัดขวางทุกชั้นครั้งเดียว
+### 7. Agree cross-cutting concerns once
 
-เรื่องเหล่านี้ถ้าแต่ละชั้นเลือกเอง จะได้สามวิธีในระบบเดียว ตกลงครั้งเดียวแล้วเขียนใน `ARCHITECTURE.md`
+If each layer chooses these for itself, one system ends up with three ways. Agree once and write it
+in `ARCHITECTURE.md`.
 
-| เรื่อง | ต้องตอบ |
+| Concern | Must answer |
 |---|---|
-| ยืนยันตัวตนและสิทธิ์ | ใครออกตัวตน สิทธิ์นิยามที่ไหน และตรวจที่ชั้นไหน (ที่ server เสมอ) รายละเอียดทำตาม `security` ข้อ 3 |
-| การตามรอย | รหัสของคำขอหนึ่งตัววิ่งจากหน้าบ้านถึงฐานข้อมูลและถึงระบบภายนอก (หมวด OBS) |
-| ข้อผิดพลาด | รูปแบบเดียวจากฐานข้อมูลถึงหน้าจอ อะไรแสดงให้ผู้ใช้ อะไรลง log (หมวด ERR) |
-| เวลาและภาษา | เก็บเวลาแบบไหน แสดงเขตไหน ข้อความอยู่ที่ไหน (หมวด TIME) |
-| config และความลับ | มาจากไหน ต่างกันระหว่าง environment อย่างไร (หมวด CFG) |
-| บันทึกการกระทำ | การกระทำไหนต้องรู้ว่าใครทำเมื่อไหร่ เก็บที่ไหน นานเท่าไร |
+| Authentication and authorisation | Who issues identity, where permissions are defined, and at which layer they are checked (always the server). Detail per `security` item 3 |
+| Tracing | One request ID runs from frontend to database and to external systems (category OBS) |
+| Errors | One format from database to screen; what the user sees, what goes to the log (category ERR) |
+| Time and language | How time is stored, which zone is shown, where text strings live (category TIME) |
+| Config and secrets | Where they come from, how they differ between environments (category CFG) |
+| Audit trail | Which actions must record who did what and when, where it is kept, for how long |
+| Performance budget | The operations users wait on, their expected n and complexity budget, per `performance` |
 
-### 8. ตรวจด้วยเส้นทางจริง แล้วบันทึก
+### 8. Check with real journeys, then record
 
-เอาเส้นทางการใช้งานหลักสองถึงสามเส้นจาก `docs/product/journeys.md` มาเดินผ่านแบบที่ออก
+Take two or three main user journeys from `docs/product/journeys.md` and walk them through the
+design.
 
 ```
-□ แต่ละขั้นของผู้ใช้ ผ่านชั้นไหนบ้าง input ถูกตรวจที่ไหน กฎถูกตัดสินที่ไหน
-□ กดสองครั้ง หรือสองคนทำพร้อมกัน เกิดอะไร
-□ พังกลางทาง (ฐานข้อมูลล่ม ระบบภายนอกไม่ตอบ) ข้อมูลค้างในสภาพไหน และกลับมาถูกได้อย่างไร
-□ ผู้ใช้ที่ไม่มีสิทธิ์ลองเรียกตรง ถูกกันที่ไหน
-□ ถ้าเรื่องนี้พังตอนตีสอง จะรู้จากอะไร
-□ ไล่คุณภาพเก้าด้านของ ISO/IEC 25010 ตามตารางใน proof ข้อที่ระบบนี้ต้องมีตัวเลข มีแล้วหรือยัง
+□ For each user step: which layers it passes, where input is validated, where rules are decided
+□ Pressing twice, or two people at once: what happens
+□ Failure midway (database down, external system silent): what state data is left in, and how it recovers
+□ A user without permission calls directly: where are they stopped
+□ If this breaks at 2 a.m., how would we know
+□ At the size expected in two years, which step is slowest, and is it inside its budget (performance)
+□ Walk the nine ISO/IEC 25010 qualities per the table in proof; does each one this system needs have a number yet
 ```
 
-ผลของขั้นนี้คือ `ARCHITECTURE.md` หนึ่งหน้า ADR ของการตัดสินใจที่ย้อนยาก และรายการสัญญาณที่จะทำให้ต้องขยับระดับ
-แบบที่ออกยังเป็นสมมติฐานจนกว่าเส้นบางเส้นแรกจะวิ่งได้ตั้งแต่หน้าจอถึงฐานข้อมูล ตาม `kickoff` เฟส 3
+The output of this step is a one-page `ARCHITECTURE.md`, ADRs for hard-to-reverse decisions, and
+the list of signals that would require moving tier. The design remains a hypothesis until the first
+thin slices run from screen to database, per `kickoff` phase 3.
 
 ---
 
-## ตารางหลักฐาน — ก่อนเพิ่มความซับซ้อน
+## Evidence table — before adding complexity
 
-ของทุกชิ้นในตารางนี้มีต้นทุนถาวร: ต้องขึ้นระบบ ต้องเฝ้า ต้องอัปเดต และมีวิธีพังของตัวเอง
-ก่อนเพิ่ม ต้องมีหลักฐานในคอลัมน์กลาง และต้องลองคอลัมน์ขวาแล้ว
+Everything in this table has a permanent cost: it must be deployed, watched, updated, and has its
+own ways of failing. By default, before adding one, have the evidence in the middle column, and
+have tried the right-hand column.
 
-| อยากเพิ่ม | หลักฐานที่ต้องมี | ลองทางนี้ก่อน |
+| Want to add | Evidence required | Try this first |
 |---|---|---|
-| แคช | เวลาตอบที่วัดแล้วเกินเป้า หลังปรับคิวรีและดัชนีแล้ว พร้อมแผนว่าใครล้างเมื่อไหร่ (`CACHE-01`) | ปรับคิวรีและดัชนี |
-| คิวหรืองานเบื้องหลัง | งานที่วัดแล้วนานเกินที่ผู้ใช้รอได้ หรือปลายทางที่ล่มแล้วต้องลองใหม่ | ทำทันทีในคำขอ |
-| แยกเป็น service | ทีมที่ต้องขึ้นระบบแยกรอบกันจริง หรือส่วนที่วัดแล้วว่าต้องขยายต่างจากส่วนอื่น (`ARCH-11`, `ARCH-03`) | โมดูลในแอปเดียวที่มีขอบบังคับ |
-| event ระหว่างส่วน | ผู้รับมากกว่าหนึ่งรายที่มีอยู่จริงวันนี้ และผู้ส่งไม่ควรรู้จักผู้รับ | เรียกตรง หรือตาราง outbox ตัวเดียว |
-| ชั้น abstraction หรือ interface | ตัวที่สองมีอยู่จริงวันนี้ หรือเป็นขอบ I/O ที่ต้องเปลี่ยนตอนเทส (`CODE-15`) | เรียกตรง |
-| ตัวเลือกใน config หรือ flag | ค่าที่สองถูกใช้จริงวันนี้ และ flag มีวันหมดอายุ (`ARCH-19`) | ค่าคงที่ในโค้ด |
-| ตัวประมวลกฎ ภาษาเฉพาะ หรือฟอร์มที่กำหนดเองได้ | กรณีจริงสามแบบที่ต่างกัน และคนที่ไม่ใช่นักพัฒนาต้องแก้เองจริง (`ARCH-18`) | โค้ดตรง ๆ ต่อหนึ่งกรณี |
-| สำเนาฐานสำหรับอ่าน | โหลดอ่านที่วัดแล้วว่ากดฐานหลัก และตัวเลขว่าข้อมูลเก่าได้นานเท่าไร (`INT-16`) | ดัชนี และย้ายรายงานหนักไปรันนอกเวลา |
-| ฐานข้อมูลชนิดที่สอง | รูปแบบการเข้าถึงที่ฐานหลักทำไม่ได้ วัดแล้วด้วยข้อมูลขนาดจริง (`ARCH-13`) | ตารางหรือคอลัมน์ในฐานเดิม |
-| ชั้นคั่นเฉพาะลูกข่าย หรือ gateway กลาง | ลูกข่ายหลายชนิดที่ต้องการรูปข้อมูลต่างกันจริง หรือหลาย service ที่ต้องมีทางเข้าเดียว | API เดียว |
-| หน้าบ้านหลายแอปประกอบกัน | หลายทีมหน้าบ้านที่ขึ้นระบบแยกรอบจริง | โมดูลในแอปเดียว |
-| ตัวจัดการ container หลายเครื่อง | ผ่านขั้นที่ 0 ของ `kubernetes` | เครื่องเดียวหรือบริการที่ผู้ให้บริการดูแลให้ |
-| ไลบรารีหรือบริการใหม่ | ผ่านตารางของ `kickoff` เฟส 2 | ความสามารถที่มีในตัวอยู่แล้ว |
+| Cache | Measured response time over target after tuning queries and indexes, plus a plan for who invalidates it and when (`CACHE-01`, `PERF-14`) | Tune queries and indexes (`performance`) |
+| Queue or background job | Work measured to take longer than the user can wait, or a downstream that fails and needs retry | Do it immediately in the request |
+| Separate service | Teams that really deploy on separate cycles, or a part measured to need different scaling (`ARCH-11`, `ARCH-03`) | A module in one app with enforced boundaries |
+| Events between parts | More than one consumer that exists today, and the producer should not know the consumers | A direct call, or a single outbox table |
+| Abstraction layer or interface | A second implementation exists today, or it is an I/O seam that must be swapped in tests (`CODE-15`) | A direct call |
+| Config option or flag | A second value is used today, and the flag has an expiry date (`ARCH-19`) | A constant in code |
+| Rules engine, DSL or user-configurable forms | Three real, different cases, and non-developers really must edit them (`ARCH-18`) | Plain code per case |
+| Read replica | Read load measured to press on the primary, and a figure for acceptable staleness (`INT-16`) | Indexes, and moving heavy reports off-hours |
+| A second kind of database | An access pattern the primary cannot serve, measured with realistically sized data (`ARCH-13`) | A table or column in the existing database |
+| Client-specific layer or central gateway | Several kinds of client that really need different data shapes, or several services needing one entry point | One API |
+| Composed frontend apps | Several frontend teams that really deploy on separate cycles | Modules in one app |
+| Multi-machine container orchestrator | Passes step 0 of `kubernetes` | One machine, or a managed service |
+| New library or service | Passes the table in `kickoff` phase 2 | A capability already built in |
 
-**สิ่งที่นับเป็นหลักฐาน:** ตัวเลขที่วัดจากระบบนี้ หรือข้อกำหนดที่มีแหล่งอ้าง
-**สิ่งที่ไม่นับ:** "เผื่ออนาคต" · "เป็นแนวปฏิบัติที่ดี" · "บริษัทใหญ่ใช้กัน" · "เดี๋ยวก็ต้องใช้"
+**Counts as evidence:** numbers measured from this system, or a requirement with a cited source.
+**Does not count:** "for the future" / "it's best practice" / "big companies use it" / "we'll need
+it soon".
 
-เมื่อไม่มีหลักฐาน ให้ทำทางเล็ก แล้วจดในบันทึกการตัดสินใจว่า**สัญญาณไหนที่เห็นแล้วต้องกลับมาคิดใหม่** พร้อมตัวเลข
-การเตรียมเผื่ออนาคตที่ถูกคือการรักษาขอบให้ชัด ของที่อยู่หลังขอบชัดเปลี่ยนทีหลังได้ โดยไม่ต้องสร้างไว้ก่อน
+Without evidence, build the small option, and record in the decision log **which signal, with a
+number, would make you revisit**. The right way to prepare for the future is to keep boundaries
+clear. What sits behind a clear boundary can change later without being built in advance.
 
-### ของที่ต้องมีทุกขนาด
+### Needed at every size
 
-การตัดให้เล็กมีพื้นที่ห้ามตัด รายการนี้ไม่นับเป็น over-engineering แม้ในระบบที่มีผู้ใช้ห้าคน
+Cutting small has a floor. This list is not over-engineering, even in a system with five users.
 
 ```
-□ backup ที่ลองกู้แล้ว                                 □ ตรวจสิทธิ์ที่ server
-□ constraint ของฐานข้อมูลบนคีย์ธุรกิจและความสัมพันธ์      □ migration เป็นไฟล์ใน repo
-□ log ของทางเขียนสำคัญ                                □ ความลับอยู่นอก repo
-□ คำสั่งเดียวที่รันระบบและรันเทสได้                       □ CI ที่ build และเทสทุก push
-□ ทางขึ้นระบบที่ทำซ้ำได้และถอยได้                        □ เทสของกฎเรื่องเงิน สต็อก และสิทธิ์
+□ A backup whose restore has been tested            □ Permission checks on the server
+□ Database constraints on business keys and         □ Migrations as files in the repo
+  relationships
+□ Logs on important write paths                     □ Secrets outside the repo
+□ One command that runs the system and the tests    □ CI that builds and tests every push
+□ A repeatable, reversible deployment path          □ Tests of the rules for money, stock and permissions
 ```
 
 ---
 
-## รูปทรงที่ชัด ทำให้งานครั้งถัดไปถูก
+## A clear shape makes the next piece of work cheap
 
-งานลบ รื้อ สร้างใหม่ ตรวจ เทส และย้ายข้อมูล ใช้เวลาและ token ของ agent ไปกับการค้นว่าของอยู่ไหน
-การอ่านของที่ไม่เกี่ยวเพราะยังไม่รู้ว่าไม่เกี่ยว และการทำซ้ำเมื่อรอบแรกพัง ทั้งหมดนี้ขึ้นกับรูปทรงของระบบมากกว่าความเร็วของ agent
-ตารางนี้เป็นเหตุผลเชิงโครงสร้าง ไฟล์นี้ยังไม่มีตัวเลขวัดว่าแต่ละข้อประหยัดได้เท่าไร
+Deleting, rebuilding, checking, testing and migrating spend an agent's time and tokens on finding
+where things are, reading unrelated code because it is not yet known to be unrelated, and redoing
+work when the first attempt breaks. All of this depends more on the system's shape than on the
+agent's speed. This table is a structural argument; this skill has no measurements of how much each
+row saves.
 
-| งาน | แพงเมื่อ | ถูกเมื่อระบบมี | วิธีอยู่ที่ |
+| Work | Expensive when | Cheap when the system has | How, in |
 |---|---|---|---|
-| ลบฟีเจอร์เก่า | ฟีเจอร์กระจายอยู่ทุกชั้น ต้องค้นทั้ง repo ว่าใครยังเรียก | ฟีเจอร์หนึ่งอยู่ในโมดูลเดียว มีทางเข้าที่ประกาศไว้ ลบแล้ว build กับ lint ฟ้องทุกจุดที่ยังอ้าง | `architecture` ข้อ 6 · วง C ของ `nohell` (`SSOT-01`) |
-| รื้อแล้วสร้างใหม่ | ไม่มีใครรู้ว่าพฤติกรรมเดิมคืออะไร ต้องอ่านของเก่าทั้งก้อน | สัญญาที่รอยต่อเป็นไฟล์ และเทสยึดสัญญา ไม่ยึดโครงข้างใน | `architecture` ข้อ 4 · `test-integrity` |
-| ตรวจว่าแก้ถูก | ต้องรันทั้งระบบเพื่อดูผลของการแก้จุดเดียว | คำสั่งเดียวที่ตรวจเฉพาะโมดูลที่แตะ และบอกจุดพังเป็นไฟล์กับบรรทัด | `proof` · `repo-blueprint` ข้อ 3 |
-| เทส | เทสช้า ผูกกับฐานข้อมูลที่ใช้ร่วม ผลไม่นิ่ง | กฎธุรกิจแยกจาก I/O จึงเทสได้โดยไม่ต้องตั้งระบบ และแต่ละเคสสร้างข้อมูลของตัวเอง | `test-integrity` · `business-rules` |
-| migration | เดาผลจากการอ่านโค้ด เพราะลองไม่ได้ | migration เป็นไฟล์เรียงลำดับ รันซ้ำได้ และลองกับสำเนาที่รูปร่างเท่าของจริงได้ด้วยคำสั่งเดียว | `data-migration` |
-| หาว่าต้องแก้ตรงไหน | ชื่อในโค้ดไม่ตรงกับคำที่ผู้ใช้พูด และกฎเดียวมีหลายสำเนา | คำใน glossary คือชื่อในโค้ด และกฎหนึ่งข้อมีเจ้าของที่เดียว | `conventions` · `archaeology` |
-| เริ่มงานใน session ใหม่ | ต้องสำรวจ repo ใหม่ทุกครั้ง | `AGENTS.md` ที่ชี้ทาง และ `ARCHITECTURE.md` หนึ่งหน้า | `repo-blueprint` ข้อ 3 และ 4 |
+| Deleting an old feature | The feature is spread across every layer; the whole repo must be searched for callers | One feature in one module with a declared entry point; deleting it makes build and lint report every remaining reference | `architecture` step 6 / `nohell` C cycle (`SSOT-01`) |
+| Tearing down and rebuilding | Nobody knows the old behaviour; the whole old block must be read | Seam contracts are files, and tests hold to the contract, not the internals | `architecture` step 4 / `test-integrity` |
+| Checking a fix is right | The whole system must run to see the effect of one change | One command checks only the touched modules and reports failures by file and line | `proof` / `repo-blueprint` step 3 |
+| Testing | Tests are slow, tied to a shared database, flaky | Business rules separate from I/O, testable without standing up the system; each case creates its own data | `test-integrity` / `business-rules` |
+| Migration | Results guessed from reading code because it cannot be tried | Migrations are ordered, re-runnable files, testable with one command on a copy shaped like production | `data-migration` |
+| Finding where to change | Code names do not match the users' words, and one rule has several copies | Glossary terms are the code names, and each rule has one owner | `conventions` / `archaeology` |
+| Starting in a new session | The repo must be explored again every time | An `AGENTS.md` that routes, a one-page `ARCHITECTURE.md`, and one module shape per kind | `repo-blueprint` steps 3 and 4 / `architecture` § One shape |
 
-- ขอบของโมดูลคือตัวกำหนดว่า agent ต้องอ่านกี่ไฟล์ก่อนจะแก้ได้อย่างปลอดภัย ขอบที่เครื่องบังคับทำให้ตอบได้ว่า "นอกโฟลเดอร์นี้ไม่มีใครพึ่งของข้างใน" โดยไม่ต้องอ่านทั้ง repo
-- ความเร็วจากการข้ามการตรวจไม่นับ งานที่ต้องกลับมาทำรอบสองแพงกว่าการตรวจที่ข้ามไป ระดับหลักฐานขั้นต่ำยังเป็นไปตาม `proof`
-- ระบบเดิมที่ยังไม่มีคุณสมบัติเหล่านี้: ทำทีละส่วนตอนที่แตะส่วนนั้น ตาม `takeover` ข้อ 8
-
----
-
-## ผลลัพธ์ที่ต้องส่ง
-
-```
-ขนาด:           <ตัวเลขที่เก็บได้> → ระดับ <เล็ก | กลาง | ใหญ่> เพราะ <สัญญาณ>
-รูปทรง:          <แอปกี่ตัว ฐานกี่ฐาน ลูกข่ายกี่ชนิด> · โดเมน: <รายการ + เจ้าของข้อมูล>
-กฎธุรกิจอยู่ที่:    <ชั้นไหน>
-เรื่องตัดขวาง:     ตัวตน <…> · ตามรอย <…> · ข้อผิดพลาด <…> · เวลา <…>
-ความซับซ้อนที่เพิ่ม: <ชิ้นไหน + หลักฐาน>   หรือ   ไม่มี
-ที่ตั้งใจไม่ทำ:     <ชิ้นไหน + สัญญาณที่จะทำให้กลับมาคิดใหม่>
-เส้นทางที่เดินตรวจ: <กี่เส้น · สิ่งที่ต้องแก้หลังตรวจ>
-```
-
-และไฟล์: `ARCHITECTURE.md` หนึ่งหน้า · ADR · ไฟล์สัญญาของ API ฉบับแรก
+- Module boundaries decide how many files an agent must read before it can change something safely.
+  A machine-enforced boundary lets you say "nothing outside this folder depends on what is inside"
+  without reading the whole repo.
+- Speed gained by skipping checks does not count. Work that must be done twice costs more than the
+  check that was skipped. The minimum evidence level still follows `proof`.
+- An existing system without these properties: add them one part at a time as you touch each part,
+  per `takeover` item 8.
 
 ---
 
-## เกี่ยวข้องกับอะไรบ้าง
+## Deliverables
 
-| เรื่อง | ไปดูที่ |
+```
+Size:               <numbers collected> → tier <small | medium | large> because <signal>
+Shape:              <how many apps, databases, client kinds> / domains: <list + data owner>
+Business rules in:  <which layer>
+Cross-cutting:      identity <…> / tracing <…> / errors <…> / time <…> / performance budget <…>
+Complexity added:   <which piece + evidence>   or   none
+Deliberately not:   <which piece + the signal that would make you revisit>
+Journeys walked:    <how many / what changed after the walk>
+```
+
+And files: a one-page `ARCHITECTURE.md` / ADRs / the first API contract file.
+
+---
+
+## Related
+
+| Topic | Go to |
 |---|---|
-| วางโค้ดก้อนหนึ่งให้ถูกที่ในโครงที่เลือกแล้ว และกฎ lint ที่เฝ้าขอบ | `architecture` |
-| โครงของตาราง คีย์ และประวัติ | `data-modeling` |
-| โครงของหน้าจอและ component | `ui-composition` |
-| ตัวเลขขนาดและคุณภาพที่ต้องได้ | `product-context` |
-| ทางเลือกและของสำเร็จรูปตอนเริ่มโปรเจกต์ | `kickoff` เฟส 2 |
-| ทางขึ้นระบบ และ Kubernetes | `delivery` · `kubernetes` |
-| ระดับความปลอดภัยของระบบ แบบจำลองภัย และความลับ | `security` |
-| "ต้องเขียนไหม" ในระดับโค้ด | ponytail (ภายนอก) |
+| Placing one piece of code in the chosen structure, and the lint rules guarding boundaries | `architecture` |
+| Complexity budgets, n, indexes, pagination, batching, measuring | `performance` |
+| Table structure, keys and history | `data-modeling` |
+| Screen and component structure | `ui-composition` |
+| The size and quality numbers to hit | `product-context` |
+| Options and off-the-shelf components when starting a project | `kickoff` phase 2 |
+| Deployment path, and Kubernetes | `delivery` / `kubernetes` |
+| System security tier, threat model and secrets | `security` |
+| "Should this be written at all" at code level | ponytail (external) |

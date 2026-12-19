@@ -1,314 +1,167 @@
-# engineering-skills — ชุด skill ที่บังคับให้ agent คิดแบบ senior ก่อนลงมือ
+# senior-engineer-skills
 
-[![validate](https://github.com/fonewspyy/nohell-skill/actions/workflows/validate.yml/badge.svg)](https://github.com/fonewspyy/nohell-skill/actions/workflows/validate.yml)
+**Agent Skills that make your coding agent think like a senior engineer before it types — and get out of your way when you tell it to.**
+
+[![validate](https://github.com/fonewspyy/senior-engineer-skills/actions/workflows/validate.yml/badge.svg)](https://github.com/fonewspyy/senior-engineer-skills/actions/workflows/validate.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-compatible-8A2BE2)](https://agentskills.io)
 
-> *[English README](README.en.md) — เนื้อหา skill เป็นภาษาไทย หน้านั้นอธิบายว่า repo นี้คืออะไรและใช้ยังไง*
+> [ภาษาไทย](README.th.md)
 
-ปัญหาไม่ใช่ agent เขียนโค้ดไม่เป็น ปัญหาคือ **agent ลงมือเร็วเกินไป** แล้วสร้างหนี้เร็วกว่าคนทั่วไปหลายเท่า
-repo นี้จึงไม่ใช่คลังกฎเพิ่มเติม แต่เป็นลำดับการคิดที่บังคับใช้ได้
-
-```
-skills/
-├── principal-engineer/   ← เข้าที่นี่ก่อนเสมอ: Impact Map, Ask Gate, router
-├── kickoff/              ← เริ่มโปรเจกต์ใหม่: สัมภาษณ์ → กฎธุรกิจ → ทางเลือก (รวมของ open-source)
-│                            → โครงเดินได้ → โครง repo → ส่งมอบ ตามวงจร SDLC
-├── takeover/             ← รับงานต่อจากคนอื่น: ทำให้รันได้ก่อน ทำบัญชีของที่มี ตัดสินทีละส่วนว่าเก็บ ซ่อม ห่อ แทน หรือลบ
-│                            รวมของซ้ำให้เหลือแหล่งเดียว แล้วจัดโครงทีละขั้น
-├── product-context/      ← ข้อมูลผลิตภัณฑ์ที่ต้องมีก่อนสร้าง: ปัญหา persona ตัววัด ทุกข้อมีป้ายที่มา
-│                            แล้วแปลงเป็น backlog ที่มีเกณฑ์ยอมรับ และวิ่งเป็น sprint
-├── repo-blueprint/       ← โครง repo ที่คนและ agent ใช้ร่วมกัน: AGENTS.md เป็นแผนที่สั้น
-│                            เอกสาร context โหลดตามงาน และตัวกันเอกสารเน่า
-├── system-design/        ← รูปทรงของระบบทั้งตัวตามขนาดที่วัดได้: หน้าบ้าน หลังบ้าน ชั้น API ฐานข้อมูล
-│                            และตารางหลักฐานที่ต้องมีก่อนเพิ่มความซับซ้อน (กัน over-engineering)
-├── architecture/         ← วางของให้ถูกที่: ทิศ dependency, สัญญาที่ขอบ, ADR, กฎที่เครื่องบังคับ
-├── data-modeling/        ← ออกแบบตารางใหม่: ศัพท์ธุรกิจ, เจ้าของความจริง, คีย์, constraint, ประวัติ, ดัชนี
-├── ui-composition/       ← ประกอบหน้าจอจากชิ้นย่อย: สัญญาของชิ้น, ตารางสถานะ, เปิดดูจริงก่อนส่ง
-├── document-craft/       ← ฟอร์ม PDF รายงานพิมพ์: วางหน้า, ที่มาของตัวเลข, render แล้วตรวจด้วยตา
-├── test-integrity/       ← เทสเป็นผู้ตัดสิน: ห้ามแก้เทสให้เขียว, ออกแบบเทสจาก requirement
-├── proof/                ← ก่อนพูดว่าเสร็จ: หลักฐานจากการรันจริง, อ่าน diff ตัวเอง, ลบของเก่า, กวาดของค้าง
-├── delivery/             ← จาก merge ถึงผู้ใช้: pipeline, ตรวจก่อนขึ้น, ปล่อยทีละส่วน, ถอย, สิทธิ์ของ agent
-├── kubernetes/           ← ต้องใช้ไหม และถ้าใช้ต้องตั้งอะไร: requests/limits, probe, การถอย, ความปลอดภัย, สิทธิ์ของ agent
-├── security/             ← ความปลอดภัยตลอดวงจร: แบบจำลองภัย, ตัวตนและสิทธิ์, ความลับ, supply chain, ค่าที่ต้องตั้ง, ลำดับเมื่อเกิดเหตุ
-├── nohell/               ← แคตตาล็อก anti-pattern 498 ข้อ + กฎที่ตรวจอัตโนมัติได้ + สคริปต์สแกน DB
-├── nohell-dig/           ← `/nohell-dig` ขุดประวัติ repo หา "นรกซ้ำซาก" ที่เจ็บจริง
-├── business-rules/       ← SSOT ของกฎ, effective date, read/write symmetry, workflow, เงิน
-├── archaeology/          ← ระดับหลักฐาน, บัญชีผู้เรียก, ค้นสำเนากฎด้วยรูปร่าง
-├── data-migration/       ← ย้ายข้อมูลหกขั้นที่หยุดได้ทุกขั้น: expand-contract, dual-write,
-│                            backfill ที่ resume ได้, shadow-read, cutover, ปิดทางเขียนเก่า
-└── conventions/          ← ชื่อ, คำศัพท์ธุรกิจ, โครง SP มาตรฐาน, การตั้งชื่อตัวแปร, ชื่อของ API event และ config
-    └── templates/        ← เทมเพลต SP ที่คัดลอกไปใช้ได้เลย (แบบพารามิเตอร์แยก และแบบรับ JSON)
-
-docs/
-├── llm-reality.md        ← 60 คู่ ความเชื่อ vs ของจริง เรื่อง LLM/agent
-├── tooling-2026.md       ← เครื่องมือที่คุ้มจริงสำหรับคนทำคนเดียว + เกณฑ์เปลี่ยนแผน
-├── iso-map.md            ← ข้อไหนของ ISO ตรงกับ skill ตัวไหน และแถวไหนยังไม่ได้ตรวจกับต้นฉบับ
-└── industry-practices.md ← แนวปฏิบัติของ OpenAI, Anthropic, Google, Microsoft, Scrum Guide และเอกสารทางการของ Kubernetes ที่ชุดนี้หยิบมาใช้ พร้อมลิงก์ต้นฉบับ
-```
-
-## ลำดับการทำงาน
+Coding agents can write code. Their problem is that they **start writing too early**: before they know what the change
+touches, before the business rule is clear, before anyone asked how big `n` gets. They pile up debt faster than any
+human could. This pack is not another wall of rules. It is an **order of thinking** the agent follows by default:
 
 ```
-งานเข้ามา
+work arrives
    ↓
-principal-engineer  → Impact Map 13 ช่อง + Ask Gate     ← ตอบไม่ครบ ห้ามเขียนโค้ด
+principal-engineer   pick a lane: trivial / fast / full — small work stays small
    ↓
-router เลือกเลนส์ตามชนิดงาน
+impact map + ask gate  what does this touch, and what do I still not know?
    ↓
-ponytail (ภายนอก)   → ต้องเขียนไหม อย่า over-engineer
+router               which lenses this kind of work needs (performance, data, security, UI…)
    ↓
-nohell กฎแกน 12 ข้อ → เขียนแล้วจะกลายเป็นนรกไหม
+nohell               will writing it this way turn into hell later?
    ↓
-เลนส์เฉพาะทาง       → business-rules / archaeology / หมวดใน HELL-CATALOG
-                      architecture / ui-composition / document-craft / test-integrity ตามชนิดงาน
-                      system-design / data-modeling / takeover / kubernetes / security เมื่องานเป็นชนิดนั้น
-   ↓
-proof               → รันตัวตรวจจริง ลองให้เทสแดง อ่าน diff ตัวเอง ลบของที่ถูกแทน   ← ไม่มีผลรัน ห้ามพูดว่าเสร็จ
-   ↓
-ปิดงานด้วย Impact Map ตัวเดิม เป็น checklist
-   ↓
-delivery            → ขึ้นระบบแบบถอยได้ คนอนุมัติทุกครั้งที่แตะของจริง
+proof                run it for real, read your own diff, delete what was replaced
 ```
 
-โปรเจกต์ใหม่เข้าทาง `kickoff` ก่อน ซึ่งพาเดินครบวงจร SDLC แล้วส่งต่อให้ลำดับข้างบนเมื่อเริ่มสร้าง งานที่ทำต่อเนื่องหลายรอบใช้ `product-context` คุม backlog เป้าของรอบ และนิยามของเสร็จ งานหรือ repo ที่รับต่อจากคนอื่นเข้าทาง `takeover` ก่อน
+**You stay in charge.** Every step is a default. Say "skip the impact map", "just do it" or "I know the risk" and the agent
+complies. If the shortcut risks data loss, money or security, it says so in one sentence, once, and carries on. Details in
+[`principal-engineer` § Overrides](skills/principal-engineer/SKILL.md).
 
-## แต่ละตัวรับผิดชอบอะไร
-
-| skill | คำถามที่ตอบ | โหลดเมื่อไหร่ |
-|---|---|---|
-| principal-engineer | จะกระทบอะไรบ้าง และยังไม่รู้อะไร | ทุกงาน โหลดตลอด |
-| nohell (SKILL.md) | เขียนแบบนี้แล้วจะเป็นนรกไหม | ทุกงาน โหลดตลอด (~3–4k token) |
-| nohell (HELL-CATALOG) | นรกข้อไหนบ้างในหมวดนี้ | เฉพาะหมวดที่งานแตะ ตอนรีวิว/audit |
-| business-rules | กฎนี้ใครเป็นเจ้าของ ใช้ ณ วันไหน | งานที่แตะเงิน สต็อก สิทธิ์ สถานะ ย้อนหลัง |
-| archaeology | ตอนนี้ระบบทำงานยังไงจริง | ก่อนแตะโค้ดเก่า ก่อนรวมโค้ด เวลาไม่แน่ใจ |
-| conventions | ของใหม่นี้ควรชื่ออะไร หน้าตายังไง | ทุกครั้งที่สร้าง SP ตาราง ไฟล์ ฟังก์ชัน endpoint ใหม่ |
-| kickoff | จะเริ่มยังไง และยังไม่ได้ถามอะไร | เริ่มโปรเจกต์ใหม่ หรือฟีเจอร์ใหญ่ที่ยังไม่มีอะไรเลย |
-| product-context | ทำให้ใคร แก้ปัญหาอะไร และรู้ได้ยังไงว่าได้ผล | ฟีเจอร์ที่ยังไม่รู้ว่าทำให้ใคร · เขียน user story · จัด backlog · วางแผน sprint |
-| repo-blueprint | session ใหม่เข้ามาแล้วรู้ได้ยังไงว่าต้องอ่านอะไร | เริ่ม repo ใหม่ · agent หลงหรือถามซ้ำ · ไฟล์คำสั่งยาวเกิน |
-| takeover | ของที่รับมาอยู่ในสภาพไหน และจะเก็บ ซ่อม หรือแทนส่วนไหน | รับงานหรือ repo ต่อจากคนอื่น · งานค้าง · งานมีบั๊ก · โครงเละ |
-| system-design | ระบบทั้งตัวควรมีรูปทรงอะไรตามขนาดจริง และความซับซ้อนนี้มีหลักฐานรองรับไหม | ออกแบบระบบใหม่ · เลือกสถาปัตยกรรม · มีคนเสนอเพิ่มแคช คิว service หรือชั้นใหม่ |
-| architecture | โค้ดนี้ควรอยู่ที่ไหน ใครเรียกใครได้ | เพิ่มโมดูล · แยกของที่โตเกิน · ตัดสินใจที่ย้อนยาก |
-| data-modeling | ตารางนี้เก็บอะไร ใครเป็นเจ้าของ และฐานข้อมูลบังคับอะไรให้ | ออกแบบตารางหรือฐานข้อมูลใหม่ |
-| ui-composition | หน้านี้ประกอบจากชิ้นไหน แต่ละชิ้นมีสถานะอะไรบ้าง | สร้างหรือแก้หน้าจอและ component |
-| document-craft | เอกสารนี้ใครใช้ ใช้ยังไง และตัวเลขมาจากไหน | ฟอร์ม · PDF · รายงานที่พิมพ์หรือเซ็น |
-| test-integrity | เทสแดงเพราะเทสผิดหรือโค้ดผิด | เขียนหรือแก้เทส · เทสแดง · CI แดง |
-| proof | มีหลักฐานอะไรว่างานเสร็จ | ทุกงาน ก่อนรายงานปิด |
-| delivery | จะขึ้นยังไง ถอยยังไง ใครอนุมัติ | ตั้ง CI/CD · ขึ้นระบบ · ปล่อยรุ่น |
-| kubernetes | ต้องใช้ Kubernetes ไหม และ manifest ต้องตั้งค่าอะไรให้ครบ | เขียนหรือรีวิว manifest · จะย้ายขึ้น Kubernetes · มีคนเสนอให้ใช้ |
-| security | ระบบนี้ต้องปกป้องอะไร จากใคร และแต่ละช่วงของงานต้องตัดสินเรื่องอะไร | งานแตะ login สิทธิ์ ความลับ ไฟล์อัปโหลด หรือ endpoint ที่เปิดออกนอก · รีวิวก่อนขึ้น · ตั้งค่า repo และ pipeline · ให้สิทธิ์ agent · สงสัยว่าถูกเจาะ |
-| data-migration | ย้ายข้อมูลที่มีคนใช้อยู่ยังไงให้ถอยได้ | เปลี่ยน schema ของตารางที่มีข้อมูลจริง · ย้ายหรือรวมตาราง |
-
-## skill ภายนอกที่ใช้ร่วม
-
-| skill | หน้าที่ | ทับกับ repo นี้ไหม |
-|---|---|---|
-| [ponytail](https://github.com/DietrichGebert/ponytail) | ลดสิ่งที่ agent สร้าง | ไม่ทับ — ponytail คุมปริมาณ nohell คุมรูปแบบ |
-| [caveman](https://github.com/JuliusBrussee/caveman) | ลดสิ่งที่ agent พูด | ไม่ทับเลย คนละครึ่ง |
-| impeccable | งาน UI | ไม่ทับ: impeccable ดูแลหน้าตาและรสนิยม `ui-composition` ดูแลโครงของชิ้นและสถานะ หมวด FE เก็บข้อห้าม |
-| interview-me | สัมภาษณ์ทีละคำถามจนเจตนาชัด | ไม่ทับ: `kickoff` เฟส 0 เรียกใช้ถ้าติดตั้งไว้ ถ้าไม่มีก็สัมภาษณ์เองด้วยกติกาเดียวกัน |
-
-## ทำไมไม่มีโฟลเดอร์ frontend/ backend/ database/ security/ แยก
-
-เพราะจะกลายเป็น **SSOT-01 ในตัวเอง**: สร้าง C (skill ใหม่) โดยไม่ลบ A (หมวดใน HELL-CATALOG) แล้วสุดท้ายกฎเรื่อง SQL จะอยู่สองที่และเดินจากกัน
-
-`HELL-CATALOG.md` แบ่งตามโดเมนอยู่แล้ว 31 หมวด (`SQL`, `DATA`, `FE`, `API`, `SEC`, `PERF`, `INT`, `JOB`, `TYPE`, `AGG`, `MEAS`, `REG`, `TOOL`, ...) สิ่งที่ขาดคือ **ตัวเลือกว่างานนี้ต้องอ่านหมวดไหน** ซึ่งคือ router ใน `principal-engineer` ไม่ใช่โฟลเดอร์เพิ่ม
-
-skill ใหม่จะสร้างก็ต่อเมื่อมันมี **กระบวนการ** ที่แคตตาล็อกให้ไม่ได้ — `business-rules` และ `archaeology` ผ่านเกณฑ์นี้ (มันเป็นวิธีทำงาน ไม่ใช่รายการสิ่งที่ห้ามทำ) ส่วน "frontend" ไม่ผ่าน เพราะมันคือรายการสิ่งที่ห้ามทำล้วนๆ
-
-`ui-composition`, `architecture`, `test-integrity` และ `delivery` ผ่านเกณฑ์เดียวกันด้วยเหตุเดียวกัน แต่ละตัวเป็นลำดับขั้นของการทำงานหนึ่งชนิด และอ้างข้อห้ามด้วยรหัส (`FE-…`, `ARCH-…`, `TEST-…`, `SHIP-…`) โดยไม่คัดลอกเนื้อของข้อนั้นมา ข้อห้ามทั้งหมดจึงยังอยู่ที่แคตตาล็อกที่เดียว
-
-`takeover`, `system-design`, `data-modeling`, `kubernetes` และ `security` ผ่านด้วยเหตุเดียวกัน การกัน over-engineering ไม่ได้แยกเป็น skill ของตัวเอง เพราะ ponytail คุมระดับโค้ดอยู่แล้ว ส่วนการตัดสินใจเชิงโครงสร้างอยู่ในตารางหลักฐานของ `system-design` ที่เดียว
-
-## เอกสารอ้างอิง (ไม่ใช่ skill)
-
-`docs/` เก็บของที่คนอ่าน ไม่ใช่ของที่ agent โหลด — `llm-reality.md` คือชุดความเข้าใจผิดที่คนใช้เครื่องมือพวกนี้ทุกวันยังเชื่ออยู่ พร้อมสิ่งที่ควรทำแทน · `tooling-2026.md` คือเครื่องมือที่คัดแล้วว่าคุ้มสำหรับคนดูแลระบบคนเดียว พร้อมข้อว่าไม่เหมาะกับใคร · `iso-map.md` จับคู่ข้อของ ISO/IEC 25010, 5055, 29119, 27001 และ ISO 9001 กับ skill ที่รองรับ โดยบอกทุกแถวว่าตรวจกับต้นฉบับแล้วหรือยัง และไม่ได้เป็นการรับรองมาตรฐาน · `industry-practices.md` บอกว่าขั้นตอนไหนมาจากแนวปฏิบัติของบริษัทใด พร้อมลิงก์ต้นฉบับ
-
-## โดเมนที่ยังไม่ครอบคลุม
-
-`MOBILE` (offline/sync/scanner/duplicate submit บนเน็ตโรงงาน) และ `ML` (dataset, leakage, preprocessing parity, threshold, drift) เพิ่มเข้าแคตตาล็อกแล้ว ที่ยังไม่มีคือ **INFRA** (container, reverse proxy, TLS, backup/DR) และ **NET** (connection pool, keep-alive, proxy timeout, backpressure — ตอนนี้กระจายอยู่ใน `ERR`/`PERF`)
-
-ทั้งสองควรเพิ่มเป็นหมวดใหม่ในแคตตาล็อกเดิม ไม่ใช่ skill ใหม่ — เกณฑ์ว่าเมื่อไหร่ถึงควรเป็น skill อยู่ใน [CONTRIBUTING.md](CONTRIBUTING.md)
-
-`kubernetes` ที่มีอยู่เป็นลำดับขั้นของการวางงานบนแพลตฟอร์มนั้น ข้อห้ามด้าน INFRA ยังไม่มีในแคตตาล็อก และจะเพิ่มเมื่อมีเหตุจริงที่ผ่าน D1
-
-## ติดตั้ง
-
-**ติดตั้งด้วย tag เสมอ ห้าม track `main`** — กฎในแคตตาล็อกเปลี่ยนได้ระหว่างทาง ถ้า agent อ่านจาก `main`
-พฤติกรรมจะเปลี่ยนกลาง sprint โดยไม่มีใครรู้ว่าทำไมผลไม่เหมือนเมื่อวาน (ดู [CHANGELOG.md](CHANGELOG.md))
-
-เลือกทางใดทางหนึ่ง ทั้งสามทางได้ครบทุก skill รวม `/nohell-dig`
+## Quick start
 
 ```sh
-# 1) npx skills — ต้องเป็น git URL เต็มพร้อม #tag เพราะรูปย่อ owner/repo จะไปเอา main
-npx skills add "https://github.com/fonewspyy/nohell-skill.git#v1.6.0" --skill '*'
-
-# 2) GitHub CLI v2.90.0 ขึ้นไป
-gh skill install fonewspyy/nohell-skill --all --pin v1.6.0
-
-# 3) clone เองแล้วคัดลอก
-git clone --branch v1.6.0 --depth 1 https://github.com/fonewspyy/nohell-skill.git
-cp -r nohell-skill/skills/* ~/.claude/skills/          # ใช้ได้ทุกโปรเจกต์
-cp -r nohell-skill/skills/* .claude/skills/            # หรือเฉพาะโปรเจกต์นี้
+npx skills add fonewspyy/senior-engineer-skills
 ```
 
-ทาง 1 เขียน `skills-lock.json` ที่จดทั้ง `ref` และ hash ของเนื้อหาไว้ จึงรู้ทีหลังได้ว่าติดตั้งอะไรไป
-`frontmatter` ของทุก skill ยึดหกฟิลด์ของมาตรฐาน [Agent Skills](https://agentskills.io)
-(`name` `description` `license` `compatibility` `metadata` `allowed-tools`) จึงอัปโหลดขึ้น claude.ai
-และแพ็กด้วย Skills API ได้โดยไม่ต้องแก้ — `scripts/validate-skills.py` เฝ้าข้อนี้ไว้
+Then point your project's `AGENTS.md` / `CLAUDE.md` at `skills/principal-engineer/SKILL.md` as the first stop. That's it.
 
-ทาง 2 ฉีดที่มาลงในช่อง `metadata` ของสำเนาที่ติดตั้ง (`github-repo` `github-ref` `github-pinned`
-`github-tree-sha`) ซึ่งเป็นช่อง free-form ของมาตรฐานเอง จึงไม่หลุดสเปก และเป็นเหตุผลที่รีโปนี้
-**ไม่** เขียน `version` ลง `metadata` ด้วยมือ — เครื่องมือเป็นคนเขียนช่องนั้นตอนติดตั้ง
-
-> วัดเองแล้วบนเครื่องนี้ ทั้งสองทาง กับ tag `v1.0.0` ที่เผยแพร่จริง
-> ทาง 1 ขึ้น `Source: … @ v1.0.0` ลงครบ 8 skills · ทาง 2 ขึ้น `Using ref v1.0.0 (ae8642fe)`
-> ลงครบ 8 skills เช่นกัน exit 0 ทั้งคู่ และไม่ต้องล็อกอิน `gh` สำหรับรีโปสาธารณะ
-> (ทดสอบด้วย `gh` 2.98.0 — คำสั่ง `gh skill` ยังอยู่ในสถานะ preview ตามที่ `--help` ของมันบอกเอง)
->
-> คำสั่งข้างบนชี้รุ่นล่าสุด ส่วนที่วัดคือ `v1.0.0` — รุ่นหลังจากนั้นจนถึง `v1.2.1` ต่างกันแค่เอกสาร ไม่มีอะไรใน
-> กลไกติดตั้งเปลี่ยน จึงไม่แก้เลขในกล่องนี้ให้ตรงกับคำสั่ง เพราะนั่นคือการเคลมว่าวัดสิ่งที่ยังไม่ได้วัด
->
-> ตั้งแต่ `v1.3.0` ชุดนี้มี 16 skills และ `v1.4.0` มี 21 skills กลไกติดตั้งไม่ได้ถูกแก้ แต่ทาง 1 และทาง 2 **ยังไม่ได้วัดซ้ำ**กับจำนวนนี้
-
-⚠️ `gh skill install --all` เรียก GitHub API หนึ่งครั้งต่อหนึ่ง skill และโควตาของคนที่ยังไม่ล็อกอิน
-หมดเร็วมาก — เจอมาแล้วตอนทดสอบซ้ำ ๆ ว่ามันหยุดกลางคันที่ skill ที่ห้าพร้อม `HTTP 403: API rate
-limit exceeded` แล้ว exit 1 โดยที่บางตัวลงไปแล้ว ถ้าเจอให้ `gh auth login` ก่อน หรือใช้ทาง 1
-ซึ่ง clone ทีเดียวจึงไม่ติดโควตา
-
-ตัวรันกฎอยู่ที่ `scripts/nohell-check.py` **ไม่ได้อยู่ใน `skills/`** จึงไม่ถูกคัดลอกไปด้วย
-ให้เก็บโฟลเดอร์ที่ clone ไว้แล้วเรียกจากที่นั่น หรือคัดลอกเฉพาะไฟล์นั้นไปไว้ที่ไหนก็ได้ —
-มันหา `hell-rules.yaml` เองจาก `~/.claude/skills/nohell/` ที่เพิ่งติดตั้ง
+For teams, **pin a release** so the rules don't change under you mid-sprint (see [CHANGELOG.md](CHANGELOG.md)):
 
 ```sh
-cd /path/to/repo-ที่จะตรวจ
-python /path/to/nohell-skill/scripts/nohell-check.py        # diff-only
+# npx skills — pinned to a tag, writes skills-lock.json with a content hash
+npx skills add "https://github.com/fonewspyy/senior-engineer-skills.git#v2.0.0" --skill '*'
+
+# GitHub CLI v2.90.0+ (run `gh auth login` first — one API call per skill)
+gh skill install fonewspyy/senior-engineer-skills --all --pin v2.0.0
+
+# or clone and copy
+git clone --branch v2.0.0 --depth 1 https://github.com/fonewspyy/senior-engineer-skills.git
+cp -r senior-engineer-skills/skills/* ~/.claude/skills/     # every project
+cp -r senior-engineer-skills/skills/* .claude/skills/       # this project only
 ```
 
-แล้วให้ `AGENTS.md`/`CLAUDE.md` ของโปรเจกต์ชี้มาที่ `skills/principal-engineer/SKILL.md` เป็นด่านแรก
+Works with Claude Code, claude.ai and the Skills API out of the box. Every `SKILL.md` stays within the six frontmatter fields
+of the [Agent Skills](https://agentskills.io) spec, so other agents that read the spec can load them too.
 
-`/nohell-dig` มาพร้อมกันแล้ว ไม่ต้องคัดลอกแยกเหมือนก่อน — Claude Code รวม custom command
-เข้ากับ skill แล้ว ไฟล์ที่ `skills/nohell-dig/SKILL.md` จึงสร้างคำสั่ง `/nohell-dig` ให้เอง
-ถ้าไม่อยากให้ Claude หยิบไปใช้เอง ให้ตั้ง `skillOverrides` เป็น `"user-invocable-only"` ในไฟล์ตั้งค่า
-(ไม่ได้ใส่ `disable-model-invocation` ไว้ในไฟล์ เพราะเป็นฟิลด์นอกมาตรฐาน จะทำให้ช่องทางอื่นปฏิเสธทั้งไฟล์)
+## What's inside
 
-ไฟล์ที่ต้องคัดลอกไปไว้ที่ **repo เป้าหมาย** ไม่ใช่ที่นี่:
+| Skill | The question it answers | When it loads |
+|---|---|---|
+| **principal-engineer** | What will this touch, and what do I still not know? Which lenses apply? | Every task — the entry point |
+| **nohell** | Will writing it this way turn into hell? | Every task (~4k tokens) |
+| **performance** | How big is `n`, what is the Big-O budget of each operation a user waits on, and which data structure meets it? | Hot paths, large data, loops over data, query design |
+| **architecture** | Where does this code belong, who may call whom — and does every module of one kind have the same shape? | New modules, splitting something overgrown, project structure |
+| **system-design** | What shape should the whole system have at its real size, and is there evidence for this complexity? | New systems, a proposal to add a cache, queue, service or layer |
+| **data-modeling** | What does this table hold, who owns the truth, what does the database enforce? | New tables or a new database |
+| **data-migration** | How do we move live data and keep the way back open? | Schema changes on tables with real data |
+| **business-rules** | Who owns this rule, and from which date does it apply? | Money, stock, permissions, status, history |
+| **archaeology** | How does the system *actually* behave right now? | Before touching old code or merging duplicates |
+| **test-integrity** | Is the test wrong or is the code wrong? | Writing or changing tests, a red test, red CI |
+| **proof** | What evidence says this is done? | Before every "done" |
+| **security** | What does this protect, from whom, and what must each stage decide? | Login, permissions, secrets, uploads, exposed endpoints, releases |
+| **delivery** | How do we ship, roll back, and who approves? | CI/CD, deploys, releases |
+| **kubernetes** | Do we need it, and what must every manifest set? | Manifests, Helm, moving onto Kubernetes |
+| **ui-composition** | Which parts make up this screen, and what states does each have? | Screens and components |
+| **document-craft** | Who uses this document, and where does each number come from? | Forms, PDFs, printed reports |
+| **repo-blueprint** | How does a fresh session know what to read? | New repos, agents that get lost, instruction files grown too long |
+| **conventions** | What should this new thing be called, and what shape? | Every new table, file, function, endpoint or stored procedure |
+| **kickoff** | How do we start, and what haven't I asked yet? | New projects, large features from nothing |
+| **product-context** | Who is this for, and how will we know it worked? | Unclear users, user stories, sprint planning |
+| **takeover** | What state is inherited work in, and what do we keep, repair or replace? | Inheriting a repo or someone's unfinished work |
+| **nohell-dig** | Which hells actually hurt this repo before? (`/nohell-dig`) | On demand: mines git history |
+| **humanizer** | Does this text sound like a person wrote it? | Editing prose — vendored from [blader/humanizer](https://github.com/blader/humanizer) (MIT) |
 
-- `CONSOLIDATIONS.yaml` (จาก `skills/nohell/CONSOLIDATIONS.example.yaml`) — ทะเบียนวง C ที่ยังเปิดอยู่
-- `docs/impact/` — Impact Map ต่องาน
-- `docs/adr/` — การตัดสินใจที่ย้อนยาก
-- `docs/archaeology/` — ผลการสืบ
+## The catalog
 
-โครงเต็มของ repo เป้าหมาย รวม `AGENTS.md`, `docs/index.md`, `docs/context/` และ `docs/runbooks/` อยู่ใน `skills/repo-blueprint/SKILL.md`
+At the core is a 498-entry anti-pattern catalog: 498 entries across 31 categories, each a single row of
+`ID | priority | the hell | what you'll see in the wild | the enforceable rule that replaces it | applies to`.
 
-## ระดับความรุนแรง
+`ARCH` `SQL` `DATA` `TXN` `API` `CODE` `CACHE` `ERR` `OBS` `SEC` `CFG` `SHIP` `TEST` `PERF` `INT` `JOB` `TIME` `FILE`
+`SSOT` `LEG` `TEAM` `AI` `FE` `TYPE` `AGG` `MEAS` `REG` `TOOL` `MOBILE` `ML` `PDPA`
 
-**P1** 164 ข้อ (ข้อมูลผิด/หาย/ซ้ำแบบเงียบ · รั่ว · เงินเคลื่อนผิด) · **P2** 174 ข้อ (พังแบบดัง กู้ได้โดยไม่แตะข้อมูลย้อนหลัง) · **P3** 160 ข้อ (ต้นทุนการอ่าน/ดูแล)
+- **P1** 164 — data silently written wrong, lost or duplicated · a leak · money moving wrongly
+- **P2** 174 — loud breakage that recovers without touching historical data
+- **P3** 160 — the cost of reading and maintaining
 
-ระดับถูกไล่ใหม่ทั้ง 498 ข้อตามเกณฑ์เดียวที่เขียนไว้ใน [CONTRIBUTING.md](CONTRIBUTING.md) —
-**"ร้ายแรงมาก" ไม่ใช่เหตุผลให้เป็น P1** ระบบล่มทั้งวันยังเป็น P2 ถ้ากู้แล้วข้อมูลถูกต้องเหมือนเดิม
-สิ่งที่ทำให้เป็น P1 คือ *ข้อมูลที่ผิดไปแล้วโดยไม่มีใครรู้* เพราะนั่นคือสิ่งที่ย้อนกลับไม่ได้
+P1 is not "very severe". A full-day outage stays P2 if the data is right afterwards. P1 is data that is already wrong
+and nobody was told. Every entry says which stack it applies to — 369 entries (74%) are stack-independent — so a
+Python + PostgreSQL shop with no mobile app reads 420 of 498 entries and skips the other 78.
 
-## ตรวจความสอดคล้องของแคตตาล็อก
+The agent reads the catalog as a **lens**, one category at a time, only for the categories the work touches.
+That is what works: measured on a real codebase, the catalog as a lens recalled 71% of verified production bugs
+(86% counting partial matches).
 
-repo นี้ห้าม `SSOT-01` กับคนอื่น ก็ต้องไม่ทำกับตัวเอง — งานแบ่งเป็นสามตัวที่ไม่ทับกัน
+## The automated layer — `nohell-check`
 
-`validate-catalog.sh` ตรวจ **รูปร่าง** ของแคตตาล็อก: ID ซ้ำ · เลขขาดช่วง · ระดับ P ที่หายไป · แถวที่ไม่ครบช่อง · **ID ที่ skill/docs อ้างถึงแต่ไม่มีจริงในแคตตาล็อก** ·
-**pattern ที่ใช้ lookaround แต่ไม่ประกาศ `engine: pcre2`** · **คำอ้างขนาด token ที่เดินจากขนาดไฟล์จริง** ·
-ค่าในช่อง `ใช้กับ` ที่ไม่อยู่ในชุดที่อนุญาต · severity ใน `hell-rules.yaml` ที่ไม่ตรงกับแคตตาล็อก ·
-**pattern ที่จับข้ามบรรทัดแต่ไม่ประกาศ `multiline: true`** · **ค่า `ใช้กับ` ที่ใช้จริง
-แต่ไม่มีในรายการที่ผู้อ่านใช้กรองก่อนอ่าน (legend หัวแคตตาล็อก และตารางใน `SKILL.md`)**
+68 machine-checkable rules live in [`skills/nohell/hell-rules.yaml`](skills/nohell/hell-rules.yaml).
+`scripts/nohell-check.py` runs them against the lines you **added** in `git diff`, so it never asks you to fix the past
+before you turn it on.
 
-`build-summary.py` เป็นเจ้าของ **ทุกตัวเลขที่ถูกประกาศไว้** — เลขในหัวแคตตาล็อก · เลขท้ายหัวข้อหมวด ·
-ตารางสรุป · และตัวเลขในเนื้อความของเอกสาร (จำนวนข้อ · หมวด · P1/P2/P3 · กฎอัตโนมัติ ·
-จำนวนต่อ stack ในรายการ `ใช้กับ` ทั้งสามสำเนา) ตาราง `FACTS`
-ในไฟล์นั้นคือที่เดียวที่บอกว่าเลขไหนต้องตรงกับอะไร และถ้ารันโดยไม่ใส่ `--check` มันจะ **แก้ให้ถูก**
-ไม่ใช่แค่ฟ้อง — เลขที่คนต้องแก้มือคือเลขที่จะเดิน
+```sh
+pip install pyyaml                     # plus ripgrep with PCRE2
+python scripts/nohell-check.py         # diff against origin/main
+python scripts/nohell-check.py --full  # whole repo
+```
 
-`validate-skills.py` ตรวจ **การแพ็กเกจ**: frontmatter ของทุก `SKILL.md` ต้องอยู่ในหกฟิลด์ของมาตรฐาน
-Agent Skills · `name` ต้องตรงกับชื่อโฟลเดอร์ (ชื่อคำสั่งมาจากโฟลเดอร์ ไม่ได้มาจากฟิลด์) ·
-ความยาวของ `description`/`compatibility` ต้องไม่เกินเพดาน — ฟิลด์ที่หลุดมาตรฐานพังตอน *คนอื่น*
-ติดตั้ง ไม่ใช่ตอนเราแก้ จึงไม่มีทางรู้เองถ้าไม่มีด่าน
+Exit codes are a contract: `0` clean · `1` a blocking rule hit an added line · `2` could not run. Never treat `2` as `0`.
+Use it for triage, not as a hard gate: on a real codebase it pointed at a third of the files, which held 16 of the 18
+buggy ones, but caught none of the 21 bugs directly, because every one of them was semantic. The skills are the part
+that finds those.
+
+## Design choices
+
+- **Defaults, not walls.** Built for developers who know what they are doing. Overrides are one sentence away.
+- **Ceremony scales with the task.** A typo fix needs no impact map. The full process is for work that changes
+  behaviour, touches data, or is hard to reverse.
+- **One source of truth, even here.** Prohibitions live only in the catalog. Skills cite IDs (`PERF-01`, `SSOT-01`)
+  instead of copying text. CI fails if a declared number drifts from the real count, if a skill cites an ID that does
+  not exist, or if a frontmatter field leaves the spec.
+- **A new skill must carry a process** the catalog cannot express. That is why there is no `frontend/` or `backend/`
+  folder — those are lists of don'ts, which is what the catalog is for.
+- **Honest limits.** The regex layer is triage. Six rules need PCRE2 and two need multiline mode; a runner that swallows
+  their errors goes silent, so the validator enforces the flags. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+`docs/` holds the background: [`llm-reality.md`](docs/llm-reality.md) (beliefs vs. reality about LLM agents),
+[`industry-practices.md`](docs/industry-practices.md) (what is borrowed from OpenAI, Anthropic, Google, Microsoft, the
+Scrum Guide and Kubernetes docs, with links), [`iso-map.md`](docs/iso-map.md) (ISO clauses each skill supports — not a
+certification claim) and [`tooling-2026.md`](docs/tooling-2026.md).
+
+## Works well with
+
+| Skill | Role |
+|---|---|
+| ponytail | reduces what the agent *builds* — nohell governs shape, ponytail governs volume |
+| caveman | reduces what the agent *says* |
+| impeccable | UI look and taste — `ui-composition` covers structure and states |
+| interview-me | one-question-at-a-time interviews — `kickoff` calls it when installed |
+
+## Contributing
+
+Issues and PRs are welcome — new catalog entries backed by a real incident especially. Read
+[CONTRIBUTING.md](CONTRIBUTING.md) first: a proposed entry must show the three nearest existing IDs and why none of them
+already prevents the bug. Before a PR:
 
 ```sh
 sh scripts/validate-catalog.sh
 python scripts/validate-skills.py
-python scripts/build-summary.py --check   # ตารางสรุปท้ายไฟล์ตรงกับของจริงไหม
+python scripts/build-summary.py --check
 ```
 
-CI รันทั้งสามตัวนี้ทุก push · ตารางสรุปท้าย `HELL-CATALOG.md` generate จากข้อมูลจริง ห้ามแก้มือ
-
-## รันกฎอัตโนมัติ — `nohell-check`
-
-โหมดหลักคือ **diff-only**: อ่านเฉพาะบรรทัดที่ *เพิ่ม* จาก `git diff` แล้วรันกฎกับบรรทัดนั้น
-hit บนบรรทัดที่เพิ่มคือของใหม่โดยนิยาม จึงเป็น `ratchet` (ห้ามเพิ่ม ไม่ใช่ห้ามมี) ในตัวเอง
-**ไม่ต้องล้าง hit เก่าก่อนเปิด gate** ซึ่งเป็นเหตุผลที่ gate แบบ absolute ถูกปิดทิ้งเสมอ
-
-```sh
-pip install pyyaml                                  # ต้องมี ไม่ใช่ stdlib
-python scripts/nohell-check.py                      # diff เทียบ origin/main
-python scripts/nohell-check.py --base HEAD~1
-python scripts/nohell-check.py --full               # ทั้ง repo (ไฟล์ที่ git ติดตาม)
-python scripts/nohell-check.py --full --baseline    # เขียน .nohell-baseline.json
-```
-
-exit code เป็นสัญญา: `0` ผ่าน · `1` เจอกฎระดับ `gate.block_on` บนบรรทัดที่เพิ่ม ·
-**`2` รันไม่ได้** (ไม่มี `rg` / ไม่มี PCRE2 / pattern compile ไม่ผ่าน) — ห้ามกลืน `2` เป็น `0`
-เพราะ gate ที่เงียบแล้วผ่านทุกอย่างแย่กว่าไม่มี gate
-
-| ตัวนี้รัน | ตัวนี้ **ไม่** รัน (ขึ้นในรายงานทุกครั้ง) |
-|---|---|
-| `kind: regex` 40 ข้อ พร้อม flag ที่แต่ละกฎประกาศ (`engine: pcre2` → `-P` · `multiline: true` → `-U`) | `kind: cmd` 13 ข้อ — เรียกของนอก (eslint / gitleaks / pnpm audit) การรันคำสั่งจากคอนฟิกเป็นทางเปิดให้ arbitrary execution |
-| `allow_comment` และ `exclude` ของแต่ละกฎ | `kind: sql` 12 ข้อ — ต้องต่อฐานข้อมูล ใช้ `detect-sqlserver.sql` เอง |
-| `.nohellignore` ระดับ repo | `kind: manual-checklist` 2 ข้อ — ต้องคนอ่าน |
-
-`.nohellignore` มีไว้เพื่อกรณีเดียว: **ไฟล์ที่นิยามกฎย่อมตรงกับกฎของตัวเอง** — ห้ามใช้เลี่ยงงาน
-ถ้าจะยกเว้นรายจุดให้ใช้ `allow_comment` ของกฎนั้น
-
-เทสอยู่ที่ `scripts/test-nohell-check.sh` (เคส diff ที่รู้คำตอบ) และ `scripts/test-build-summary.sh`
-(เคสที่รู้คำตอบของตัวเขียนตัวเลข ซึ่งเขียนทับเอกสารจริง) ทั้งคู่ตรวจสองทางเสมอ — ผิดแล้วต้องจับได้
-และถูกแล้วต้องไม่แตะไฟล์ · ไม่ประกาศจำนวนเคสไว้ตรงนี้ เพราะเลขที่คนต้องแก้มือคือเลขที่จะเดิน · CI รันทั้งคู่
-
-## ข้อจำกัดที่รู้อยู่ — อ่านก่อนเอาไปต่อ CI
-
-ผ่านการทดสอบจริงบน repo enterprise (SQL Server 389 ไฟล์ + .NET + TypeScript) แล้ว สิ่งที่พบ:
-
-**1. 6 กฎต้องใช้ PCRE2 เท่านั้น** — `SQL-16`, `SQL-30`, `ERR-11`, `CFG-03`, `SHIP-05`, `FE-07` ใช้ lookahead/lookbehind
-Rust regex (`rg` ปกติ) และ `grep -E` จะ **parse error** ถ้าตัวรันกลืน error ไว้ gate จะเงียบแล้วผ่านทุกอย่าง
-ซึ่งแย่กว่าไม่มี gate ต้องรันด้วย `rg -P` และกฎพวกนี้ประกาศ `engine: pcre2` ไว้แล้ว (validator บังคับ)
-
-**1b. อีก 2 กฎต้องใช้ multiline** — `SQL-26`, `ERR-09` จับข้ามบรรทัด (มี `\n` เป็นสิ่งที่ต้อง match)
-ต้องรันด้วย `rg -U` พังแบบเดียวกันเป๊ะถ้าไม่ใส่ วัดจริง: `SQL-26` รายงาน **0** บน `rg` ปกติ แต่ได้
-**11 hit ใน 7 ไฟล์** เมื่อใส่ `-U` ทั้งสองประกาศ `multiline: true` ไว้แล้ว (validator ข้อ 13 บังคับ)
-หมายเหตุ: `[^\n]` อย่างเดียว **ไม่ต้อง** ใช้ `-U` — มันกันบรรทัดใหม่ ไม่ได้ match มัน
-
-**2. `gate.mode` เริ่มต้นเป็น `ratchet` ไม่ใช่ `absolute`** — 164 จาก 498 ข้อเป็น P1
-เปิดแบบ absolute วันแรกบน repo เก่าจะได้ P1 หลักพัน (วัดจริง: `NOLOCK` ข้อเดียว 6,355 hit ใน 219/389 ไฟล์)
-นั่นไม่ใช่ gate แต่เป็น backlog แล้วคนจะปิดทิ้ง — `ratchet` บังคับว่า **ห้ามเพิ่ม** ไม่ใช่ **ห้ามมี**
-
-**0. ทุกข้อประกาศ stack ที่มันใช้ได้** — ช่อง `ใช้กับ` ในแคตตาล็อก: `ทุกที่` 369 ข้อ (74%) ที่เหลือผูกกับ
-`RDBMS` 51 · `เว็บ` 17 · `SQL Server` 15 · `mobile` 13 · `ML` 13 · `PII` 10 · `มี SP` 7 · `TS/JS` 2 · `.NET` 1
-เพิ่มหลังทดสอบกับ repo MySQL แล้วพบว่า 17 จาก 31 ข้อในหมวด `SQL` ใช้ไม่ได้เลยโดยไม่มีอะไรบอกไว้
-กรองก่อนอ่านเสมอ — ร้าน Python + PostgreSQL ที่ไม่มีแอปมือถือและไม่มีโมเดล อ่าน 420 ข้อ ข้ามอีก 78 ไปได้
-
-**3. ชั้นอัตโนมัติคือ triage ไม่ใช่ gate** — วัดบน repo จริง (MySQL + TS, 1,413 ไฟล์):
-กฎ P1 ชี้ไป 473 จาก 1,413 ไฟล์ (33%) ซึ่งมีไฟล์ที่มีบั๊กจริงอยู่ 16 จาก 18 → **lift เหนือการสุ่มแค่ 2.66 เท่า**
-และ **จับบั๊กที่ verify แล้วทั้ง 21 ข้อได้ 0 ข้อ** เพราะทุกข้อเป็นบั๊กเชิงความหมายที่ regex เข้าไม่ถึง
-ส่วนที่ทำงานจริงคือ **เลนส์แคตตาล็อกที่คนหรือ agent อ่าน** — recall 71% (86% ถ้านับที่จับได้ครึ่งเดียว)
-ใช้ regex คัดว่าจะอ่านไฟล์ไหนก่อน ไม่ใช่ใช้ block
-
-**3b. regex คือด่านแรก ไม่ใช่คำตัดสิน** — หลายกฎ over-match โดยตั้งใจ (`SQL-31` จับทุก `@iJson nvarchar(max)`)
-ตามปรัชญาในหัวไฟล์: false positive ถูกกว่า false negative ผลที่ได้ต้องมีคนหรือ agent อ่านต่อ
-ไม่ใช่เอาไป block ตรงๆ
-
-**4. recall บนบั๊กจริง ~42%** — ทดสอบกับบั๊ก production ที่บันทึกไว้ 19 ข้อ จับตรงๆ ได้ 8 (63% ถ้านับที่จับได้ครึ่งเดียว)
-ที่จับได้กระจุกในหมวดเงิน/SSOT ซึ่งเป็นจุดที่เจ็บซ้ำที่สุด ส่วนที่พลาดเป็นก้อนที่ยังไม่มีหมวดรองรับ
-(เครื่องมือวัดที่ตั้งค่าไม่เหมือน prod · aggregate บนเซ็ตที่ปนคนละชนิด · type inference ในเลขคณิต · registry สองชั้นเดินจากกัน)
-ดู [CONTRIBUTING.md](CONTRIBUTING.md)
-
-## ร่วมพัฒนา
-
-ดู [CONTRIBUTING.md](CONTRIBUTING.md) — เกณฑ์การเพิ่มข้อในแคตตาล็อก เกณฑ์การสร้าง skill ใหม่ และรายการช่องว่างที่ยังรับ contribution
+If this pack saved you from a bad merge, a ⭐ helps other engineers find it.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). `skills/humanizer/` is © Siqi Chen, MIT — see [its upstream note](skills/humanizer/UPSTREAM.md).

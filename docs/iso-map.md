@@ -1,125 +1,136 @@
-# แผนที่มาตรฐาน — ISO ข้อไหนตรงกับอะไรในชุดนี้
+# Standards map — which ISO clause matches what in this pack
 
-เอกสารนี้ตอบคำถามเดียว: ถ้ามีคนถามว่า "ทำตามมาตรฐานข้อนี้อย่างไร" ให้ชี้ไปที่ skill หรือหมวดไหน
-เป็นของที่คนและผู้ตรวจอ่าน agent ไม่ต้องโหลดระหว่างทำงาน
+This document answers one question: if someone asks "how do you meet this clause of the standard",
+which skill or catalog category do you point to? It is for people and auditors. Agents do not need to load
+it while working.
 
-## ข้อจำกัดที่ต้องรู้ก่อนอ้างเอกสารนี้
+## Limits to know before citing this document
 
-1. **การทำตามชุดนี้ไม่ทำให้ได้ใบรับรอง** ISO 9001 และ ISO/IEC 27001 รับรอง *องค์กร* ผ่านการตรวจโดยหน่วยรับรอง
-   ชุดนี้ช่วยให้งานวิศวกรรมมีหลักฐานที่การตรวจต้องการ ส่วนนโยบาย การตรวจติดตามภายใน และการทบทวนโดยฝ่ายบริหาร อยู่นอกขอบเขต
-2. **ข้อความในตารางเป็นการสรุปความ ไม่ใช่ตัวบท** ตัวบทมีลิขสิทธิ์และต้องซื้อ ก่อนอ้างในเอกสารทางการให้เปิดฉบับจริงเทียบ
-3. **แต่ละแถวบอกสถานะการยืนยัน** ✔ คือเลขข้อและชื่อข้อถูกเทียบกับหน้าทางการหรือสารบัญที่เผยแพร่ เมื่อ 2026-12-08
-   ○ คือเขียนจากความรู้ทั่วไปของผู้เขียน ยังไม่ได้เทียบกับตัวบท
+1. **Following this pack does not get you certified.** ISO 9001 and ISO/IEC 27001 certify an
+   *organization*, through an audit by a certification body. This pack helps engineering work produce the
+   evidence an audit asks for. Policy, internal audit and management review are out of scope.
+2. **The text in the tables is a paraphrase, not the standard's wording.** The standards are copyrighted
+   and must be bought. Before citing anything in a formal document, check it against the real text.
+3. **Every row states its verification status.** ✔ means the clause number and title were checked
+   against the official page or a published table of contents on 2026-12-08. ○ means written from the
+   author's general knowledge and not yet checked against the text.
 
 ---
 
-## 1. คุณภาพของตัวผลิตภัณฑ์ — ISO/IEC 25010:2023
+## 1. Product quality — ISO/IEC 25010:2023
 
-รุ่นปี 2023 มีคุณลักษณะคุณภาพเก้าด้าน (รุ่น 2011 มีแปด) `proof` ใช้ทั้งเก้าเป็นคำถามกันลืมก่อนปิดงาน
+The 2023 edition has nine quality characteristics (the 2011 edition had eight). `proof` uses all nine as
+a checklist before closing a task.
 
-| ด้าน | skill ที่เป็นกระบวนการ | หมวดในแคตตาล็อก | ยืนยัน |
+| Characteristic | Process skill | Catalog categories | Checked |
 |---|---|---|---|
 | Functional suitability | `business-rules` · `test-integrity` | `TEST` · `AGG` · `TYPE` · `TIME` · `DATA` | ✔ |
 | Performance efficiency | | `PERF` · `SQL` · `CACHE` · `MEAS` | ✔ |
-| Compatibility | `architecture` (สัญญาที่รอยต่อ) | `API` · `INT` · `REG` | ✔ |
-| Interaction capability (เดิมชื่อ Usability) | `ui-composition` · `document-craft` | `FE` · `FILE` · `MOBILE` | ✔ |
+| Compatibility | `architecture` (contracts at the seams) | `API` · `INT` · `REG` | ✔ |
+| Interaction capability (formerly Usability) | `ui-composition` · `document-craft` | `FE` · `FILE` · `MOBILE` | ✔ |
 | Reliability | `data-migration` | `TXN` · `ERR` · `JOB` · `OBS` | ✔ |
 | Security | | `SEC` · `CFG` · `PDPA` | ✔ |
 | Maintainability | `architecture` · `conventions` · `archaeology` | `ARCH` · `CODE` · `SSOT` · `LEG` · `AI` | ✔ |
-| Flexibility (เดิมชื่อ Portability) | | `CFG` · `SHIP` · `TOOL` | ✔ |
-| Safety (เพิ่มในรุ่น 2023) | | `ERR` · `ML` | ✔ |
+| Flexibility (formerly Portability) | | `CFG` · `SHIP` · `TOOL` | ✔ |
+| Safety (added in 2023) | | `ERR` · `ML` | ✔ |
 
-ด้าน Safety ครอบคลุมบางที่สุด ชุดนี้เขียนจากระบบงานธุรกิจ ซึ่งความเสียหายหลักคือข้อมูลและเงิน
-ระบบที่ความผิดพลาดกระทบชีวิตหรือทรัพย์สินทางกายภาพต้องใช้มาตรฐานเฉพาะทางเพิ่ม
+Safety has the thinnest coverage. This pack was written from business systems, where the main damage is
+to data and money. Systems where a fault can harm people or physical property need domain-specific
+standards on top.
 
-คุณสมบัติย่อยห้าตัวของ Maintainability (modularity, reusability, analysability, modifiability, testability) ถูกใช้เป็นคำถามปิดท้ายใน `architecture` ○
+The five Maintainability sub-characteristics (modularity, reusability, analysability, modifiability,
+testability) are used as closing questions in `architecture`. ○
 
-## 2. คุณภาพของซอร์สโค้ดที่เครื่องวัดได้ — ISO/IEC 5055:2021
+## 2. Machine-measurable source code quality — ISO/IEC 5055:2021
 
-มาตรฐานนี้นับจุดอ่อนในซอร์สโค้ดตามรายการ CWE ในสี่ด้าน ซึ่งเป็นงานชนิดเดียวกับชั้นกฎอัตโนมัติของชุดนี้
+This standard counts weaknesses in source code against CWE entries in four areas — the same kind of
+work as this pack's automated rule layer.
 
-| ด้านที่ 5055 วัด | สิ่งที่ชุดนี้มี | ยืนยัน |
+| Area 5055 measures | What this pack has | Checked |
 |---|---|---|
-| Maintainability | กฎ regex ของหมวด `CODE` `SQL` ใน `hell-rules.yaml` · ตัวชี้วัด ratchet ตาม `LEG-15` | ✔ |
-| Performance efficiency | กฎของหมวด `SQL` `PERF` · `detect-sqlserver.sql` | ✔ |
-| Reliability | กฎของหมวด `ERR` `TXN` | ✔ |
-| Security | กฎของหมวด `SEC` `CFG` | ✔ |
+| Maintainability | regex rules for the `CODE` and `SQL` categories in `hell-rules.yaml` · ratchet metrics per `LEG-15` | ✔ |
+| Performance efficiency | rules for the `SQL` and `PERF` categories · `detect-sqlserver.sql` | ✔ |
+| Reliability | rules for the `ERR` and `TXN` categories | ✔ |
+| Security | rules for the `SEC` and `CFG` categories | ✔ |
 
-ชุดนี้ **ไม่ได้** คำนวณค่าตามสูตรของ 5055 และรายการกฎไม่ได้เทียบกับรายการ CWE ของมาตรฐานทีละข้อ
-ถ้าสัญญาจ้างกำหนดให้รายงานตาม 5055 ต้องใช้เครื่องมือวิเคราะห์โค้ดที่ประกาศรองรับมาตรฐานนี้
+This pack does **not** compute scores with the 5055 formulas, and its rules have not been mapped one by
+one to the standard's CWE list. If a contract requires reporting against 5055, use a code-analysis tool
+that declares support for the standard.
 
-## 3. กระบวนการและหลักฐาน — ISO 9001:2015
+## 3. Process and evidence — ISO 9001:2015
 
-| ข้อ | สาระโดยย่อ | สิ่งที่ชุดนี้ทำ | ยืนยัน |
+| Clause | Summary | What this pack does | Checked |
 |---|---|---|---|
-| 7.5 Documented information | เอกสารต้องระบุตัวตนได้ มีรูปแบบ ผ่านการทบทวน และคุมรุ่น | Impact Map ใน `docs/impact/` · ADR ใน `docs/adr/` · ขั้นที่ 7 ของ `document-craft` · กฎแกนข้อ 9 (ทุกอย่างผ่าน repo) | ✔ |
-| 8.3.3 Design and development inputs | ความต้องการต้องครบและไม่ขัดกันก่อนออกแบบ | Impact Map 13 ช่อง · Ask Gate · `kickoff` เฟส 0-1 | ✔ |
-| 8.3.4 Design and development controls | มีการทบทวน การทวนสอบ และการรับรองผล | `proof` (ระดับหลักฐาน) · `test-integrity` | ✔ |
-| 8.3.5 Design and development outputs | ผลลัพธ์ตรงกับ input และระบุเกณฑ์ยอมรับ | รายงานปิดงานของ `principal-engineer` · บล็อกผลลัพธ์ของ `proof` | ✔ |
-| 8.3.6 Design and development changes | การเปลี่ยนแปลงถูกระบุ ทบทวน และบันทึก | "ต่องานเดียว ห้ามทำเกินขอบเขต" · การแก้ Impact Map ต้องเขียนลงไฟล์เดิม · `LEG-06` | ✔ |
-| 8.5.2 Identification and traceability | สอบย้อนจากผลลัพธ์กลับไปหาที่มาได้ | ตารางสอบย้อนในขั้นที่ 1 ของ `proof` · รหัสกฎในชื่อเทส (`TEST-16`) · ID ในแคตตาล็อกห้าม renumber | ✔ |
-| 8.7 Control of nonconforming outputs | ของที่ไม่ผ่านต้องถูกระบุและไม่ถูกส่งต่อโดยไม่ตั้งใจ | "เมื่อการตรวจไม่ผ่าน" ใน `proof` · เงื่อนไขหยุดของ `principal-engineer` · `nohell-debt` สำหรับของที่ยอมปล่อย | ✔ |
-| 9.1 Monitoring, measurement, analysis and evaluation | วัดผล และรู้ว่าตัววัดเชื่อได้แค่ไหน | หมวด `OBS` `MEAS` · `eval/` ของ repo นี้ | ○ |
-| 10.2 Nonconformity and corrective action | แก้ที่สาเหตุ และกันไม่ให้เกิดซ้ำ | เทสหนึ่งตัวต่อบั๊กที่แก้ (`TEST-14`) · `/nohell-dig` · กฎการทบทวนระดับใน CONTRIBUTING · `AI-12` | ✔ |
+| 7.5 Documented information | Documents are identifiable, have a format, are reviewed and version-controlled | Impact Maps in `docs/impact/` · ADRs in `docs/adr/` · step 7 of `document-craft` · core rule 9 (everything goes through the repo) | ✔ |
+| 8.3.3 Design and development inputs | Requirements are complete and not contradictory before design | 13-field Impact Map · Ask Gate · `kickoff` phases 0-1 | ✔ |
+| 8.3.4 Design and development controls | Reviews, verification and validation take place | `proof` (evidence levels) · `test-integrity` | ✔ |
+| 8.3.5 Design and development outputs | Outputs meet the inputs and state acceptance criteria | `principal-engineer`'s closing report · `proof`'s output block | ✔ |
+| 8.3.6 Design and development changes | Changes are identified, reviewed and recorded | "one task at a time, no work beyond scope" · Impact Map changes are written into the same file · `LEG-06` | ✔ |
+| 8.5.2 Identification and traceability | Outputs can be traced back to their origin | traceability table in step 1 of `proof` · rule IDs in test names (`TEST-16`) · catalog IDs are never renumbered | ✔ |
+| 8.7 Control of nonconforming outputs | Failing outputs are identified and not passed on unintentionally | "When a check fails" in `proof` · `principal-engineer`'s stop conditions · `nohell-debt` for what is knowingly shipped | ✔ |
+| 9.1 Monitoring, measurement, analysis and evaluation | Measure results, and know how far the measures can be trusted | `OBS` and `MEAS` categories · this repo's `eval/` | ○ |
+| 10.2 Nonconformity and corrective action | Fix the cause and prevent recurrence | one test per fixed bug (`TEST-14`) · `/nohell-dig` · the level-review rule in CONTRIBUTING · `AI-12` | ✔ |
 
-## 4. การทดสอบ — ISO/IEC/IEEE 29119
+## 4. Testing — ISO/IEC/IEEE 29119
 
-| ส่วน | สาระโดยย่อ | สิ่งที่ชุดนี้ทำ | ยืนยัน |
+| Part | Summary | What this pack does | Checked |
 |---|---|---|---|
-| 29119-4 Test techniques | เทคนิคออกแบบเคสจากข้อกำหนด: equivalence partitioning, boundary value analysis, decision table testing, state transition testing | ขั้นที่ 3 ของ `test-integrity` เลือกเทคนิคตามรูปร่างของกฎ | ✔ |
-| 29119-3 Test documentation | เอกสารของงานทดสอบ | บล็อก "ผลลัพธ์ที่ต้องส่ง" ของ `test-integrity` (ย่อกว่าที่มาตรฐานกำหนดมาก) | ○ |
-| 29119-2 Test processes | กระบวนการทดสอบระดับองค์กรและโครงการ | ไม่ครอบคลุม | ○ |
+| 29119-4 Test techniques | Specification-based case design: equivalence partitioning, boundary value analysis, decision table testing, state transition testing | step 3 of `test-integrity` picks a technique by the shape of the rule | ✔ |
+| 29119-3 Test documentation | Documentation of test work | the "required output" block of `test-integrity` (far shorter than the standard requires) | ○ |
+| 29119-2 Test processes | Organizational and project test processes | not covered | ○ |
 
-ฉบับที่ใช้ยืนยันคือ 29119-4:2021 ซึ่งมี equivalence partitioning, boundary value analysis และ decision table testing ในสารบัญ
-ส่วน state transition testing พบชื่อเทคนิคในสารบัญของฉบับปี 2015 และพบเกณฑ์ coverage ของมันในฉบับปี 2021
+The edition used for checking is 29119-4:2021, whose table of contents lists equivalence partitioning,
+boundary value analysis and decision table testing. State transition testing was found by name in the
+2015 edition's table of contents, and its coverage criteria in the 2021 edition.
 
-## 5. วงจรชีวิตซอฟต์แวร์ — ISO/IEC/IEEE 12207:2017
+## 5. Software life cycle — ISO/IEC/IEEE 12207:2017
 
-| กระบวนการ | สาระโดยย่อ | สิ่งที่ชุดนี้ทำ | ยืนยัน |
+| Process | Summary | What this pack does | Checked |
 |---|---|---|---|
-| Verification | สร้างถูกตามที่กำหนดไหม | ระดับ `BUILT` และ `TESTED` ของ `proof` | ○ |
-| Validation | สิ่งที่สร้างตรงกับที่ผู้ใช้ต้องการจริงไหม | ระดับ `USED` ของ `proof` · Ask Gate · "เทสผ่านไม่เท่ากับธุรกิจถูก" ใน `principal-engineer` | ○ |
-| Configuration management | คุมรุ่นของทุกสิ่งที่ประกอบเป็นระบบ | กฎแกนข้อ 9 · `SHIP` · การปักหมุด tag ตอนติดตั้ง | ○ |
+| Verification | Was it built as specified? | `proof`'s `BUILT` and `TESTED` levels | ○ |
+| Validation | Does what was built match what users actually need? | `proof`'s `USED` level · Ask Gate · "passing tests do not mean the business is right" in `principal-engineer` | ○ |
+| Configuration management | Version-control everything that makes up the system | core rule 9 · `SHIP` · pinning a tag at install | ○ |
 
-## 6. ความมั่นคงปลอดภัย — ISO/IEC 27001:2022 ภาคผนวก A
+## 6. Information security — ISO/IEC 27001:2022 Annex A
 
-| การควบคุม | สิ่งที่ชุดนี้ทำ | ยืนยัน |
+| Control | What this pack does | Checked |
 |---|---|---|
-| 8.25 Secure development life cycle | Impact Map ช่อง CONTRACT, RACE, ROLLBACK · router ที่พาเข้าหมวด `SEC` | ✔ |
-| 8.28 Secure coding | หมวด `SEC` · กฎแกนข้อ 3 (ตรวจ input ที่ขอบ) · กฎ regex ของ `SEC` | ✔ |
-| 8.31 Separation of development, test and production environments | หมวด `CFG` · `AI-02` · `AI-18` | ✔ |
-| 8.32 Change management | กฎแกนข้อ 9 · หมวด `SHIP` · `data-migration` | ✔ |
-| 8.33 Test information | `SEC-20` (ข้อมูลจริงใน dev) · `TEST-04` · หมวด `PDPA` | ✔ |
+| 8.25 Secure development life cycle | Impact Map fields CONTRACT, RACE, ROLLBACK · the router that leads into the `SEC` category | ✔ |
+| 8.28 Secure coding | `SEC` category · core rule 3 (validate input at the edge) · `SEC` regex rules | ✔ |
+| 8.31 Separation of development, test and production environments | `CFG` category · `AI-02` · `AI-18` | ✔ |
+| 8.32 Change management | core rule 9 · `SHIP` category · `data-migration` | ✔ |
+| 8.33 Test information | `SEC-20` (real data in dev) · `TEST-04` · `PDPA` category | ✔ |
 
-การควบคุมด้านองค์กร บุคคล และกายภาพในภาคผนวก A อยู่นอกขอบเขตของชุดนี้ทั้งหมด
+Annex A's organizational, people and physical controls are entirely outside this pack's scope.
 
-## 7. หน้าจอและเอกสาร
+## 7. Screens and documents
 
-| มาตรฐาน | ใช้ที่ไหน | ยืนยัน |
+| Standard | Where it is used | Checked |
 |---|---|---|
-| ISO 9241-110:2020 หลักการของปฏิสัมพันธ์ระหว่างคนกับระบบ | ตารางสถานะและฟอร์มใน `ui-composition` สอดคล้องกับแนวคิด แต่ไม่ได้ไล่ตามรายหลักการ | ○ |
-| WCAG 2.2 ระดับ AA (ของ W3C) | ขั้นที่ 7 ของ `ui-composition` | ○ |
-| ISO 216 ขนาดกระดาษ A4 | ขั้นที่ 3 ของ `document-craft` | ○ |
-| ISO 8601 รูปแบบวันที่ | ขั้นที่ 4 และ 7 ของ `document-craft` · หมวด `TIME` | ○ |
-| ISO 32000 รูปแบบ PDF · ISO 19005 PDF/A · ISO 14289 PDF/UA | ตารางเลือกรูปแบบไฟล์ใน `document-craft` | ○ |
+| ISO 9241-110:2020 Interaction principles | the state table and forms in `ui-composition` follow the idea, but not principle by principle | ○ |
+| WCAG 2.2 level AA (W3C) | step 7 of `ui-composition` | ○ |
+| ISO 216 A4 paper size | step 3 of `document-craft` | ○ |
+| ISO 8601 date format | steps 4 and 7 of `document-craft` · `TIME` category | ○ |
+| ISO 32000 PDF · ISO 19005 PDF/A · ISO 14289 PDF/UA | the file-format table in `document-craft` | ○ |
 
-## 8. สิ่งที่ชุดนี้ไม่ครอบคลุม
+## 8. What this pack does not cover
 
-ถ้าเป้าหมายคือการรับรองจริง ส่วนเหล่านี้ต้องทำแยก
+If the goal is real certification, these parts must be done separately:
 
-- ระบบบริหารขององค์กร: นโยบายคุณภาพ วัตถุประสงค์ การตรวจติดตามภายใน การทบทวนโดยฝ่ายบริหาร
-- ความสามารถและการอบรมของบุคลากร การควบคุมผู้ส่งมอบภายนอก
-- การบริหารความเสี่ยงระดับองค์กร และความต่อเนื่องทางธุรกิจ
-- โครงสร้างพื้นฐานและเครือข่าย (README ระบุไว้แล้วว่าหมวด `INFRA` และ `NET` ยังไม่มี)
-- ระบบที่ความผิดพลาดกระทบความปลอดภัยของคน
+- The organization's management system: quality policy, objectives, internal audit, management review
+- Staff competence and training; control of external providers
+- Organization-level risk management and business continuity
+- Infrastructure and networks (the README already states that the `INFRA` and `NET` categories do not exist yet)
+- Systems where a fault affects human safety
 
-## แหล่งที่ใช้ยืนยัน
+## Sources used for checking
 
 - ISO/IEC 25010:2023 — <https://www.iso.org/standard/78176.html>
 - ISO/IEC 5055:2021 — <https://www.iso.org/standard/80623.html>
-- ISO/IEC/IEEE 29119-4:2021 สารบัญตัวอย่าง — <https://cdn.standards.iteh.ai/samples/79430/6c93dfe4a05b46a8895e04dfd74ddd24/ISO-IEC-IEEE-29119-4-2021.pdf>
-- ISO 9001:2015 โครงสร้างข้อ จากคู่มือของ TÜV SÜD — <https://www.tuvsud.com/en-id/-/media/regions/id/pdf-files/whitepaper-report-e-books/iso-9001-quality-management-system-guidance-tuv-sud-indonesia.pdf>
-- ISO/IEC 27001:2022 ภาคผนวก A ข้อ 8.25 และ 8.31 จากคู่มือของ ISMS.online — <https://www.isms.online/iso-27001/annex-a-2022/8-25-secure-development-life-cycle-2022/> · <https://www.isms.online/iso-27001/annex-a-2022/8-31-separation-of-development-test-production-environments-2022/>
-- ISO 9241-110:2020 — <https://www.iso.org/standard/75258.html> (ยืนยันได้เฉพาะขอบเขตและสถานะของมาตรฐาน รายชื่อหลักการไม่ได้เปิดดู)
+- ISO/IEC/IEEE 29119-4:2021 sample table of contents — <https://cdn.standards.iteh.ai/samples/79430/6c93dfe4a05b46a8895e04dfd74ddd24/ISO-IEC-IEEE-29119-4-2021.pdf>
+- ISO 9001:2015 clause structure, from TÜV SÜD's guide — <https://www.tuvsud.com/en-id/-/media/regions/id/pdf-files/whitepaper-report-e-books/iso-9001-quality-management-system-guidance-tuv-sud-indonesia.pdf>
+- ISO/IEC 27001:2022 Annex A controls 8.25 and 8.31, from ISMS.online's guides — <https://www.isms.online/iso-27001/annex-a-2022/8-25-secure-development-life-cycle-2022/> · <https://www.isms.online/iso-27001/annex-a-2022/8-31-separation-of-development-test-production-environments-2022/>
+- ISO 9241-110:2020 — <https://www.iso.org/standard/75258.html> (only the standard's scope and status could be checked; the list of principles was not viewed)
 
-แหล่งของ 9001 และ 27001 เป็นคู่มือของบริษัทที่ปรึกษาและหน่วยรับรอง ไม่ใช่ตัวมาตรฐาน
+The 9001 and 27001 sources are guides from consultancies and certification bodies, not the standards
+themselves.

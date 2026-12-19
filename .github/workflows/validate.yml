@@ -10,65 +10,68 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          fetch-depth: 0        # nohell-check ต้องมีประวัติเพื่อ diff เทียบ base ของ PR
-      - name: ตรวจว่าไม่มีพาธเครื่อง ชื่อผู้ใช้ หรือ credential หลุด (รีโปนี้เป็น public)
+          fetch-depth: 0        # nohell-check needs history to diff against the PR base
+      - name: No machine paths, user names or credentials leaked (this repo is public)
         run: sh scripts/check-no-local-paths.sh
-      - name: ตรวจว่าแคตตาล็อกสอดคล้องกับตัวเอง
+      - name: The catalog agrees with itself
         run: sh scripts/validate-catalog.sh
-      - name: ตรวจว่าตัวเลขที่ประกาศตรงกับของจริง
+      - name: Declared numbers match the real data
         run: python3 scripts/build-summary.py --check
 
-      # pyyaml ไม่ใช่ stdlib — nohell-check ประกาศชัดว่าต้องมี และ fail ดังถ้าไม่มี
-      # ติดตั้งที่นี่ให้เห็น ดีกว่าให้ runner เดาว่ามีหรือไม่มี
-      - name: ติดตั้ง pyyaml
+      # pyyaml is not stdlib. nohell-check states it needs it and fails loudly without it.
+      # Installing it here, visibly, beats letting the runner guess.
+      - name: Install pyyaml
         run: python3 -m pip install --quiet pyyaml
 
-      # 🪤 CI แดงติดกันทุกรอบตั้งแต่ 2026-08-25 เพราะ runner ไม่มี rg — ไม่ใช่เพราะเทสตก
-      #    ทุกเคสใน test-nohell-check.sh ล้มพร้อมบรรทัดเดียวกัน "ไม่พบ ripgrep (rg)"
-      #    อ่าน CI แล้วเห็น "FAIL 12 เคส" ซึ่งพาไปหาบั๊กในกฎ ทั้งที่กฎไม่เคยถูกรันเลย
-      #    ⇒ ขั้นที่ขาดไปต้องดังตรงนี้ ไม่ใช่ไปโผล่เป็นเทสตกทีหลัง
-      - name: ติดตั้ง ripgrep
-        # update ก่อนเสมอ — apt list ที่ฝังมากับ runner image ค้างได้เป็นวัน
-        # แล้ว install จะล้มด้วย 404 ซึ่งอ่านเหมือน "ไม่มีแพ็กเกจนี้" ไม่ใช่ "รายการค้าง"
+      # Trap: CI went red on every run from 2026-08-25 because the runner had no rg — not because
+      #    tests failed. Every case in test-nohell-check.sh failed with the same line "ripgrep (rg)
+      #    not found". Reading CI showed "FAIL 12 cases", which sent people hunting for bugs in the
+      #    rules although the rules never ran. => the missing step must go loud here, not surface
+      #    later as failing tests.
+      - name: Install ripgrep
+        # Always update first — the apt list baked into the runner image can be days stale, and
+        # install then fails with a 404 that reads like "no such package", not "stale list".
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends ripgrep
 
-      # nohell-check ตายด้วย exit 2 ถ้า rg ไม่มี +pcre2 (กฎที่ประกาศ engine: pcre2
-      # จะ parse error แล้ว gate จะเงียบ = ผ่านทุกอย่าง) เช็คแยกให้ข้อความชัดว่าเป็น
-      # เรื่องของ build ที่ distro ให้มา ไม่ใช่เรื่องของกฎในรีโปนี้
-      - name: ยืนยันว่า rg ตัวนี้มี PCRE2
+      # nohell-check dies with exit 2 if rg lacks +pcre2 (rules declaring engine: pcre2 would fail
+      # to parse and the gate would go quiet = pass everything). Checked separately so the message
+      # says clearly this is about the distro's build, not about the rules in this repo.
+      - name: Confirm this rg has PCRE2
         run: |
           rg --version
           rg --version | grep -q '+pcre2' \
-            || { echo "rg ที่ apt ให้มา build มาโดยไม่มี PCRE2 — ต้องเปลี่ยนไปใช้ binary จาก release ของ ripgrep"; exit 1; }
+            || { echo "the rg from apt was built without PCRE2 — switch to a binary from the ripgrep releases"; exit 1; }
 
-      # frontmatter ที่หลุดมาตรฐานพังตอน *คนอื่น* ติดตั้ง ไม่ใช่ตอนเราแก้ จึงไม่มีทางรู้เองถ้าไม่มีด่าน
-      - name: ตรวจว่า SKILL.md ยังติดตั้งได้ทุกช่องทาง
+      # Frontmatter outside the standard breaks when *someone else* installs, not when we edit,
+      # so without a gate there is no way to find out.
+      - name: Every SKILL.md still installs through every channel
         run: python3 scripts/validate-skills.py
 
-      - name: เทสของ nohell-check (เคส diff ที่รู้คำตอบ)
+      - name: Tests for nohell-check (diffs with known answers)
         run: sh scripts/test-nohell-check.sh
         env:
           PY: python3
 
-      # build-summary เขียนทับเอกสาร 14 ไฟล์ จึงต้องมีเทส ไม่ใช่พึ่งการอ่าน diff ทีละครั้ง
-      - name: เทสของ build-summary (เคสที่รู้คำตอบ)
+      # build-summary overwrites documents across the repo, so it needs tests, not a diff read each time.
+      - name: Tests for build-summary (cases with known answers)
         run: sh scripts/test-build-summary.sh
         env:
           PY: python3
 
-      # 🪤 สองด่านนี้มีอยู่ในรีโปแต่ไม่เคยถูกต่อสายเข้า CI — คลาสเดียวกับที่ rg ไม่ถูกติดตั้ง
-      #    ด่านที่ไม่ถูกเรียกกับด่านที่ไม่มีอยู่ ให้ผลเหมือนกันเป๊ะ
-      #    ⚠️ เรียกด้วย `bash` ไม่ใช่ `sh` — สองตัวนี้ประกาศ `#!/usr/bin/env bash` และใช้
-      #       `set -o pipefail` ซึ่ง dash ไม่มี (ต่างจากสามตัวข้างบนที่เป็น POSIX จริง)
-      - name: เทสของตัวตรวจ version pin (เคสที่รู้คำตอบ)
+      # Trap: these two gates existed in the repo but were never wired into CI — the same class as
+      #    rg never being installed. A gate that is never called and a gate that does not exist give
+      #    exactly the same result.
+      #    Called with `bash`, not `sh` — both declare `#!/usr/bin/env bash` and use
+      #    `set -o pipefail`, which dash lacks (unlike the three above, which are real POSIX).
+      - name: Tests for the version-pin checker (cases with known answers)
         run: bash scripts/test-version-pins.sh
-      - name: ตรวจว่าคำสั่งติดตั้งปักรุ่นตรงกับ CHANGELOG
+      - name: Install commands pin the version in CHANGELOG
         run: bash scripts/check-version-pins.sh
 
-      # กินยาตัวเอง — บน PR ให้รันกฎกับบรรทัดที่ PR นี้เพิ่มเท่านั้น
-      # ไม่ใช้ --full เพราะจะเป็นการตัดสินโค้ดเก่า ซึ่งไม่ใช่สิ่งที่ ratchet ทำ
+      # Eat our own dog food — on a PR, run the rules only on the lines this PR adds.
+      # Not --full, because that would judge old code, which is not what a ratchet does.
       - name: nohell-check diff-only
         if: github.event_name == 'pull_request'
         run: python3 scripts/nohell-check.py --base "origin/${{ github.base_ref }}"

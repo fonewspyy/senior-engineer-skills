@@ -1,0 +1,82 @@
+# senior-engineer-skills
+
+**ชุด Agent Skills ที่ทำให้ coding agent คิดแบบวิศวกรอาวุโสก่อนลงมือ และหลบให้ทันทีเมื่อคุณสั่ง**
+
+> ฉบับนี้แปลจาก [README.md](README.md) ซึ่งเป็นต้นฉบับ · เนื้อหา skill ทุกตัวเป็นภาษาอังกฤษตั้งแต่ v2.0.0
+> Claude อ่านแล้วตอบเป็นภาษาไทยได้ตามปกติ
+
+ปัญหาของ agent ไม่ใช่เขียนโค้ดไม่เป็น แต่คือ **ลงมือเร็วเกินไป** ก่อนรู้ว่างานนี้กระทบอะไร ก่อนกฎธุรกิจชัด
+ก่อนมีใครถามว่า `n` จะโตแค่ไหน แล้วสร้างหนี้เร็วกว่าคนหลายเท่า ชุดนี้จึงไม่ใช่กองกฎเพิ่ม แต่เป็น**ลำดับการคิด**ที่ agent ทำเป็นค่าเริ่มต้น:
+
+```
+งานเข้ามา
+   ↓
+principal-engineer   เลือกเลน: เล็กมาก / ทางด่วน / เต็ม — งานเล็กอยู่เล็ก
+   ↓
+impact map + ask gate  งานนี้แตะอะไร และยังไม่รู้อะไร
+   ↓
+router               งานแบบนี้ต้องมองผ่านเลนส์ไหน (performance, ข้อมูล, ความปลอดภัย, UI…)
+   ↓
+nohell               เขียนแบบนี้แล้วจะกลายเป็นนรกไหม
+   ↓
+proof                รันของจริง อ่าน diff ตัวเอง ลบของที่ถูกแทน
+```
+
+**คุณเป็นคนตัดสิน** ทุกขั้นเป็นค่าเริ่มต้น สั่งว่า "ข้าม impact map", "ทำเลย" หรือ "รู้ความเสี่ยงแล้ว" agent ทำตามทันที
+ถ้าทางลัดนั้นเสี่ยงต่อข้อมูล เงิน หรือความปลอดภัย จะเตือนแค่ประโยคเดียวครั้งเดียวแล้วทำต่อ
+รายละเอียดอยู่ที่ [`principal-engineer` § Overrides](skills/principal-engineer/SKILL.md)
+
+## เริ่มใช้
+
+```sh
+npx skills add fonewspyy/senior-engineer-skills
+```
+
+แล้วชี้ `AGENTS.md` / `CLAUDE.md` ของโปรเจกต์ไปที่ `skills/principal-engineer/SKILL.md` เป็นด่านแรก
+
+ใช้ในทีม ให้ **ปักรุ่น** เพื่อไม่ให้กฎเปลี่ยนกลาง sprint (ดู [CHANGELOG.md](CHANGELOG.md)):
+
+```sh
+# npx skills — ปักที่ tag และเขียน skills-lock.json พร้อม hash
+npx skills add "https://github.com/fonewspyy/senior-engineer-skills.git#v2.0.0" --skill '*'
+
+# GitHub CLI v2.90.0+ (รัน `gh auth login` ก่อน — ยิง API หนึ่งครั้งต่อหนึ่ง skill)
+gh skill install fonewspyy/senior-engineer-skills --all --pin v2.0.0
+
+# หรือ clone แล้วคัดลอก
+git clone --branch v2.0.0 --depth 1 https://github.com/fonewspyy/senior-engineer-skills.git
+cp -r senior-engineer-skills/skills/* ~/.claude/skills/     # ใช้ได้ทุกโปรเจกต์
+cp -r senior-engineer-skills/skills/* .claude/skills/       # เฉพาะโปรเจกต์นี้
+```
+
+## มีอะไรบ้าง
+
+ตารางเต็มพร้อมคำถามที่แต่ละ skill ตอบอยู่ใน [README.md](README.md#whats-inside) ที่เด่นในรุ่นนี้:
+
+- **principal-engineer** — จุดเข้าของทุกงาน: เลือกเลน, Impact Map, Ask Gate, router และนโยบาย Overrides
+- **performance** (ใหม่) — วาง Big-O ตั้งแต่ออกแบบ: `n` เท่าไหร่ตอนนี้และอีกสองปี งบความซับซ้อนของแต่ละงานที่ผู้ใช้รอ
+  และโครงสร้างข้อมูลที่ทำให้ได้ตามงบ (O(1) ด้วย hash/ดัชนี, pagination, batch แทน N+1) วัดก่อนค่อย optimise
+- **architecture** — ของอยู่ตรงไหน ใครเรียกใครได้ และ**โครงเดียวกันทั้งโปรเจกต์**: โมดูลชนิดเดียวกันมี layout ชื่อ และชั้นเหมือนกัน
+  สร้างจาก scaffold เดียว และมีตัวตรวจที่ fail เมื่อโมดูลใหม่ไม่เข้ารูป
+- **nohell** — แคตตาล็อก anti-pattern แบบ 498-entry catalog: 498 entries across 31 categories
+- **humanizer** — ทำให้ข้อความไม่ดูเหมือน AI เขียน คัดลอกมาจาก [blader/humanizer](https://github.com/blader/humanizer) (MIT)
+
+## แคตตาล็อก
+
+ระดับความรุนแรง: **P1** 164 ข้อมูลผิด หาย ซ้ำ โดยไม่มีใครรู้ · รั่ว · เงินเคลื่อนผิด ·
+**P2** 174 พังแบบดังแต่กู้ได้โดยไม่แตะข้อมูลย้อนหลัง · **P3** 160 ต้นทุนการอ่านและดูแล
+
+ทุกข้อบอกว่าใช้กับ stack ไหน 369 entries (74%) ใช้ได้ทุกที่ ร้าน Python + PostgreSQL ที่ไม่มีแอปมือถือ
+reads 420 of 498 entries and skips the other 78 (อ่าน 420 ข้อ ข้ามที่เหลือได้)
+
+ตัวตรวจอัตโนมัติ `scripts/nohell-check.py` มี 68 machine-checkable rules รันกับบรรทัดที่**เพิ่ม**ใน `git diff` เท่านั้น
+ใช้คัดว่าไฟล์ไหนควรอ่านก่อน ไม่ใช่ใช้ block — บั๊กจริงส่วนใหญ่เป็นเชิงความหมาย ซึ่ง skill เป็นตัวจับ
+
+## ร่วมพัฒนา
+
+ยินดีรับ issue และ PR โดยเฉพาะข้อใหม่ในแคตตาล็อกที่มาจากเหตุการณ์จริง อ่าน [CONTRIBUTING.md](CONTRIBUTING.md) ก่อน
+(ภาษาอังกฤษ) ถ้าชุดนี้ช่วยคุณได้ กด ⭐ ให้คนอื่นเจอง่ายขึ้น
+
+## License
+
+[MIT](LICENSE) · `skills/humanizer/` เป็นของ Siqi Chen สัญญาอนุญาต MIT

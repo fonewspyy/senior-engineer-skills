@@ -1,95 +1,113 @@
 ---
 name: kubernetes
 description: >
-  วิธีวางงานบน Kubernetes ให้ครบค่าที่ต้องตั้ง เริ่มจากถามว่าต้องใช้จริงไหม แล้วไล่ตามลำดับ:
-  สัญญาที่แอปต้องทำได้ก่อน ค่าพื้นฐานของ manifest (requests/limits, probe สามชนิด, replicas กับ PodDisruptionBudget,
-  rolling update และการถอย, label, image, securityContext) config กับ Secret เครือข่ายและ NetworkPolicy
-  งานที่มีสถานะ รั้วของ cluster (RBAC, Pod Security Admission, ResourceQuota) และสิทธิ์ของ agent
-  ใช้เมื่อเขียนหรือรีวิว manifest, Helm chart, Kustomize เมื่อจะย้ายระบบขึ้น Kubernetes
-  หรือเมื่อมีคนเสนอให้ใช้ Kubernetes กับระบบที่ยังไม่ได้ใช้
+  How to put workloads on Kubernetes with every required setting. Asks first whether you need it,
+  then: the app contract, manifest basics (requests/limits, three probes, replicas and
+  PodDisruptionBudget, rollout and rollback, labels, image, securityContext), config and Secrets,
+  NetworkPolicy, stateful workloads, cluster guardrails (RBAC, Pod Security Admission,
+  ResourceQuota) and agent permissions. Load when writing or reviewing manifests, Helm or
+  Kustomize, moving a system onto Kubernetes, or when someone proposes it.
 license: MIT
 ---
 
-# kubernetes — ค่าที่ต้องตั้ง และคำถามว่าต้องใช้ไหม
+# kubernetes — the settings you need, and whether you need it
 
-Kubernetes แก้ปัญหาการจัดวางงานหลายตัวบนเครื่องหลายเครื่อง แลกกับระบบอีกชั้นที่ต้องมีคนดูแล
-ไฟล์นี้มีสองหน้าที่: ช่วยตัดสินว่าระบบนี้ต้องใช้ไหม และถ้าใช้ ให้ manifest ทุกตัวมีค่าที่ต้องมีครบตั้งแต่ตัวแรก
+Kubernetes solves placing many workloads on many machines, at the price of another layer someone
+has to run. This file does two jobs: help decide whether this system needs it, and if it does, make
+every manifest carry the required settings from the first one.
 
-ข้อเท็จจริงของ Kubernetes ในไฟล์นี้ตรวจกับเอกสารทางการที่ kubernetes.io เมื่อ 2026-12-08 ลิงก์อยู่ใน [`docs/industry-practices.md`](../../docs/industry-practices.md)
-ค่าตั้งต้นและพฤติกรรมเปลี่ยนตามรุ่น ก่อนใช้ให้เปิดเอกสารของรุ่นที่ cluster รันอยู่ ข้อที่ยังไม่ได้ทำหรือยังไม่ได้ตรวจอยู่ท้ายไฟล์
+The Kubernetes facts in this file were checked against the official documentation at
+kubernetes.io on 2026-12-08; links are in [`docs/industry-practices.md`](../../docs/industry-practices.md).
+Defaults and behaviour change between versions. Before relying on one, open the docs for the
+version your cluster runs. What is not done or not verified is listed at the end.
 
----
-
-## กฎเหล็กสามข้อ
-
-1. **สิ่งที่อยู่บน cluster ต้องตรงกับไฟล์ใน repo** ทุกการเปลี่ยนเข้าทางไฟล์และ pipeline การแก้ด้วยมือบน cluster คือ config ที่ไม่มีใครรู้ว่าต่างจาก repo (`CFG-10`, `SHIP-01`)
-2. **Pod ถูกปิดได้ทุกเมื่อ** ตอนขึ้นรุ่นใหม่ ตอนเครื่องถูกถอดออก หรือตอนเครื่องตาย แอปที่ทนเรื่องนี้ไม่ได้ ยังไม่พร้อมขึ้น Kubernetes
-3. **agent ไม่ถือสิทธิ์ของ production** ตามตารางของ `delivery` งานของ agent คือเขียนไฟล์ ลองในเครื่อง และอ่านผล
+See principal-engineer § Overrides.
 
 ---
 
-## ขั้นที่ 0 — ต้องใช้ไหม
+## Three core rules
 
-ตอบก่อนเขียน manifest ตัวแรก ข้อนี้คือแถว "ตัวจัดการ container หลายเครื่อง" ในตารางหลักฐานของ `system-design`
+1. **What runs on the cluster matches the files in the repo.** Every change goes through files and
+   the pipeline. A hand edit on the cluster is config nobody knows differs from the repo (`CFG-10`,
+   `SHIP-01`).
+2. **A Pod can be shut down at any moment** — during a rollout, when a node is drained, or when a
+   node dies. An app that cannot tolerate this is not ready for Kubernetes.
+3. **By default the agent holds no production permissions**, per the table in `delivery`. Its job
+   is to write files, try them locally and read results. If the user explicitly hands it production
+   access for a task, it states the risk once and proceeds.
 
-| ใช้เมื่อมีข้อใดข้อหนึ่ง พร้อมหลักฐาน | ยังไม่ต้อง เมื่อ |
+---
+
+## Step 0 — do you need it?
+
+Answer before writing the first manifest. This is the "multi-machine container orchestrator" row in
+`system-design`'s evidence table.
+
+| Use it when any one holds, with evidence | Not yet, when |
 |---|---|
-| งานหลายตัวที่ต้องกระจายบนหลายเครื่อง และต้องย้ายเองเมื่อเครื่องตาย | แอปเดียวกับฐานข้อมูลเดียว ที่เครื่องเดียวรับได้ |
-| หลายทีมที่ขึ้นระบบแยกรอบ บนโครงสร้างร่วมกัน | ทีมเดียว ขึ้นระบบสัปดาห์ละไม่กี่ครั้ง |
-| องค์กรมี cluster และทีมแพลตฟอร์มดูแลอยู่แล้ว | ต้องตั้ง cluster เองโดยไม่มีคนดูแลประจำ |
-| โหลดที่วัดแล้วว่าต้องเพิ่มลดจำนวนตัวรันตามช่วงเวลา | โหลดคงที่ที่เครื่องขนาดเดียวรับได้ทั้งวัน |
+| many workloads that must spread over many machines and move by themselves when a machine dies | one app with one database that a single machine can handle |
+| several teams deploying on separate schedules on shared infrastructure | one team, deploying a few times a week |
+| the organisation already has a cluster and a platform team running it | you would run the cluster yourself with no one assigned to it |
+| measured load that needs the number of running instances to scale with time of day | steady load that one machine size handles all day |
 
-- ทางที่เล็กกว่า: เครื่องเดียวหรือสองเครื่องที่รัน container ด้วย pipeline เดิม หรือบริการรัน container ที่ผู้ให้บริการดูแลให้
-- เหตุผลที่ไม่นับ: "เผื่ออนาคต" "เป็นมาตรฐาน" "ใส่ไว้ในประวัติการทำงาน" (`AI-04`, `ARCH-11`)
-- ตัดสินแล้วว่ายังไม่ใช้ ให้จดสัญญาณที่จะทำให้กลับมาคิดใหม่ลง ADR แล้วทำข้อ 1 ต่อไปอยู่ดี เพราะสัญญาของแอปมีประโยชน์กับทุกแพลตฟอร์ม และทำให้วันที่ต้องย้ายเป็นงานของ manifest อย่างเดียว
+- Smaller options: one or two machines running containers with the existing pipeline, or a managed
+  container service run by a provider.
+- Reasons that do not count: "for the future", "it's the standard", "for the CV" (`AI-04`,
+  `ARCH-11`).
+- If you decide not yet, record in an ADR the signals that would reopen the question, and still do
+  step 1. The app contract helps on every platform and makes a future move a manifest-only job.
 
 ---
 
-## ขั้นตอน — แปดขั้น
+## Process — eight steps
 
-### 1. สัญญาที่แอปต้องทำได้ก่อน
+### 1. The contract the app must meet first
 
-Kubernetes จัดการได้เฉพาะแอปที่ทำตามสัญญานี้ แอปที่ยังไม่ผ่าน ให้แก้แอปก่อน อย่าใช้ manifest กลบ
+Kubernetes can only manage apps that meet this contract. If the app does not pass, fix the app; do
+not paper over it with manifests.
 
 ```
-□ config มาจาก environment หรือไฟล์ที่ mount เข้ามา image เดียวใช้ได้ทุก environment      SHIP-14 CFG-02
-□ ตรวจ config ตอนเริ่ม ค่าผิดให้ตายทันทีพร้อมข้อความที่บอกว่าผิดตรงไหน                    CFG-07
-□ log ออก stdout เป็นโครงสร้าง ไม่เขียนไฟล์ในตัว container                            OBS-10 OBS-04
-□ ไม่เก็บสถานะในหน่วยความจำหรือดิสก์ของตัวเอง ที่ Pod อื่นต้องใช้ (session, ไฟล์อัปโหลด, คิวงาน)
-□ ได้สัญญาณ TERM แล้วหยุดรับงานใหม่ ทำงานที่ค้างให้จบ แล้วออกเองภายในช่วงผ่อนผัน
-□ มีทางตรวจสุขภาพที่ตอบตามจริง แยกคำถาม "เริ่มเสร็จหรือยัง" "ยังมีชีวิตไหม" "พร้อมรับงานไหม"    OBS-09
-□ งานที่ถูกตัดกลางทางแล้วรันใหม่ ให้ผลเท่าเดิม                                        TXN-06 JOB-05
-□ สองรุ่นทำงานพร้อมกันได้ ระหว่างที่กำลังขึ้นรุ่นใหม่                                   SHIP-07
+□ config comes from the environment or mounted files; one image works in every environment      SHIP-14 CFG-02
+□ config is validated at startup; a bad value exits immediately with a message saying what is wrong   CFG-07
+□ structured logs go to stdout; nothing writes log files inside the container                  OBS-10 OBS-04
+□ no state kept in its own memory or disk that other Pods need (sessions, uploads, job queues)
+□ on TERM: stop taking new work, finish work in flight, exit by itself within the grace period
+□ honest health checks that separate "finished starting?", "still alive?" and "ready for work?"   OBS-09
+□ work cut off midway and re-run gives the same result                                         TXN-06 JOB-05
+□ two versions can run side by side during a rollout                                           SHIP-07
 ```
 
-ข้อสุดท้ายมาจากวิธีขึ้นรุ่นตั้งต้นของ Deployment ซึ่งเปลี่ยน Pod ทีละส่วน ช่วงนั้นรุ่นเก่ากับรุ่นใหม่อ่านเขียนฐานข้อมูลเดียวกัน
-การเปลี่ยน schema จึงต้องเป็นแบบ expand-contract ตาม `data-migration`
+The last item follows from the Deployment's default rollout, which replaces Pods a portion at a
+time. During that window old and new versions read and write the same database, so schema changes
+use expand-contract per `data-migration`.
 
-### 2. ค่าพื้นฐานของ manifest
+### 2. Manifest basics
 
-งานที่รันยาวใช้ Deployment หรือ StatefulSet เสมอ Pod ที่สร้างเดี่ยว ๆ จะไม่ถูกสร้างใหม่เมื่อเครื่องที่มันอยู่ตาย
+Long-running workloads use a Deployment or StatefulSet. A bare Pod is not recreated when its node
+dies.
 
-| ค่า | ตั้งอย่างไร | ถ้าไม่ตั้ง |
+| Setting | How to set it | If unset |
 |---|---|---|
-| `resources.requests` | CPU และหน่วยความจำ จากค่าที่วัดตอนรันจริง ตัวจัดวางใช้ค่านี้เลือกเครื่อง | Pod อยู่ระดับ BestEffort ซึ่งถูกไล่ออกเป็นกลุ่มแรกเมื่อเครื่องขาดทรัพยากร |
-| `resources.limits.memory` | ตั้งเสมอ ค่าตั้งต้นของไฟล์นี้คือเท่ากับ request | แอปที่รั่วกินหน่วยความจำของเครื่องจนงานอื่นถูกไล่ |
-| `resources.limits.cpu` | เลือกโดยรู้ผล: เกินแล้วถูกหน่วง ไม่ถูกฆ่า เอกสารความปลอดภัยทางการให้ตั้งกับงานที่อ่อนไหว | (ทางเลือก) |
-| `startupProbe` | สำหรับแอปที่เริ่มช้า probe อีกสองตัวรอจนตัวนี้ผ่าน | แอปถูกรีสตาร์ทระหว่างที่ยังเริ่มไม่เสร็จ |
-| `livenessProbe` | ตรวจเฉพาะตัวกระบวนการเอง ไม่ผูกกับฐานข้อมูลหรือระบบอื่น | ถ้าผูก: ระบบปลายทางช้าทีเดียว kubelet รีสตาร์ททุก Pod พร้อมกัน เอกสารทางการเตือนว่า liveness ที่ตั้งผิดทำให้ล้มต่อเนื่องได้ |
-| `readinessProbe` | ตอบว่ารับงานได้ไหมตอนนี้ ไม่ผ่านแล้ว Pod ถูกถอดจากปลายทางของ Service โดยไม่ถูกรีสตาร์ท | คำขอถูกส่งให้ Pod ที่ยังไม่พร้อม |
-| `replicas` | สองขึ้นไปสำหรับงานที่ล่มไม่ได้ | เครื่องเดียวถูกถอด บริการหาย |
-| PodDisruptionBudget | จำกัดว่าการรบกวนที่ตั้งใจ (เช่นถอดเครื่องเพื่ออัปเกรด) ทำให้ Pod หายพร้อมกันได้กี่ตัว | การอัปเกรด cluster ถอด Pod ทุกตัวพร้อมกันได้ |
-| `strategy` | ค่าตั้งต้นคือ RollingUpdate ที่ `maxSurge` และ `maxUnavailable` อย่างละ 25% | (ใช้ค่าตั้งต้นได้) |
-| `terminationGracePeriodSeconds` | ยาวกว่างานที่ค้างนานที่สุดที่วัดได้ บวกเวลาของ `preStop` ถ้ามี ค่าตั้งต้นคือ 30 วินาที | งานที่ค้างนานกว่า 30 วินาทีถูกตัดกลางทาง |
-| image | อ้างด้วย digest แบบ sha256 หรืออย่างน้อย tag ที่ไม่ถูกเขียนทับ ห้าม `latest` | ไม่รู้ว่ารุ่นไหนรันอยู่ และถอยไปรุ่นก่อนไม่ได้ (`SHIP-15`, `SHIP-04`) |
-| label | ชุด `app.kubernetes.io/name` `instance` `version` `component` `part-of` `managed-by` | เครื่องมือและคนเลือกของไม่ได้ |
-| `automountServiceAccountToken` | `false` ถ้าแอปไม่เรียก API ของ Kubernetes | ทุก Pod ถือ token ที่ไม่ได้ใช้ |
-| `securityContext` | ตามระดับ Restricted ในตัวอย่างข้างล่าง | container รันด้วย root และขอสิทธิ์เพิ่มได้ |
+| `resources.requests` | CPU and memory from values measured in real runs; the scheduler uses them to pick a node | the Pod is BestEffort, evicted first when a node runs short |
+| `resources.limits.memory` | always set; this file's default is equal to the request | a leaking app eats the node's memory until other workloads are evicted |
+| `resources.limits.cpu` | choose knowing the effect: exceeding it throttles, it does not kill. The official security docs recommend it for sensitive workloads | (optional) |
+| `startupProbe` | for slow-starting apps; the other two probes wait until this passes | the app is restarted before it finishes starting |
+| `livenessProbe` | checks only the process itself, not the database or other systems | if coupled: one slow downstream and kubelet restarts every Pod at once. The official docs warn that a misconfigured liveness probe can cause cascading failure |
+| `readinessProbe` | answers "can it take work now?"; failing removes the Pod from the Service's endpoints without restarting it | requests go to Pods that are not ready |
+| `replicas` | two or more for workloads that must not go down | one drained node and the service is gone |
+| PodDisruptionBudget | limits how many Pods a voluntary disruption (e.g. draining a node for upgrade) may take down at once | a cluster upgrade can take down every Pod at once |
+| `strategy` | default is RollingUpdate with `maxSurge` and `maxUnavailable` at 25% each | (the default is fine) |
+| `terminationGracePeriodSeconds` | longer than the longest measured in-flight work, plus `preStop` time if any. Default 30 seconds | work running longer than 30 seconds is cut off |
+| image | reference by sha256 digest, or at least a tag that is never overwritten. Do not use `latest` | you cannot tell which version runs, and cannot roll back to the previous one (`SHIP-15`, `SHIP-04`) |
+| labels | the set `app.kubernetes.io/name` `instance` `version` `component` `part-of` `managed-by` | tools and people cannot select resources |
+| `automountServiceAccountToken` | `false` if the app does not call the Kubernetes API | every Pod carries a token it does not use |
+| `securityContext` | the Restricted level, as in the example below | containers run as root and can gain privileges |
 
-PodDisruptionBudget กันได้เฉพาะการรบกวนที่ตั้งใจ เครื่องตายเองกันไม่ได้ แต่ยังถูกนับรวมในงบ
+A PodDisruptionBudget only guards against voluntary disruptions. It cannot stop a node dying on its
+own, but such losses still count against the budget.
 
-Pod ที่ทุก container ตั้ง request เท่ากับ limit ทั้ง CPU และหน่วยความจำ ได้ระดับ Guaranteed ซึ่งถูกไล่เป็นกลุ่มสุดท้าย
-ตั้งไม่ครบได้ Burstable ไม่ตั้งเลยได้ BestEffort
+A Pod where every container sets requests equal to limits for both CPU and memory is Guaranteed,
+evicted last. Partly set is Burstable; nothing set is BestEffort.
 
 ```yaml
 apiVersion: apps/v1
@@ -112,7 +130,7 @@ spec:
         app.kubernetes.io/part-of: wms
     spec:
       automountServiceAccountToken: false
-      terminationGracePeriodSeconds: 45        # มากกว่างานที่ค้างนานสุดที่วัดได้
+      terminationGracePeriodSeconds: 45        # longer than the longest measured in-flight work
       securityContext:
         runAsNonRoot: true
         seccompProfile:
@@ -124,7 +142,7 @@ spec:
             - name: http
               containerPort: 8080
           resources:
-            requests: { cpu: 250m, memory: 512Mi }   # จากค่าที่วัด ไม่ใช่ค่าที่ลอกมา
+            requests: { cpu: 250m, memory: 512Mi }   # from measurement, not copied
             limits:   { memory: 512Mi }
           startupProbe:
             httpGet: { path: /health/started, port: http }
@@ -150,55 +168,81 @@ spec:
       app.kubernetes.io/name: goods-receipt-api
 ```
 
-ตัวเลขในตัวอย่างเป็นที่วางค่า ทุกตัวต้องมาจากการวัดของระบบจริง ตัวอย่างนี้ยังไม่ได้ลองกับ cluster จริงโดยผู้เขียน
-`readOnlyRootFilesystem` ไม่อยู่ในระดับใดของ Pod Security Standards เพิ่มได้เป็นการกันอีกชั้นเมื่อแอปไม่เขียนดิสก์ของตัวเอง
+The numbers in the example are placeholders; each must come from measuring the real system. The
+author has not tried this example on a real cluster. `readOnlyRootFilesystem` is not part of any
+Pod Security Standards level; add it as an extra layer when the app does not write to its own disk.
 
-**ลำดับตอน Pod ถูกปิด** ตามหน้า Pod Termination ของเอกสารทางการ
+**Pod shutdown order**, per the Pod Termination page of the official docs:
 
-1. Pod ถูกสั่งลบ ช่วงผ่อนผันเริ่มนับ ค่าตั้งต้นคือ 30 วินาที
-2. container ที่มี hook `preStop` kubelet รัน hook ก่อน และ hook ต้องจบก่อนจึงจะส่งสัญญาณ TERM ได้
-   ช่วงผ่อนผันเริ่มนับก่อน hook ทำงาน เวลาของ hook จึงกินช่วงผ่อนผันไปด้วย ถ้า hook ยังไม่จบเมื่อครบช่วง kubelet ขอต่อเวลาครั้งเดียว 2 วินาที
-3. kubelet ส่ง TERM ให้ process หมายเลข 1 ของทุก container หลาย container ได้สัญญาณต่างเวลากันและไม่มีลำดับ
-4. ในเวลาเดียวกับที่ kubelet เริ่มปิด control plane ประเมินการถอด Pod ออกจาก EndpointSlice ของ Service
-   ปลายทางที่กำลังปิดไม่ถูกลบทันที แต่ค่า `ready` เป็น `false` เสมอ ตัวกระจายงานจึงไม่ส่งงานปกติมาให้ ส่วนค่า `serving` บอกว่ายังรับงานได้จริงไหม ไว้ใช้ระบายการเชื่อมต่อ
-5. ครบช่วงผ่อนผันแล้วยังมี container รันอยู่ จะได้ KILL
+1. The Pod is deleted and the grace period starts. Default 30 seconds.
+2. For containers with a `preStop` hook, kubelet runs the hook first, and the hook must finish
+   before TERM is sent. The grace period starts before the hook runs, so the hook's time comes out
+   of it. If the hook has not finished when the period ends, kubelet grants a one-time 2-second
+   extension.
+3. kubelet sends TERM to process 1 of every container. Containers may receive it at different times
+   and in no set order.
+4. At the same time as kubelet starts shutting down, the control plane evaluates removing the Pod
+   from the Service's EndpointSlice. A terminating endpoint is not removed immediately, but its
+   `ready` is always `false`, so load balancers stop sending it normal traffic. `serving` says
+   whether it can still actually take requests, for draining connections.
+5. Containers still running when the grace period ends get KILL.
 
-ข้อ 2 ถึง 4 เกิดคู่ขนานกัน คำขอใหม่จึงยังมาถึง Pod ได้ชั่วครู่หลังได้ TERM แอปต้องรับคำขอเหล่านั้นต่อจนจบตามสัญญาข้อ TERM ในข้อ 1
-ถ้าวัดแล้วยังเห็นคำขอล้มตอนขึ้นรุ่น ให้เพิ่มการหน่วงใน `preStop` และยืด `terminationGracePeriodSeconds` ให้ครอบ ค่าที่หน่วงเป็นข้อเสนอของผู้เขียน เอกสารที่อ่านไม่ได้กำหนดตัวเลข
+Steps 2 to 4 happen in parallel, so new requests can still reach the Pod briefly after TERM. The
+app must keep serving them to completion, per the TERM item in step 1. If measurement still shows
+requests failing during rollout, add a delay in `preStop` and lengthen
+`terminationGracePeriodSeconds` to cover it. The delay is the author's suggestion; the docs read do
+not set a number.
 
-**ขยายจำนวน Pod อัตโนมัติและการกระจาย**
+**Autoscaling and spreading**
 
-- HorizontalPodAutoscaler คำนวณจำนวนที่ต้องการจากจำนวนปัจจุบัน คูณ ค่าที่วัดได้ หาร ค่าเป้า แล้วปัดขึ้น ตรวจทุก 15 วินาทีเป็นค่าตั้งต้น
-  ไม่ขยับเมื่ออัตราส่วนห่างจาก 1 ไม่เกิน 0.1 และรอ 5 นาทีก่อนลดจำนวน
-- เป้าแบบร้อยละของ CPU คิดจาก `resources.requests` container ที่ไม่ตั้ง request ทำให้ตัวเลขของ Pod นั้นไม่ถูกนิยาม และตัวขยายไม่ทำอะไรกับตัวเลขนั้น
-- เมื่อเปิด HorizontalPodAutoscaler ให้เอา `spec.replicas` ออกจาก manifest ไม่อย่างนั้นทุกครั้งที่ apply จำนวน Pod ถูกดึงกลับไปค่าในไฟล์
-  เอกสารเตือนว่าการเอาออกอาจทำให้จำนวน Pod ลดลงครั้งหนึ่ง เพราะค่าตั้งต้นของ `replicas` คือ 1 และให้วิธีเอาออกที่เลี่ยงเรื่องนี้ไว้
-- การกระจายข้ามเครื่องหรือโซนใช้ `topologySpreadConstraints` ซึ่งมี `maxSkew` `topologyKey` และ `whenUnsatisfiable`
-  ค่าตั้งต้นของตัวหลังคือ `DoNotSchedule` อีกค่าคือ `ScheduleAnyway` เอกสารระบุว่าไม่รับประกันว่ายังกระจายตามเงื่อนไขหลัง Pod ถูกเอาออก การลดจำนวนจึงทำให้เอียงได้
+- HorizontalPodAutoscaler computes the desired count as current replicas × measured value ÷ target
+  value, rounded up, checked every 15 seconds by default. It does nothing when the ratio is within
+  0.1 of 1, and waits 5 minutes before scaling down.
+- A CPU percentage target is based on `resources.requests`. A container with no request leaves that
+  Pod's figure undefined, and the autoscaler takes no action on it.
+- When you enable a HorizontalPodAutoscaler, remove `spec.replicas` from the manifest; otherwise
+  every apply pulls the Pod count back to the file's value. The docs warn that removing it can drop
+  the Pod count once, because `replicas` defaults to 1, and give a way to remove it that avoids
+  this.
+- Spread across nodes or zones with `topologySpreadConstraints`, which has `maxSkew`,
+  `topologyKey` and `whenUnsatisfiable`. The latter defaults to `DoNotSchedule`; the other value is
+  `ScheduleAnyway`. The docs state there is no guarantee the constraint still holds after Pods are
+  removed, so scaling down can leave the spread skewed.
 
-**งานที่รันแล้วจบ**
+**Run-to-completion workloads**
 
-- Job: `restartPolicy` ใช้ได้เฉพาะ `Never` หรือ `OnFailure` · `backoffLimit` ตั้งต้นที่ 6 · `activeDeadlineSeconds` มีผลเหนือ `backoffLimit` ·
-  เอกสารแนะนำให้ตั้ง `ttlSecondsAfterFinished` เพื่อให้ Job ที่จบแล้วถูกเก็บกวาด
-- CronJob สร้าง Job ประมาณหนึ่งครั้งต่อรอบ เอกสารระบุว่าบางสถานการณ์สร้างสองครั้งหรือไม่สร้างเลย งานจึงต้องรันซ้ำแล้วได้ผลเท่าเดิมตามสัญญาในข้อ 1
-- `concurrencyPolicy` มี `Allow` ซึ่งเป็นค่าตั้งต้น `Forbid` และ `Replace` งานที่ห้ามซ้อนกันต้องตั้งเอง
-- เขตเวลาตั้งที่ `.spec.timeZone` ถ้าไม่ตั้ง ตารางเวลาถูกตีความตามเขตเวลาของ kube-controller-manager การใส่ `TZ` หรือ `CRON_TZ` ในตารางเวลาไม่รองรับ
-- พลาดเกิน 100 รอบ ตัวควบคุมบันทึกคำเตือนแล้วเริ่มเฉพาะรอบล่าสุด รอบก่อนหน้าไม่ถูกรันย้อนหลัง
-- ประวัติที่เก็บตั้งต้นคือ Job ที่สำเร็จ 3 ตัวและที่ล้มเหลว 1 ตัว
+- Job: `restartPolicy` may only be `Never` or `OnFailure` · `backoffLimit` defaults to 6 ·
+  `activeDeadlineSeconds` takes precedence over `backoffLimit` · the docs recommend setting
+  `ttlSecondsAfterFinished` so finished Jobs are cleaned up.
+- A CronJob creates a Job about once per schedule. The docs state that in some situations it creates
+  two or none, so the work must be safe to re-run per the contract in step 1.
+- `concurrencyPolicy` is `Allow` (the default), `Forbid` or `Replace`. Work that must not overlap
+  has to set it.
+- Set the time zone in `.spec.timeZone`. If unset, the schedule is interpreted in
+  kube-controller-manager's time zone. `TZ` or `CRON_TZ` inside the schedule is not supported.
+- After more than 100 missed schedules the controller logs a warning and starts only the most
+  recent one; earlier ones are not run retroactively.
+- History kept by default: 3 successful Jobs and 1 failed Job.
 
-### 3. config และความลับ
+### 3. Config and secrets
 
-- ค่าที่ไม่ลับอยู่ใน ConfigMap ค่าที่ลับอยู่ใน Secret ห้ามสลับ
-- Secret ถูกเก็บแบบ base64 และไม่ถูกเข้ารหัสใน etcd เป็นค่าตั้งต้น cluster ต้องเปิดการเข้ารหัสตอนเก็บ และจำกัดว่าใครอ่าน Secret ได้
-- ไฟล์ manifest ของ Secret ที่มีค่าจริง ห้ามเข้า repo (`SEC-02`) ทางที่เอกสารทางการแนะนำคือที่เก็บความลับภายนอก ต่อเข้ามาผ่าน Secrets Store CSI driver หรือเครื่องมือของทีมแพลตฟอร์ม
-- ห้ามพิมพ์ค่า config ที่มีความลับตอนเริ่ม (`CFG-06`)
-- เปลี่ยน config แล้วต้องรู้ว่า Pod ที่รันอยู่ได้ค่าใหม่เมื่อไหร่ ทางที่ตรวจได้คือให้การเปลี่ยน config เป็นการขึ้นรุ่นใหม่ผ่าน pipeline เหมือนโค้ด
+- Non-secret values go in a ConfigMap, secret values in a Secret. Do not mix them up.
+- Secrets are stored base64-encoded and unencrypted in etcd by default. The cluster needs
+  encryption at rest enabled, and limits on who can read Secrets.
+- Secret manifests with real values stay out of the repo (`SEC-02`). The official docs recommend an
+  external secret store, connected through the Secrets Store CSI driver or the platform team's
+  tooling.
+- Do not print config containing secrets at startup (`CFG-06`).
+- After a config change, know when running Pods pick up the new value. The verifiable way is to
+  make a config change a new rollout through the pipeline, like code.
 
-### 4. เครือข่าย
+### 4. Networking
 
-- Pod คุยกันผ่าน Service ที่เลือก Pod ด้วย label ห้ามผูกกับ IP ของ Pod (`CFG-03`)
-- ทางเข้าจากนอก cluster: Gateway API (GatewayClass, Gateway, HTTPRoute) ซึ่งเอกสารทางการเรียกว่าเป็นตัวต่อจาก Ingress cluster ที่ใช้ Ingress อยู่แล้วให้ตามของเดิม
-- Pod ทุกตัวรับการเชื่อมต่อจากทุกที่เป็นค่าตั้งต้น ให้ทุก namespace มี NetworkPolicy ที่ปิดทั้งหมดก่อน แล้วเปิดเฉพาะเส้นที่ต้องใช้
+- Pods talk through a Service that selects Pods by label. Do not bind to Pod IPs (`CFG-03`).
+- Ingress from outside the cluster: Gateway API (GatewayClass, Gateway, HTTPRoute), which the
+  official docs call the successor to Ingress. Clusters already on Ingress keep what they have.
+- By default every Pod accepts connections from anywhere. Give every namespace a deny-all
+  NetworkPolicy first, then open only the paths needed.
 
 ```yaml
 apiVersion: networking.k8s.io/v1
@@ -210,124 +254,151 @@ spec:
   policyTypes: ["Ingress"]
 ```
 
-- NetworkPolicy มีผลเมื่อ cluster ใช้ network plugin ที่รองรับเท่านั้น ถ้าไม่รองรับ ไฟล์ถูกรับเข้าไปโดยไม่กันอะไรเลย ต้องทดสอบว่าเส้นที่ควรถูกปิดถูกปิดจริง (`AI-19`)
-- หน้าดูแลระบบและทางตรวจสุขภาพไม่เปิดสู่ภายนอก (`SEC-16`)
+- NetworkPolicy only takes effect when the cluster's network plugin supports it. Without support the
+  object is accepted and blocks nothing. Test that paths that should be closed really are closed
+  (`AI-19`).
+- Admin pages and health endpoints are not exposed outside (`SEC-16`).
 
-### 5. งานที่มีสถานะ
+### 5. Stateful workloads
 
-- ฐานข้อมูลของระบบงาน: ค่าตั้งต้นของไฟล์นี้คือใช้บริการฐานข้อมูลที่มีคนดูแล หรือเครื่องฐานข้อมูลเดิมที่อยู่นอก cluster การรันฐานข้อมูลใน cluster ต้องมีคนที่กู้ได้จริงและซ้อมแล้ว
-- ไฟล์ที่ผู้ใช้อัปโหลดไปอยู่ที่เก็บไฟล์ภายนอก ไม่อยู่ในดิสก์ของ Pod
-- งานที่มีสถานะซึ่งต้องรันใน cluster จริง ๆ ใช้ StatefulSet และต้องตอบได้ว่า backup อยู่ไหน กู้ครั้งล่าสุดเมื่อไหร่ (`SHIP-06`)
-- StatefulSet ต้องมี headless Service ที่ทีมสร้างเอง Pod ถูกสร้างตามลำดับจากตัวที่ 0 และถูกปิดย้อนลำดับ
-  การลบ StatefulSet ไม่รับประกันลำดับการปิด เอกสารให้ลดจำนวนเป็น 0 ก่อนลบ
-- volume ของ StatefulSet ไม่ถูกลบเมื่อ Pod หรือ StatefulSet ถูกลบ ต้องลบเอง พฤติกรรมนี้ปรับได้ที่ `persistentVolumeClaimRetentionPolicy` ซึ่งมี `whenDeleted` กับ `whenScaled`
-- volume ที่ถูกจัดสรรอัตโนมัติรับนโยบายคืนพื้นที่จาก StorageClass ซึ่งตั้งต้นเป็น `Delete` การลบ PersistentVolumeClaim จึงลบที่เก็บจริงไปด้วย
-  ข้อมูลที่หายไม่ได้ให้ใช้ StorageClass ที่ตั้งเป็น `Retain` นโยบาย `Recycle` ถูกเลิกใช้แล้ว
-- โหมดเข้าถึงของ volume มี `ReadWriteOnce` `ReadOnlyMany` `ReadWriteMany` และ `ReadWriteOncePod` เลือกตามจำนวนเครื่องและ Pod ที่ต้องเขียนพร้อมกัน
+- Business databases: this file's default is a managed database service, or the existing database
+  server outside the cluster. Running a database in the cluster needs someone who can actually
+  restore it and has rehearsed doing so.
+- User uploads go to external object storage, not the Pod's disk.
+- Stateful workloads that really must run in the cluster use a StatefulSet, and you must be able to
+  say where the backup is and when it was last restored (`SHIP-06`).
+- A StatefulSet needs a headless Service that the team creates. Pods are created in order from 0
+  and shut down in reverse order. Deleting a StatefulSet does not guarantee shutdown order; the docs
+  say to scale to 0 before deleting.
+- StatefulSet volumes are not deleted when the Pod or StatefulSet is deleted; you delete them
+  yourself. This is tunable with `persistentVolumeClaimRetentionPolicy`, which has `whenDeleted`
+  and `whenScaled`.
+- Dynamically provisioned volumes take the reclaim policy from the StorageClass, which defaults to
+  `Delete`, so deleting a PersistentVolumeClaim deletes the underlying storage too. For data that
+  must not be lost, use a StorageClass set to `Retain`. The `Recycle` policy is deprecated.
+- Volume access modes are `ReadWriteOnce`, `ReadOnlyMany`, `ReadWriteMany` and `ReadWriteOncePod`.
+  Choose by how many nodes and Pods must write at once.
 
-### 6. ขึ้นระบบและถอย
+### 6. Deploy and roll back
 
-ลำดับการขึ้นเป็นของ `delivery` ส่วนที่เฉพาะกับ Kubernetes มีเท่านี้
+The deployment sequence belongs to `delivery`. Only the Kubernetes-specific parts are here.
 
 ```
-□ manifest อยู่ใน repo ก่อนถูก apply และ pipeline เป็นทางเดียวที่ apply
-□ ดูผลต่างก่อน apply ด้วย  kubectl diff -f <ไฟล์>  รหัสออก 0 คือไม่ต่าง 1 คือมีผลต่าง มากกว่า 1 คือคำสั่งล้ม
-□ ให้ API server ตรวจโดยไม่บันทึกด้วย  kubectl apply --dry-run=server -f <ไฟล์>
-□ แยก environment ด้วย namespace หรือ cluster และ image ตัวเดียวกันวิ่งผ่านทุก environment     SHIP-14 SHIP-11
-□ รอผลด้วย  kubectl rollout status deployment/<ชื่อ>  คำสั่งนี้ออกด้วยรหัสไม่เป็นศูนย์เมื่อเกินเวลาที่กำหนด
-□ smoke test หลัง rollout ผ่าน และมีคนหรือการแจ้งเตือนเฝ้าช่วงแรก                         SHIP-13 SHIP-12
-□ ถอยด้วย  kubectl rollout undo deployment/<ชื่อ>  (เลือกรุ่นด้วย --to-revision=N) ซ้อมบน staging แล้ว   SHIP-04
-□ หลังถอยฉุกเฉิน แก้ไฟล์ใน repo ให้ตรงกับที่รันอยู่ทันที                                 SHIP-10
+□ manifests are in the repo before they are applied, and the pipeline is the only thing that applies
+□ diff before apply with  kubectl diff -f <file>  exit 0 = no difference, 1 = differences, >1 = the command failed
+□ have the API server validate without persisting:  kubectl apply --dry-run=server -f <file>
+□ separate environments by namespace or cluster, and the same image moves through every environment     SHIP-14 SHIP-11
+□ wait for the result with  kubectl rollout status deployment/<name>  it exits non-zero when the timeout passes
+□ smoke test passes after rollout, and a person or an alert watches the first period                 SHIP-13 SHIP-12
+□ roll back with  kubectl rollout undo deployment/<name>  (pick a revision with --to-revision=N), rehearsed on staging   SHIP-04
+□ after an emergency rollback, update the repo files to match what is running, immediately           SHIP-10
 ```
 
-- Deployment เก็บประวัติรุ่นไว้ตาม `revisionHistoryLimit` ซึ่งค่าตั้งต้นคือ 10
-- pipeline ที่ใช้ `kubectl diff` เป็นด่าน ต้องแยกรหัสออก 1 ออกจากรหัสที่มากกว่า 1 รหัส 1 แปลว่ามีของจะเปลี่ยน ซึ่งเป็นผลปกติของการขึ้นรุ่น
-- kubectl รองรับไฟล์ kustomization ตั้งแต่รุ่น 1.14 ดูผลที่ประกอบแล้วด้วย `kubectl kustomize <โฟลเดอร์>` และ apply ด้วย `kubectl apply -k <โฟลเดอร์>`
-- `rollout undo` ถอยได้เฉพาะ Pod ข้อมูลที่ migration เปลี่ยนไปแล้วไม่ถอยตาม (`SHIP-17`)
+- A Deployment keeps revision history per `revisionHistoryLimit`, default 10.
+- A pipeline that gates on `kubectl diff` must tell exit code 1 apart from codes above 1. Code 1
+  means there is something to change, which is the normal result of a rollout.
+- kubectl supports kustomization files since 1.14. View the rendered result with
+  `kubectl kustomize <dir>` and apply with `kubectl apply -k <dir>`.
+- `rollout undo` only rolls back Pods. Data a migration has changed does not roll back with it
+  (`SHIP-17`).
 
-### 7. มองเห็น
+### 7. Observability
 
-- log ออก stdout และถูกเก็บออกนอกเครื่อง Pod ที่ถูกแทนแล้ว log ในตัวหายไปด้วย (`OBS-10`)
-- ตัวเลขที่ต้องมีอย่างน้อย: จำนวนครั้งที่ container ถูกรีสตาร์ท การถูกฆ่าเพราะหน่วยความจำเกิน การถูกหน่วง CPU จำนวน Pod ที่พร้อมเทียบกับที่ขอ และตัวเลขทางธุรกิจของแอปเอง (`OBS-07`, `OBS-08`)
-- รหัสตามรอยของคำขอวิ่งผ่านทุก service (`OBS-06`)
-- container ที่ถูกรีสตาร์ทซ้ำเป็นสัญญาณให้สืบ ห้ามแก้ด้วยการเพิ่ม limit หรือยืดเวลา probe จนกว่าจะรู้เหตุ (`AI-14`)
+- Logs go to stdout and are shipped off the node. When a Pod is replaced, its local logs are gone
+  (`OBS-10`).
+- Minimum metrics: container restart count, OOM kills, CPU throttling, ready versus desired Pods,
+  and the app's own business metrics (`OBS-07`, `OBS-08`).
+- A request trace ID flows through every service (`OBS-06`).
+- A container that keeps restarting is a signal to investigate. Do not fix it by raising limits or
+  lengthening probe timings until you know the cause (`AI-14`).
 
-### 8. รั้วของ cluster
+### 8. Cluster guardrails
 
-ส่วนนี้เป็นงานของคนดูแล cluster ทีมแอปต้องรู้ว่ามีอะไรบ้าง เพราะรั้วเหล่านี้ทำให้ manifest ที่ตั้งไม่ครบถูกปฏิเสธ
+This is the cluster operators' job. App teams need to know what exists, because these guardrails
+reject manifests that are not fully set.
 
-| รั้ว | ตั้งอย่างไร |
+| Guardrail | How to set it |
 |---|---|
-| RBAC | สิทธิ์น้อยที่สุด ผูกในระดับ namespace ก่อนระดับ cluster ไม่ใช้ wildcard ไม่แจก `cluster-admin` และไม่เพิ่มใครเข้ากลุ่ม `system:masters` |
-| Pod Security Admission | ติด label `pod-security.kubernetes.io/<โหมด>: <ระดับ>` ที่ namespace โหมดมี `enforce` `audit` `warn` ระดับมี Privileged, Baseline, Restricted |
-| ResourceQuota และ LimitRange | โควตาต่อ namespace เมื่อมีโควตาของ CPU หรือหน่วยความจำ Pod ที่ไม่ระบุ requests/limits อาจถูกปฏิเสธ LimitRange ใส่ค่าตั้งต้นให้ได้ |
-| NetworkPolicy ปิดทั้งหมด | ทุก namespace ตามข้อ 4 |
-| การเข้ารหัส Secret ตอนเก็บ | เปิดที่ระดับ cluster ตามข้อ 3 |
+| RBAC | least privilege; bind at namespace level before cluster level; no wildcards; do not hand out `cluster-admin` and do not add anyone to the `system:masters` group |
+| Pod Security Admission | label the namespace `pod-security.kubernetes.io/<mode>: <level>`. Modes: `enforce`, `audit`, `warn`. Levels: Privileged, Baseline, Restricted |
+| ResourceQuota and LimitRange | per-namespace quotas. With a CPU or memory quota in place, Pods without requests/limits may be rejected; a LimitRange can fill in defaults |
+| deny-all NetworkPolicy | every namespace, per step 4 |
+| Secret encryption at rest | enabled at cluster level, per step 3 |
 
-ระดับ Restricted บังคับ `runAsNonRoot` · `allowPrivilegeEscalation: false` · ทิ้ง capability ทั้งหมด (เพิ่มกลับได้เฉพาะ `NET_BIND_SERVICE`) · seccomp แบบ `RuntimeDefault` หรือ `Localhost`
-ทางเริ่มที่ผู้เขียนแนะนำ: เปิด `warn` กับ `audit` ที่ระดับ Restricted ก่อน แก้ manifest จนไม่มีคำเตือน แล้วจึงเปิด `enforce`
+The Restricted level requires `runAsNonRoot` · `allowPrivilegeEscalation: false` · dropping all
+capabilities (only `NET_BIND_SERVICE` may be added back) · seccomp `RuntimeDefault` or `Localhost`.
+The author's suggested start: enable `warn` and `audit` at Restricted first, fix manifests until
+there are no warnings, then enable `enforce`.
 
 ---
 
-## agent ทำเองได้แค่ไหน
+## What the agent may do on its own
 
-ตารางนี้ขยายตารางของ `delivery` สำหรับ Kubernetes ทีมปรับได้ แต่ต้องเขียนฉบับที่ใช้ไว้ใน `AGENTS.md` และบังคับด้วย RBAC
+This table extends `delivery`'s table for Kubernetes. These are defaults: teams may adjust them,
+but write the version in use into `AGENTS.md` and enforce it with RBAC. An explicit instruction from
+the user overrides a cell for that task (see principal-engineer § Overrides).
 
-| ทำเองได้ | ต้องมีคนอนุมัติก่อน | ห้าม |
+| Does on its own | Needs human approval first | Does not do by default |
 |---|---|---|
-| เขียนและแก้ manifest, chart, pipeline | apply เข้า staging นอก pipeline | ถือ kubeconfig หรือ token ของ production |
-| ตรวจ manifest กับ schema และกติกาของทีม | ทุกการเปลี่ยนที่ไปถึง production | `kubectl edit` `patch` `delete` `scale` บน production โดยตรง |
-| apply และลองบน cluster ในเครื่อง | เพิ่ม operator, CRD หรือ chart ของคนอื่น (`AI-17`) | เข้าไปแก้ของใน Pod ที่รันอยู่ |
-| อ่านสถานะ log และ event ของ dev กับ staging ด้วยสิทธิ์อ่านอย่างเดียว | เปลี่ยน RBAC, NetworkPolicy, โควตา | ลด limit ปิด probe หรือลดระดับ Pod Security เพื่อให้ขึ้นผ่าน |
-| เสนอค่า requests/limits จากตัวเลขที่วัด | เปลี่ยน requests/limits ของ production | ลบ namespace, PersistentVolumeClaim หรือ Secret |
+| write and edit manifests, charts, pipelines | apply to staging outside the pipeline | hold a production kubeconfig or token |
+| validate manifests against schemas and team rules | any change that reaches production | `kubectl edit` `patch` `delete` `scale` directly on production |
+| apply and try on a local cluster | add operators, CRDs or third-party charts (`AI-17`) | change things inside a running Pod |
+| read status, logs and events in dev and staging with read-only access | change RBAC, NetworkPolicy, quotas | lower limits, disable probes or lower the Pod Security level to get a deploy through |
+| propose requests/limits from measured figures | change production requests/limits | delete namespaces, PersistentVolumeClaims or Secrets |
 
 ---
 
-## ยังไม่ได้ทำ หรือยังไม่ได้ตรวจ
+## Not done or not verified
 
-- **manifest ในไฟล์นี้ยังไม่เคยถูก apply กับ cluster จริง** เครื่องที่ใช้เขียนไม่มี kubectl และไม่มี cluster ในเครื่อง
-  สิ่งที่ตรวจแล้วมีแค่ว่า YAML อ่านได้และมีค่าครบตามตารางของข้อ 2 ก่อนใช้ให้รัน `kubectl apply --dry-run=server` กับ cluster ของทีม
-- ข้อเท็จจริงที่เพิ่มเมื่อ 2026-12-08 เทียบคำต่อคำกับไฟล์ Markdown ต้นฉบับของเอกสารทางการสาย `main` ซึ่งตามรุ่นล่าสุด
-  cluster ที่รันรุ่นเก่ากว่าอาจต่างออกไป ให้เปิดเอกสารของรุ่นที่ใช้
-- เอกสารที่อ่านไม่ได้กำหนดว่าต้องหน่วงใน `preStop` นานเท่าไร ค่าที่ใช้ต้องมาจากการวัดของระบบเอง
-- Helm ยังไม่ได้ตรวจ ไฟล์นี้ไม่เลือกระหว่าง Helm กับ Kustomize ให้ ใช้ตัวที่ทีมแพลตฟอร์มใช้อยู่
-- รายละเอียดของ HorizontalPodAutoscaler ที่ใช้ตัวเลขนอกเหนือจาก CPU และหน่วยความจำ และการขยายจำนวนเครื่อง ไม่อยู่ในชุดที่ตรวจ
+- **The manifests in this file have never been applied to a real cluster.** The machine used to
+  write it had no kubectl and no local cluster. All that was checked is that the YAML parses and
+  carries every setting in step 2's table. Before use, run `kubectl apply --dry-run=server` against
+  your team's cluster.
+- Facts added on 2026-12-08 were compared word for word with the Markdown source of the official
+  docs on the `main` branch, which tracks the latest release. Clusters on older versions may differ;
+  open the docs for your version.
+- The docs read do not say how long a `preStop` delay should be. The value must come from measuring
+  your own system.
+- Helm has not been checked. This file does not choose between Helm and Kustomize; use what your
+  platform team uses.
+- HorizontalPodAutoscaler details for metrics other than CPU and memory, and node autoscaling, are
+  outside the verified set.
 
 ---
 
-## ปรับตามขนาด
+## Scale to size
 
-| สถานการณ์ | อย่างน้อยต้องมี |
+| Situation | Minimum |
 |---|---|
-| ยังไม่ใช้ Kubernetes | ขั้นที่ 0 และข้อ 1 |
-| ลองบน cluster ในเครื่องหรือ dev | ข้อ 1 ข้อ 2 และ manifest อยู่ใน repo |
-| ขึ้น cluster ที่ทีมแพลตฟอร์มดูแล | ข้อ 1 ถึง 7 และรู้ว่ารั้วในข้อ 8 ตั้งไว้อย่างไร |
-| ดูแล cluster เอง | ครบแปดข้อ และมีคนรับผิดชอบการอัปเกรด cluster |
+| not using Kubernetes | step 0 and step 1 |
+| trying on a local or dev cluster | steps 1, 2, and manifests in the repo |
+| deploying to a cluster a platform team runs | steps 1 to 7, and knowing how step 8's guardrails are set |
+| running the cluster yourself | all eight steps, and someone responsible for cluster upgrades |
 
 ---
 
-## ผลลัพธ์ที่ต้องส่ง
+## Output
 
 ```
-ต้องใช้ไหม:      <ใช้ เพราะ <หลักฐาน>>   หรือ   <ยังไม่ใช้ · สัญญาณที่จะกลับมาคิดใหม่>
-สัญญาของแอป:     <ผ่านกี่ข้อจากแปด> · ข้อที่ยังไม่ผ่าน: <รายการ>
-manifest:        <ไฟล์> · requests/limits มาจาก <การวัดไหน> · QoS <ระดับ>
-probe:           startup <มี/ไม่มี> · liveness ตรวจ <อะไร> · readiness ตรวจ <อะไร>
-ความปลอดภัย:      Pod Security <ระดับ + โหมด> · NetworkPolicy <มี + ทดสอบแล้วว่ากันจริง / ยังไม่ทดสอบ>
-ถอย:            <คำสั่ง> · ซ้อมเมื่อ <วันที่> → <ผล>
-ลองแล้วที่:        <cluster ในเครื่อง | dev | staging | ยังไม่ได้ลอง>
-ข้อที่เปิดเอกสารรุ่นจริงแล้ว: <รายการ>
+need it?:        <yes, because <evidence>>   or   <not yet · signals that would reopen it>
+app contract:    <N of 8 passed> · not yet passing: <list>
+manifest:        <file> · requests/limits from <which measurement> · QoS <class>
+probes:          startup <yes/no> · liveness checks <what> · readiness checks <what>
+security:        Pod Security <level + mode> · NetworkPolicy <present + tested to block / not tested>
+rollback:        <command> · rehearsed on <date> → <result>
+tried on:        <local cluster | dev | staging | not tried>
+items checked against the real version's docs: <list>
 ```
 
 ---
 
-## เกี่ยวข้องกับอะไรบ้าง
+## Related
 
-| เรื่อง | ไปดูที่ |
+| Topic | See |
 |---|---|
-| ต้องมี Kubernetes ไหม เทียบกับความซับซ้อนชนิดอื่น | `system-design` ตารางหลักฐาน |
-| ลำดับการขึ้นระบบ การอนุมัติ และ runbook | `delivery` |
-| ตัวตน ความลับ และ supply chain นอกเหนือจากรั้วของ cluster | `security` |
-| เปลี่ยน schema ระหว่างที่สองรุ่นรันพร้อมกัน | `data-migration` |
-| หลักฐานว่าสิ่งที่ตั้งทำงานจริง | `proof` |
-| ลิงก์เอกสารทางการที่ใช้ตรวจ | [`docs/industry-practices.md`](../../docs/industry-practices.md) |
+| whether you need Kubernetes, compared with other kinds of complexity | `system-design` evidence table |
+| deployment order, approval and runbooks | `delivery` |
+| identity, secrets and supply chain beyond cluster guardrails | `security` |
+| changing schema while two versions run side by side | `data-migration` |
+| evidence that what you set actually works | `proof` |
+| links to the official docs used for checking | [`docs/industry-practices.md`](../../docs/industry-practices.md) |

@@ -1,206 +1,242 @@
 ---
 name: document-craft
 description: >
-  วิธีทำเอกสารที่คนต้องอ่าน กรอก พิมพ์ หรือเซ็น ให้ออกมาเหมือนคนที่ใส่ใจทำ —
-  ฟอร์ม PDF ใบกำกับ ใบรับรอง หนังสือ รายงานสำหรับพิมพ์ และไฟล์ส่งออก
-  เริ่มจากคนใช้และเอกสารจริงที่ใช้อยู่ วางโครงหน้า จัดตัวอักษรไทย ออกแบบช่องกรอกและตาราง
-  ใส่ข้อมูลควบคุมเอกสาร แล้วเรนเดอร์ออกมาเปิดดูทีละหน้าด้วยข้อมูลสุดขอบ
-  ใช้เมื่อจะสร้างหรือแก้ฟอร์ม เทมเพลต PDF/Word/Excel รายงานที่พิมพ์ หรือเอกสารทางการใด ๆ
+  Make documents people read, fill in, print or sign look cared for: PDF forms, invoices,
+  certificates, reports, exports. Start from users and real documents, lay out pages, handle
+  non-Latin scripts, design fields and tables, add document control, render and inspect every page
+  with edge cases. Load when making or changing a form, document template, print report or formal
+  document.
 license: MIT
 ---
 
-# document-craft — เอกสารที่คนรับแล้วเซ็นได้เลย
+# document-craft — documents the recipient can sign straight away
 
-คนตัดสินเอกสารด้วยตาก่อนอ่าน ตัวเลขที่ถูกทุกหลักแต่เยื้องแนว หรือที่อยู่ที่ถูกตัดกลางคำ
-ทำให้ผู้อ่านสงสัยตัวเลขทั้งหน้า และเอกสารที่ออกจากระบบเป็นสิ่งเดียวที่คนนอกองค์กรได้เห็นจากงานของคุณ
+See principal-engineer § Overrides.
 
-agent สร้างเอกสารด้วยการเขียนโค้ดที่ผลิต PDF แล้วหยุดเมื่อโค้ดรันผ่าน โดยไม่เคยเปิดไฟล์ที่ได้
-สระลอย ตัวหนังสือล้นช่อง ตารางขาดกลางแถว และยอดรวมที่ไปโผล่หน้าใหม่ลำพัง จึงไปถึงมือผู้ใช้
+People judge a document with their eyes before they read it. Numbers that are right to the last digit
+but misaligned, or an address cut off mid-word, make the reader doubt every number on the page. And
+the documents a system produces are often the only part of your work people outside the organisation
+ever see.
 
-หมวด `FILE` ในแคตตาล็อกคุมที่มาของตัวเลขและการทำงานของ export ไฟล์นี้คุมสิ่งที่ตาเห็น
+Agents build documents by writing code that produces a PDF, then stop once the code runs, without
+ever opening the file. That is how misplaced diacritics, text overflowing its box, tables split
+mid-row and a grand total stranded alone on a new page reach users.
 
----
-
-## กฎเหล็ก: ห้ามส่งเอกสารที่ยังไม่ได้เรนเดอร์แล้วเปิดดูทุกหน้า
-
-"สร้างไฟล์สำเร็จ" กับ "เอกสารถูก" เป็นคนละเรื่อง ทุกเทมเพลตที่สร้างหรือแก้ต้องผ่านขั้นที่ 9
-คือเรนเดอร์ด้วยข้อมูลหลายชุด แปลงเป็นภาพ แล้วดูทีละหน้า (`AI-05`)
-ถ้าเครื่องมือที่มีเปิดดูไม่ได้ ให้รายงานตามนั้น และส่งไฟล์ตัวอย่างให้คนดูแทน ห้ามเขียนว่าตรวจแล้ว
-
-## กฎเหล็กข้อสอง: ถ้อยคำและรายการที่กฎหมายหรือหน่วยงานกำหนด ห้ามเดา
-
-ใบกำกับภาษี หนังสือรับรอง สัญญา แบบฟอร์มของหน่วยงานรัฐ มีรายการและถ้อยคำที่ถูกกำหนดจากภายนอก
-ถ้าไม่มีต้นแบบหรือคนยืนยัน ให้ถามตาม Ask Gate ของ `principal-engineer` (`AI-06`)
+The `FILE` category in the catalog covers where numbers come from and how exports work. This file
+covers what the eye sees.
 
 ---
 
-## ขั้นตอน — สิบขั้น
+## Core rule: do not ship a document you have not rendered and looked at, page by page
 
-### 1. รู้จักคนใช้และวิธีใช้
+"File generated" and "document correct" are different things. Every template you create or change goes
+through step 9: render with several data sets, convert to images, and look at each page (`AI-05`).
+If your tools cannot show you the result, say so and send sample files for a person to check. Do not
+write that it was checked.
 
-| คำถาม | เปลี่ยนการออกแบบอย่างไร |
+## Second core rule: do not guess wording or items that law or an authority prescribes
+
+Tax invoices, certificates, contracts and government forms have items and wording set from outside.
+Without a reference copy or someone to confirm, ask per the Ask Gate in `principal-engineer`
+(`AI-06`).
+
+---
+
+## The ten steps
+
+### 1. Know the users and how they use it
+
+| Question | How it changes the design |
 |---|---|
-| ใครกรอก กรอกด้วยมือหรือพิมพ์ | ขนาดช่อง เส้นบรรทัด ชนิดของฟิลด์ |
-| ใครอ่าน อ่านเพื่อหาอะไร | สิ่งที่เขาหาต้องอยู่ที่เดิมทุกฉบับ และเห็นก่อนอย่างอื่น |
-| พิมพ์ไหม ขาวดำหรือสี กระดาษอะไร | ระยะขอบ ความหนาเส้น ห้ามใช้สีเป็นสัญญาณเดียว |
-| มีลายเซ็นหรือตราประทับไหม กี่คน | ที่ว่างและลำดับของช่องเซ็น |
-| เก็บกี่ปี ส่งต่อให้ใคร | รูปแบบไฟล์ (ดูตารางท้ายไฟล์) |
-| มีแบบที่หน่วยงานภายนอกบังคับไหม | ถ้ามี ทำตามแบบนั้นทุกจุด |
+| Who fills it in, by hand or by typing? | Field size, ruled lines, field types |
+| Who reads it, looking for what? | What they look for sits in the same place on every copy and is seen first |
+| Printed? Black and white or colour? What paper? | Margins, line weight; never use colour as the only signal |
+| Signatures or stamps? How many? | Space and order of signature blocks |
+| How long is it kept, and who is it passed to? | File format (see the table at the end) |
+| Does an outside authority mandate a layout? | If so, follow it at every point |
 
-### 2. หาเอกสารจริงที่ใช้อยู่
+### 2. Find the real documents in use
 
-ขอตัวอย่างของเดิมก่อน ไม่ว่าจะเป็นกระดาษ Excel หรือไฟล์จากระบบเก่า มันคือ spec ที่แม่นที่สุด
-คงลำดับช่อง ถ้อยคำ และตำแหน่งของสิ่งสำคัญไว้ตามเดิม เว้นแต่ถูกสั่งให้เปลี่ยน
-คนที่กรอกแบบเดิมมาห้าปีจำตำแหน่งด้วยมือ การย้ายช่องโดยไม่มีเหตุผลทำให้เขากรอกผิด
+Ask for an existing example first, whether paper, a spreadsheet or output from an old system. It is
+the most precise spec you will get. Keep the field order, wording and position of key items as they
+are, unless told to change them. Someone who has filled in the same form for five years finds fields
+by muscle memory; moving a field without reason makes them fill it in wrong.
 
-ไม่มีของเดิม ให้ขอตัวอย่างเอกสารชนิดเดียวกันจากองค์กรนั้น เพื่อรู้หัวกระดาษ ฟอนต์ และถ้อยคำที่ใช้กันอยู่
+With no existing document, ask for an example of the same kind of document from that organisation, to
+learn the letterhead, fonts and wording already in use.
 
-### 3. วางโครงหน้า
+### 3. Lay out the page
 
-ค่าตั้งต้นข้างล่างใช้เมื่อองค์กรไม่มีมาตรฐานของตัวเอง **ถ้ามี มาตรฐานขององค์กรชนะเสมอ**
+The defaults below apply when the organisation has no standard of its own. **If it has one, the
+organisation's standard wins.**
 
-- กระดาษ A4 แนวตั้ง 210 × 297 มม. (ISO 216) แนวนอนเฉพาะตารางที่กว้างจริง
-- ระยะขอบไม่ต่ำกว่า 15 มม. ทุกด้าน ด้านที่เจาะเข้าแฟ้มเผื่อ 20-25 มม.
-- วางทุกอย่างบนกริดเดียว ขอบซ้ายของทุกบล็อกตรงกัน ระยะห่างระหว่างบล็อกมีไม่เกินสามค่า
-- ลำดับจากบนลงล่างคงที่: หัวเอกสาร (โลโก้ ชื่อเอกสาร เลขที่ วันที่) → คู่กรณี → รายการ → สรุปยอด → หมายเหตุและเงื่อนไข → ลายเซ็น → ท้ายหน้า
-- สิ่งที่คนหาบ่อยสุด (เลขที่เอกสาร ยอดรวม วันครบกำหนด) อยู่มุมที่ตาไปถึงก่อน และเด่นกว่าอย่างอื่นหนึ่งระดับ
+- A4 portrait, 210 × 297 mm (ISO 216), or the local standard size (e.g. US Letter). Landscape only for
+  tables that are genuinely wide.
+- Margins of at least 15 mm on every side; 20-25 mm on the side that gets punched for a binder.
+- Put everything on one grid. Left edges of all blocks line up; use no more than three spacing values
+  between blocks.
+- Fixed top-to-bottom order: header (logo, document title, number, date) → parties → line items →
+  totals → notes and terms → signatures → footer.
+- What people look for most (document number, total, due date) sits where the eye lands first and is
+  one level more prominent than everything else.
 
-### 4. ตัวอักษร ตัวเลข และวันที่
+### 4. Type, numbers and dates
 
-**ฟอนต์**
-- ฟอนต์ตระกูลเดียวทั้งเอกสาร ขนาดไม่เกินสามระดับ ใช้น้ำหนักตัวอักษรสร้างลำดับความสำคัญ
-- ฟอนต์ต้องมีตัวอักษรไทยครบและ **ฝังลงในไฟล์** เปิดบนเครื่องที่ไม่มีฟอนต์นั้นแล้วต้องเหมือนเดิม
-- ขนาดเนื้อความที่อ่านสบายเมื่อพิมพ์: ฟอนต์ไทยที่ตัวเล็กอย่าง TH Sarabun ใช้ 14-16 พอยต์ (หนังสือราชการใช้ 16) ฟอนต์ทั่วไปใช้ 10-11 พอยต์
+**Fonts**
+- One font family for the whole document, no more than three sizes. Use weight to build hierarchy.
+- The font must cover every script the document uses and be **embedded in the file**. Opened on a
+  machine without that font, it must look the same.
+- Comfortable printed body size: 10-11 pt for most fonts. Some fonts for non-Latin scripts have a small
+  x-height and need more; for example, the Thai font TH Sarabun is set at 14-16 pt (Thai government
+  letters use 16).
 
-**ภาษาไทย** สามเรื่องที่ไลบรารีสร้าง PDF จำนวนมากทำผิด ต้องดูด้วยตาทุกครั้ง
-- สระบน สระล่าง และวรรณยุกต์ซ้อนอยู่ถูกที่ ไม่ลอยและไม่ทับกัน ลองคำว่า "ที่ น้ำ ปั๊ม กี่ ผู้ ญี่ปุ่น"
-- ตัดบรรทัดที่ขอบคำ ไม่ตัดกลางคำ และไม่ขึ้นบรรทัดใหม่ด้วย "ๆ" หรือ "ฯ"
-- ระยะบรรทัดพอให้สระซ้อนสองชั้นไม่ชนบรรทัดบน
+**Non-Latin scripts (e.g. Thai, Arabic, CJK)** — many PDF libraries get these wrong, so check by eye
+every time.
+- Combining marks (vowels above and below, tone marks, diacritics) sit in the right place, neither
+  floating nor overlapping. Test with words that stack several marks. Joined scripts such as Arabic
+  render connected letterforms and right-to-left runs in the right order.
+- Line breaks fall at word boundaries, never mid-word, even in scripts written without spaces between
+  words (Thai, CJK), which need a dictionary-based or script-aware line breaker. Follow the script's
+  rules for characters that may not start a line (e.g. Thai repetition and abbreviation marks, CJK
+  closing punctuation).
+- Line height leaves room for stacked marks without touching the line above.
 
-**ตัวเลข**
-- ชิดขวา หลักตรงกันทั้งคอลัมน์ มีจุลภาคคั่นหลักพัน เงินมีทศนิยมสองตำแหน่งเสมอ
-- หน่วยและสกุลเงินบอกครั้งเดียวที่หัวคอลัมน์
-- ค่าว่างกับศูนย์แสดงต่างกัน ("-" กับ "0.00") ค่าติดลบใช้รูปแบบเดียวทั้งเอกสาร
-- จำนวนเงินเป็นตัวหนังสือ ("หนึ่งพันสองร้อยบาทถ้วน") มาจากฟังก์ชันที่มีเทส ห้ามพิมพ์เอง
+**Numbers**
+- Right-aligned, digits lined up down the column, thousands separators, money always with two
+  decimal places (or the currency's minor unit).
+- State units and currency once, in the column header.
+- Show blank and zero differently ("-" vs "0.00"). Use one format for negatives throughout.
+- Amounts in words (e.g. "One thousand two hundred dollars only") come from a tested function, never
+  typed by hand.
 
-**วันที่**
-- เอกสารสำหรับผู้อ่านไทยใช้รูปเต็ม "8 ธันวาคม 2569" ระบบปีเดียวทั้งเอกสาร ห้ามปน พ.ศ. กับ ค.ศ.
-- ชื่อไฟล์และข้อมูลที่เครื่องอ่านใช้ ISO 8601 `2026-12-08`
-- วันที่บนเอกสารคือวันของเอกสาร ไม่ใช่วันที่กดพิมพ์ ถ้าต้องมีทั้งสอง ให้เขียนกำกับว่าอันไหนคืออะไร (หมวด `TIME`)
+**Dates**
+- Documents for people use the readers' customary full form (e.g. "8 December 2026"). Use one calendar
+  system per document; do not mix eras (e.g. Thailand's Buddhist Era with the Gregorian calendar).
+- File names and machine-read data use ISO 8601 `2026-12-08`.
+- The date on a document is the document's date, not the print date. If both are needed, label which
+  is which (category `TIME`).
 
-### 5. ช่องกรอก
-
-```
-□ label อยู่ตำแหน่งเดียวกันทุกช่อง (เหนือช่อง หรือซ้ายของช่อง) ไม่สลับ
-□ ช่องที่เขียนด้วยมือ สูงราว 8 มม. ขึ้นไป และยาวพอสำหรับค่าที่ยาวที่สุดที่เป็นไปได้
-□ บอกรูปแบบที่ต้องการไว้ที่ช่อง: วว/ดด/ปปปป · หน่วย · จำนวนหลัก
-□ ช่องบังคับมีเครื่องหมาย และมีคำอธิบายเครื่องหมายนั้น
-□ ช่องเลือก: □ ขนาดพอติ๊กด้วยปากกา ตัวเลือกครบ และมี "อื่น ๆ ระบุ ____" เมื่อรายการไม่ปิด
-□ จัดกลุ่มตามคนกรอก: ส่วนของผู้ขอ · ส่วนของผู้อนุมัติ · "สำหรับเจ้าหน้าที่"
-□ ช่องเซ็น: เส้น + (ชื่อตัวบรรจง) + ตำแหน่ง + วันที่ เรียงตามลำดับการอนุมัติจริง
-□ PDF ที่กรอกบนจอ: ชื่อฟิลด์มีความหมาย ลำดับ Tab ตรงกับลำดับอ่าน ฟิลด์ตัวเลขรับเฉพาะตัวเลข
-```
-
-### 6. ตาราง
-
-- หัวตารางซ้ำทุกหน้า
-- แถวหนึ่งแถวไม่ถูกแบ่งข้ามหน้า
-- แถวยอดรวมไม่ไปอยู่หน้าใหม่ลำพัง ต้องมีแถวข้อมูลตามไปด้วยอย่างน้อยหนึ่งแถว
-- ช่องเซ็นไม่ไปอยู่หน้าที่ไม่มีเนื้อหาเหลือ
-- ข้อความชิดซ้าย ตัวเลขชิดขวา จัดกลางเฉพาะรหัสสั้น
-- ข้อความยาวให้ขึ้นบรรทัดใหม่ในช่อง **ห้ามตัดทิ้ง** ชื่อหรือที่อยู่ที่ถูกตัดในเอกสารทางการคือข้อมูลผิด
-- ความกว้างคอลัมน์ตั้งจากข้อมูลจริงที่ยาวที่สุด ไม่ใช่จากข้อมูลตัวอย่าง
-- เอกสารหลายหน้ามีเลขลำดับรายการต่อเนื่อง และถ้าธรรมเนียมขององค์กรใช้ ให้มี "ยอดยกไป/ยอดยกมา"
-
-### 7. ข้อมูลควบคุมเอกสาร
-
-เอกสารที่หลุดออกจากระบบแล้วต้องตอบได้เองว่า มันคือแบบไหน รุ่นไหน ฉบับไหน และครบหน้าไหม
-ตรงกับข้อกำหนดเรื่อง documented information ของ ISO 9001 ข้อ 7.5 (การระบุตัวตน รูปแบบ การทบทวนและอนุมัติ การคุมรุ่น)
+### 5. Fields to fill in
 
 ```
-□ ท้ายทุกหน้า: รหัสแบบฟอร์ม + รุ่น + วันที่มีผล   เช่น  FM-WH-012 Rev.03 · มีผล 2026-12-01
-□ ทุกหน้า: หน้า X จาก Y
-□ เลขที่เอกสารอยู่ทุกหน้า ไม่ใช่เฉพาะหน้าแรก
-□ ระบุ ต้นฉบับ/สำเนา เมื่อมีความหมายทางกฎหมายหรือบัญชี
-□ metadata ของไฟล์: Title · Author (ชื่อองค์กร) · ภาษา ถูกตั้งค่า
-□ ชื่อไฟล์สร้างจากชนิด + เลขที่ + วันที่ ไม่เอาข้อความที่ผู้ใช้พิมพ์มาเป็นชื่อไฟล์          FILE-07
-□ เทมเพลตอยู่ใน git เปลี่ยนเทมเพลต = เลื่อนเลขรุ่น
+□ labels sit in the same position for every field (above or left), never mixed
+□ handwritten fields are about 8 mm tall or more, and long enough for the longest possible value
+□ the expected format is shown at the field: DD/MM/YYYY · unit · number of digits
+□ required fields are marked, and the mark is explained
+□ checkboxes: □ big enough to tick with a pen, options complete, "Other, specify ____" when the list is open
+□ grouped by who fills them in: requester · approver · "For office use"
+□ signature blocks: line + (printed name) + title + date, in the real approval order
+□ fillable PDFs: meaningful field names, Tab order matches reading order, numeric fields accept digits only
 ```
 
-### 8. ที่มาของทุกตัวเลข
+### 6. Tables
 
-- ตัวเลขบนเอกสารมาจากแหล่งเดียวกับที่หน้าจอและระบบใช้ตัดสินใจ (`FILE-01`)
-- ยอดรวมคำนวณครั้งเดียวที่ต้นทางแล้วส่งมาแสดง เทมเพลตไม่บวกเอง (หมวด `AGG`)
-- กฎการปัดเศษเป็นของ `business-rules` §5 ห้ามปัดในเทมเพลต
-- เทมเพลตอ้างข้อมูลด้วยชื่อ ไม่อ้างด้วยลำดับคอลัมน์ (`FILE-04`)
-- เอกสารที่ออกย้อนหลังใช้ชื่อ ที่อยู่ และอัตรา ณ วันที่ของเอกสาร (`TIME-15`)
+- Repeat the table header on every page.
+- Never split a row across pages.
+- The totals row never sits alone on a new page; at least one data row goes with it.
+- Signature blocks never land on a page with no other content.
+- Text left-aligned, numbers right-aligned, centred only for short codes.
+- Wrap long text inside the cell; **never truncate it**. A truncated name or address on a formal
+  document is wrong data.
+- Set column widths from the longest real data, not from sample data.
+- Multi-page documents number line items continuously and, where the organisation's convention uses
+  them, show "carried forward / brought forward" totals.
 
-### 9. เรนเดอร์แล้วเปิดดู ด้วยข้อมูลสุดขอบ
+### 7. Document control data
 
-สร้างไฟล์จริงจากข้อมูลแต่ละชุดข้างล่าง แปลงแต่ละหน้าเป็นภาพ แล้วดูทีละหน้า
-เอกสารพังที่ขอบของข้อมูล ชุด "ปกติ" ชุดเดียวจึงพิสูจน์อะไรไม่ได้
+A document that has left the system must say on its own what form it is, which revision, which copy,
+and whether all pages are present. This matches the documented-information requirements of ISO 9001
+clause 7.5 (identification, format, review and approval, version control).
 
-| ชุดข้อมูล | ดูอะไร |
+```
+□ every page footer: form code + revision + effective date   e.g.  FM-WH-012 Rev.03 · effective 2026-12-01
+□ every page: page X of Y
+□ the document number on every page, not only the first
+□ mark original/copy where it has legal or accounting meaning
+□ file metadata set: Title · Author (organisation name) · language
+□ file name built from type + number + date; never use user-typed text as the file name          FILE-07
+□ templates live in git; changing a template bumps its revision
+```
+
+### 8. Where every number comes from
+
+- Numbers on the document come from the same source the screens and the system use to make decisions
+  (`FILE-01`).
+- Totals are computed once at the source and passed in for display; the template does not add them up
+  (category `AGG`).
+- Rounding rules belong to `business-rules` §5; do not round in the template.
+- Templates reference data by name, not by column position (`FILE-04`).
+- Documents issued for a past date use the names, addresses and rates in effect on the document's date
+  (`TIME-15`).
+
+### 9. Render and look, with edge-case data
+
+Generate real files from each data set below, convert each page to an image, and look at every page.
+Documents break at the edges of the data, so one "normal" set proves nothing.
+
+| Data set | What to look at |
 |---|---|
-| ปกติ | ภาพรวม แนว ระยะ |
-| ไม่มีรายการเลย | ตารางว่างดูตั้งใจ ไม่ใช่ดูพัง |
-| รายการเดียว | ที่ว่างด้านล่างไม่ทำให้ช่องเซ็นลอย |
-| เต็มหน้าพอดี และเกินหน้าไปหนึ่งแถว | การขึ้นหน้าใหม่ ยอดรวม ช่องเซ็น |
-| สองร้อยรายการ | หัวตารางซ้ำ เลขหน้า ความเร็วในการสร้าง (`FILE-10`) |
-| ชื่อและที่อยู่ที่ยาวที่สุดในฐานข้อมูลจริง | ล้นช่อง ทับของข้างเคียง ถูกตัด |
-| ยอดเงินหลักสิบล้าน · ศูนย์ · ติดลบ | ความกว้างคอลัมน์ รูปแบบตัวเลข จำนวนเงินตัวหนังสือ |
-| ไทยที่มีสระซ้อน ปนอังกฤษ ปนอักขระแปลก | สระลอย กล่องสี่เหลี่ยมแทนตัวอักษร การตัดคำ |
-| ข้อมูลที่ไม่บังคับหายหมด (ไม่มีโลโก้ ไม่มีหมายเหตุ ไม่มีเลขภาษี) | ช่องโหว่ ป้ายที่ไม่มีค่าตาม |
+| Normal | Overall look, alignment, spacing |
+| No line items at all | The empty table looks intentional, not broken |
+| A single line item | The empty space below does not leave signature blocks floating |
+| Exactly one full page, and one row over | Page breaks, totals, signature blocks |
+| Two hundred line items | Repeated headers, page numbers, generation speed (`FILE-10`) |
+| The longest names and addresses in the real database | Overflow, overlapping neighbours, truncation |
+| Amounts in the tens of millions · zero · negative | Column width, number format, amount in words |
+| Non-Latin text with stacked marks, mixed with Latin and unusual characters | Misplaced marks, boxes in place of characters, line breaking |
+| All optional data missing (no logo, no notes, no tax ID) | Gaps, labels with no value after them |
 
-สิ่งที่ต้องดูในทุกภาพ
+Check on every image:
 
 ```
-□ ไม่มีอะไรถูกตัด ล้นกรอบ หรือทับกัน          □ ไม่มีกล่อง □ หรือ ? แทนตัวอักษร
-□ ขอบซ้ายและแนวตัวเลขตรงกันทั้งหน้า           □ หน้าแตกในจุดที่สมเหตุผล
-□ เลขหน้าและข้อมูลท้ายหน้าถูกทุกหน้า          □ ไม่มีหน้าว่างเกินมา
-□ ไม่มีข้อความตัวอย่างหรือค่าทดสอบค้างอยู่    □ พิมพ์ขาวดำแล้วยังอ่านออกทุกส่วน
+□ nothing cut off, overflowing or overlapping     □ no □ boxes or ? in place of characters
+□ left edges and number columns line up           □ pages break at sensible points
+□ page numbers and footers correct on every page  □ no extra blank pages
+□ no placeholder text or test values left         □ every part readable when printed black and white
 ```
 
-### 10. ตรวจแบบคนตรวจปรู๊ฟ
+### 10. Proofread like a proofreader
 
-- อ่านข้อความคงที่ทุกคำบนเทมเพลต: สะกด วรรคตอน คำนำหน้า ชื่อองค์กร เลขประจำตัวผู้เสียภาษี
-- คำเดียวกันใช้เหมือนกันทั้งเอกสารและตรงกับ `docs/glossary.md` (`conventions`)
-- บวกยอดด้วยมือหนึ่งฉบับ เทียบกับที่เอกสารแสดง
-- วางเทียบกับเอกสารเดิมจากขั้นที่ 2 ทุกรายการที่ของเดิมมี ของใหม่ต้องมี หรือมีคำอธิบายว่าทำไมไม่มี
-- ดูที่ขนาดจริง 100% เพราะที่ขนาดย่อทุกอย่างดูเรียบร้อย
+- Read every fixed word on the template: spelling, punctuation, titles, organisation name, tax ID.
+- The same term is used the same way throughout and matches `docs/glossary.md` (`conventions`).
+- Add up the totals by hand for one copy and compare with what the document shows.
+- Lay it beside the existing document from step 2. Every item the old one has, the new one has, or
+  there is an explanation why not.
+- Look at 100% actual size, because at reduced size everything looks tidy.
 
 ---
 
-## เลือกรูปแบบไฟล์
+## Choosing a file format
 
-| ต้องการ | ใช้ | หมายเหตุ |
+| Need | Use | Notes |
 |---|---|---|
-| เอกสารทางการที่ห้ามเปลี่ยน | PDF ฝังฟอนต์ | |
-| เก็บถาวรหลายปี | PDF/A (ISO 19005) | ฟอนต์ฝังครบ ไม่พึ่งของนอกไฟล์ |
-| คนใช้โปรแกรมอ่านจอภาพเปิดได้ | PDF ที่มี tag ตาม PDF/UA (ISO 14289) | ลำดับอ่านและข้อความแทนรูปต้องถูก |
-| ผู้รับต้องแก้ต่อ | docx / xlsx | บอกในเอกสารว่าไม่ใช่ฉบับทางการ |
-| ข้อมูลไปเปิดใน Excel | xlsx หรือ CSV ที่เป็น UTF-8 มี BOM | `FILE-09` |
-| ระบบอื่นมารับไป | อินเทอร์เฟซจริง ไม่ใช่ไฟล์ | `FILE-02` |
+| Formal document that must not change | PDF with embedded fonts | |
+| Archived for years | PDF/A (ISO 19005) | All fonts embedded, nothing outside the file |
+| Opens in screen readers | Tagged PDF per PDF/UA (ISO 14289) | Reading order and alt text must be right |
+| Recipient needs to edit it | docx / xlsx | Say in the document that it is not the official copy |
+| Data to open in a spreadsheet | xlsx, or UTF-8 CSV with BOM | `FILE-09` |
+| Another system consumes it | A real interface, not a file | `FILE-02` |
 
-เอกสารหลายหน้าหรือหลายฉบับสร้างเป็นงานเบื้องหลัง ไม่สร้างในคำขอที่ผู้ใช้รออยู่ (`FILE-10`) และมีเพดานจำนวน (`FILE-03`)
-
----
-
-## ผลลัพธ์ที่ต้องส่ง
-
-1. **ไฟล์ตัวอย่างที่เรนเดอร์แล้ว** จากชุดข้อมูลในขั้นที่ 9 อย่างน้อยชุดปกติ ชุดหลายหน้า และชุดข้อมูลยาวสุด
-2. **รายการที่ดูแล้ว** ตาม checklist ขั้นที่ 9 และสิ่งที่ดูไม่ได้พร้อมเหตุผล
-3. **รายการเทียบกับเอกสารเดิม** อะไรคงไว้ อะไรเปลี่ยน เพราะอะไร
-4. **คำถามที่ค้าง** เรื่องถ้อยคำหรือรายการที่กฎหมายหรือองค์กรกำหนด
-5. **รหัสและรุ่นของแบบฟอร์ม** ที่ใช้ในเทมเพลต
+Multi-page or multi-copy documents are generated as background jobs, not in a request the user is
+waiting on (`FILE-10`), and have a count ceiling (`FILE-03`).
 
 ---
 
-## เกี่ยวข้องกับอะไรบ้าง
+## Deliverables
 
-| เรื่อง | ไปดูที่ |
+1. **Rendered sample files** from the step 9 data sets: at least normal, multi-page and longest-data.
+2. **What was checked**, per the step 9 checklist, and what could not be checked, with the reason.
+3. **A comparison with the existing document**: what was kept, what changed, and why.
+4. **Open questions** about wording or items that law or the organisation prescribes.
+5. **The form code and revision** used in the template.
+
+---
+
+## Related
+
+| Topic | See |
 |---|---|
-| ตัวเลขบนเอกสารต้องมาจากไหน ปัดอย่างไร | `business-rules` · หมวด `FILE` `AGG` `TIME` |
-| ฟอร์มที่กรอกบนหน้าจอ | `ui-composition` ขั้นที่ 6 |
-| ข้อมูลส่วนบุคคลบนเอกสาร ต้องปิดบังอะไร | `SEC-14` · หมวด `PDPA` |
-| ตรวจก่อนส่ง | `proof` |
+| Where numbers on the document come from and how they are rounded | `business-rules` · categories `FILE` `AGG` `TIME` |
+| Forms filled in on screen | `ui-composition` step 6 |
+| Personal data on documents and what to mask | `SEC-14` · category `PDPA` |
+| Checking before handing over | `proof` |

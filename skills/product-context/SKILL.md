@@ -1,228 +1,263 @@
 ---
 name: product-context
 description: >
-  วิธีเก็บข้อมูลผลิตภัณฑ์ที่ agent ต้องมีก่อนสร้าง และวิธีทำงานเป็นรอบแบบ agile — ปัญหา ผู้ใช้ (persona)
-  เส้นทางการใช้งาน ตัววัดความสำเร็จ ขอบเขต ข้อจำกัด คุณภาพที่ต้องได้ ทุกข้อมีป้ายบอกที่มา
-  แล้วแปลงเป็น backlog ที่มีเกณฑ์ยอมรับ วิ่งเป็น sprint ที่มีเป้า ทบทวนกับผู้ใช้จริง และวัดผลหลังปล่อย
-  ใช้เมื่อเริ่มผลิตภัณฑ์หรือฟีเจอร์ที่ยังไม่รู้ว่าทำให้ใคร เมื่อจะเขียน user story วางแผน sprint
-  จัดลำดับ backlog หรือเมื่อ agent สร้างของตรงตามคำสั่งแต่ผู้ใช้ไม่ได้ใช้
+  Collect the product context an agent needs before building: problem, personas, journeys, success
+  metrics, scope, constraints and quality, each labelled with its source. Turn it into a backlog
+  with acceptance criteria, run goal-driven sprints, review with real users, measure after release.
+  Load when it is unclear who a product or feature is for, when writing user stories, planning
+  sprints or ordering a backlog, or when built features go unused.
 license: MIT
 ---
 
-# product-context — สร้างถูกตามสั่ง ยังไม่เท่ากับสร้างของที่มีคนใช้
+# product-context — building what was asked is not the same as building something people use
 
-คำสั่งหนึ่งย่อหน้าบรรจุสิ่งที่ผู้สั่งรู้ได้เพียงส่วนน้อย ที่เหลืออยู่ในหัวเขา: ใครใช้ ใช้ที่ไหน วันนี้เจ็บตรงไหน
-อะไรคือดีพอ agent ที่ไม่มีข้อมูลนี้จะเติมช่องว่างด้วยผู้ใช้เฉลี่ยที่ไม่มีอยู่จริง แล้วได้ของที่ทำงานถูกแต่ไม่มีใครอยากใช้
-เทสทุกตัวเขียว และไม่มีตัวตรวจไหนในชุดนี้จับได้
+See principal-engineer § Overrides.
 
-ไฟล์นี้บอกว่าต้องเก็บอะไร ถามอย่างไร เก็บไว้ที่ไหนให้ session ถัดไปใช้ต่อได้ และหั่นงานเป็นรอบอย่างไร
+A one-paragraph request carries only a small part of what the requester knows. The rest is in their
+head: who uses it, where, what hurts today, what counts as good enough. An agent without this fills
+the gap with an average user who does not exist, and produces something that works correctly that
+nobody wants to use. Every test is green, and no check in this pack catches it.
 
-`kickoff` เฟส 0 ถามเจ็ดข้อแรกเพื่อให้เริ่มได้ และเขียนผลเป็น**บันทึก** ไฟล์นี้รับช่วงต่อ: ทำให้คำตอบเหล่านั้นเป็น**ทะเบียน**
-ที่จริงตลอดอายุของผลิตภัณฑ์ และใช้มันขับงานทีละรอบ
+This file says what to collect, how to ask, where to keep it so the next session can continue, and
+how to slice the work into iterations.
 
----
-
-## กฎเหล็กสองข้อ
-
-1. **ห้ามแต่งผู้ใช้ขึ้นเอง** ข้อมูลผลิตภัณฑ์ทุกบรรทัดต้องติดป้ายที่มา persona ที่ agent เขียนจากความรู้ทั่วไปคือนิยาย และมันอันตรายกว่าไม่มี เพราะอ่านแล้วน่าเชื่อ (`AI-06`)
-2. **ผู้สั่งงานเป็นคนจัดลำดับ** agent เสนอลำดับพร้อมเหตุผลได้ แต่ไม่เปลี่ยนลำดับ ไม่เพิ่มงาน และไม่เปลี่ยนเป้าของรอบเอง (`TEAM-11`)
-
-ป้ายที่มาใช้สามระดับ เป็นการเอา `ASSUMED` ของ Ask Gate มาใช้กับข้อมูลผลิตภัณฑ์
-
-```
-OBSERVED   เห็นจากผู้ใช้จริง: ดูเขาทำงาน · คำพูดของเขาเอง · ข้อมูลการใช้งาน · เอกสารที่เขาใช้อยู่     ← เชื่อได้
-STATED     ผู้สั่งงานหรือคนในทีมบอก โดยที่เขาไม่ใช่ผู้ใช้เอง                                    ← ใช้ได้ แต่จดว่าใครบอก
-ASSUMED    agent เติมเอง                                                              ← ต้องมีวิธีตรวจและวันที่จะตรวจ
-```
-
-งานที่ทั้งชิ้นตั้งอยู่บน `ASSUMED` ให้ทำส่วนที่ถูกที่สุดที่พิสูจน์ข้อสมมตินั้นก่อน ยังไม่สร้างส่วนที่เหลือ
+`kickoff` phase 0 asks the first seven questions to get started and writes the result as a
+**record**. This file takes over from there: it turns those answers into a **register** that stays
+true for the life of the product, and uses it to drive work one iteration at a time.
 
 ---
 
-## ขั้นตอน — เจ็ดขั้น
+## Two core rules
 
-### 1. ดูก่อนว่ามีอะไรแล้ว
+1. **Do not invent users.** Every line of product context carries a source label. A persona an agent
+   writes from general knowledge is fiction, and it is more dangerous than none because it reads as
+   credible (`AI-06`).
+2. **The requester sets the order.** The agent may propose an order with reasons, but does not
+   reorder, add work or change the iteration goal on its own (`TEAM-11`).
+
+Source labels have three levels. They apply the Ask Gate's `ASSUMED` to product context.
 
 ```
-□ docs/product/ และ docs/kickoff/ ใน repo
-□ ระบบ ticket ที่ทีมใช้ และงานที่ค้างอยู่
-□ ของที่ผู้ใช้ใช้ทำงานนี้อยู่วันนี้: ไฟล์ Excel · ฟอร์มกระดาษ · ระบบเดิม
-□ ข้อมูลการใช้งานที่มี: log · ตัวเลขใน dashboard · เรื่องที่ผู้ใช้แจ้งเข้ามา
+OBSERVED   seen from real users: watching them work · their own words · usage data · documents they use   ← reliable
+STATED     told by the requester or someone on the team who is not a user                                  ← usable; note who said it
+ASSUMED    filled in by the agent                                                                           ← needs a way to check and a date to check by
 ```
 
-สิ่งที่เขียนไว้แล้วห้ามถามซ้ำ ให้ยืนยันว่ายังจริง สิ่งที่ถูกถามเป็นครั้งที่สองแปลว่าทะเบียนยังขาด (`TEAM-02`)
+If a whole piece of work rests on `ASSUMED`, build the cheapest part that tests the assumption first,
+and hold the rest.
 
-### 2. เก็บข้อมูลสิบเรื่อง
+---
 
-| # | เรื่อง | ต้องตอบได้ว่า | ถ้าไม่รู้ |
+## The seven steps
+
+### 1. Check what already exists
+
+```
+□ docs/product/ and docs/kickoff/ in the repo
+□ the team's ticket system and open work
+□ what users use for this job today: spreadsheets · paper forms · an old system
+□ available usage data: logs · dashboard numbers · user-reported issues
+```
+
+Do not re-ask what is already written; confirm it is still true. Anything asked a second time means
+the register has a gap (`TEAM-02`).
+
+### 2. Collect ten topics
+
+| # | Topic | You must be able to say | If unknown |
 |---|---|---|---|
-| 1 | ปัญหา | วันนี้เจ็บตรงไหน บ่อยแค่ไหน เสียอะไร และตอนนี้เขาแก้ขัดอย่างไร | สร้างของที่แก้ปัญหาซึ่งไม่มีใครมี |
-| 2 | ผู้ใช้ | ใครใช้ บทบาทอะไร ใช้ที่ไหน ด้วยอุปกรณ์อะไร บ่อยแค่ไหน ถนัดแค่ไหน | ออกแบบให้คนนั่งโต๊ะ ทั้งที่ผู้ใช้ยืนอยู่หน้าลาน |
-| 3 | เส้นทางการใช้งาน | งานหลักเริ่มจากอะไร ผ่านขั้นไหน จบเมื่อไหร่ ตรงไหนที่ติดบ่อย | ได้หน้าจอครบแต่ต่อกันไม่เป็นงาน |
-| 4 | ตัววัดความสำเร็จ | ตัวเลขไหนต้องขยับ วันนี้เท่าไร เป้าเท่าไร วัดจากไหน | ไม่มีวันรู้ว่าทำแล้วได้ผลไหม |
-| 5 | ขอบเขตและสิ่งที่ไม่ทำ | รอบนี้ทำถึงไหน และอะไรที่ตั้งใจไม่ทำ | ขอบเขตโตเองทุกสัปดาห์ |
-| 6 | ผู้เกี่ยวข้อง | ใครตัดสิน ใครจ่าย ใครได้รับผล ใครดูแลหลังปล่อย | สร้างเสร็จแล้วติดที่คนซึ่งไม่เคยถูกถาม |
-| 7 | ข้อจำกัด | กำหนดส่ง งบ คน stack ที่ต้องใช้ กฎหมายและนโยบายที่บังคับ | เลือกทางที่ดีแต่ใช้ไม่ได้ |
-| 8 | คุณภาพที่ต้องได้ | เร็วแค่ไหน กี่คนพร้อมกัน ล่มได้นานเท่าไร ใครเข้าถึงข้อมูลอะไร ภาษาอะไร | คุณภาพถูกเดาเป็นค่ากลาง แล้วไม่พอตรงจุดที่สำคัญ |
-| 9 | ข้อมูลและคำศัพท์ | ตัวอย่างข้อมูลจริง ปริมาณ และคำที่ผู้ใช้เรียกสิ่งต่าง ๆ | หน้าจอใช้คำที่ผู้ใช้ไม่เข้าใจ และพังกับข้อมูลจริง |
-| 10 | ความเสี่ยง | อะไรต้องเป็นจริงงานนี้จึงจะได้ผล และข้อไหนที่ผิดแล้วเสียมากที่สุด | รู้ว่าสมมติผิดตอนสร้างเสร็จแล้ว |
+| 1 | Problem | What hurts today, how often, what it costs, and the current workaround | You solve a problem nobody has |
+| 2 | Users | Who, in what role, where, on what device, how often, how skilled | You design for a desk worker when the user stands in a loading yard |
+| 3 | User journey | Where the main task starts, which steps it goes through, when it ends, where it often gets stuck | Every screen exists but they do not connect into a task |
+| 4 | Success metric | Which number must move, its value today, the target, where it is measured | You never know whether it worked |
+| 5 | Scope and non-goals | How far this iteration goes, and what is deliberately left out | Scope grows every week |
+| 6 | Stakeholders | Who decides, who pays, who is affected, who maintains it after release | It gets blocked at the end by someone never asked |
+| 7 | Constraints | Deadline, budget, people, required stack, binding law and policy | You pick a good option that cannot be used |
+| 8 | Required quality | How fast, how many concurrent users, how long it may be down, who may see which data, which languages | Quality is guessed at an average and falls short where it matters |
+| 9 | Data and vocabulary | Real sample data, volumes, and the words users use for things | Screens use words users do not understand, and break on real data |
+| 10 | Risks | What must be true for this to work, and which wrong assumption costs most | You learn the assumption was wrong after it is built |
 
-- ข้อ 8 ใช้เก้าลักษณะของ ISO/IEC 25010 เป็นรายการไล่ ตามตารางใน `proof` เลือกเฉพาะข้อที่งานนี้ต้องมีตัวเลข
-- ข้อ 9 ป้อนเข้า `docs/glossary.md` ตาม `conventions`
-- กฎที่เกี่ยวกับเงิน สต็อก สิทธิ์ และสถานะ ไม่ได้อยู่ในตารางนี้ ไปทำตาม `business-rules`
-- ถามเฉพาะข้อที่คำตอบจะเปลี่ยนสิ่งที่สร้าง งานแก้บั๊กไม่ต้องไล่ทั้งสิบข้อ (ดูตารางปรับตามขนาด)
+- For topic 8, use the nine characteristics of ISO/IEC 25010 as a checklist, per the table in
+  `proof`. Pick only those this work needs numbers for.
+- Topic 9 feeds `docs/glossary.md` per `conventions`.
+- Rules about money, stock, permissions and status are not in this table; follow `business-rules`.
+- Ask only where the answer would change what gets built. A bug fix does not need all ten (see
+  scaling below).
 
-### 3. ถามให้ได้ของจริง
+### 3. Ask in a way that gets real answers
 
-- **ขอของ ก่อนขอคำอธิบาย** ไฟล์ Excel ที่ใช้อยู่ ฟอร์มที่กรอกแล้วจริง ข้อมูลห้าแถวจากของจริง ภาพหน้าจอของระบบเดิม ของเหล่านี้คือ `OBSERVED` และตอบคำถามได้หลายข้อในครั้งเดียว
-- **ถามถึงครั้งล่าสุดที่เกิดจริง** "ครั้งล่าสุดที่ปิดยอดสิ้นวัน ทำอะไรบ้าง ติดตรงไหน" ได้ข้อเท็จจริง ส่วน "ถ้ามีปุ่มนี้จะใช้ไหม" ได้ความเห็นที่มักไม่ตรงกับสิ่งที่เขาทำ
-- **ผู้สั่งงานกับผู้ใช้มักเป็นคนละคน** คำตอบของผู้สั่งติดป้าย `STATED` แล้วเสนอวิธีที่ถูกที่สุดที่จะได้ `OBSERVED`: คุยกับผู้ใช้หนึ่งคนสิบห้านาที หรือดูเขาทำงานหนึ่งรอบ
-- เจตนาถามทีละข้อ ข้อเท็จจริงรวบถามพร้อมคำตอบที่เดาไว้ ตาม `kickoff` เฟส 0 และ Ask Gate ของ `principal-engineer`
-- สิ่งที่หาเองได้จาก repo หรือข้อมูล ห้ามเอาไปถามคน
+- **Ask for artefacts before explanations.** The spreadsheet in use, a real filled-in form, five rows
+  of real data, a screenshot of the old system. These are `OBSERVED` and answer several questions at
+  once.
+- **Ask about the last time it really happened.** "The last time you closed the day's totals, what
+  did you do and where did you get stuck?" gets facts. "Would you use this button?" gets opinions
+  that often do not match what people do.
+- **The requester and the user are usually different people.** Label the requester's answers
+  `STATED`, then propose the cheapest way to get `OBSERVED`: fifteen minutes with one user, or
+  watching one round of their work.
+- Ask about intent one question at a time; batch factual questions together with your guessed
+  answers, per `kickoff` phase 0 and the Ask Gate in `principal-engineer`.
+- Do not ask people what you can find yourself in the repo or the data.
 
-### 4. เขียน persona ที่ใช้ตัดสินได้
+### 4. Write personas you can decide with
 
-persona มีไว้ตอบคำถามเดียวตอนออกแบบ: "คนนี้จะทำอย่างไรตรงนี้" บรรทัดที่ไม่เปลี่ยนการตัดสินใจใดเลยให้ตัดทิ้ง
-อายุ งานอดิเรก และรูปหน้ายิ้ม ไม่ช่วยให้เลือกขนาดปุ่มได้
-
-```
-# พนักงานรับสินค้า กะกลางคืน (ผู้ใช้หลัก)          ที่มา: STATED — หัวหน้าคลัง 2026-12-08
-ทำอะไร:          รับของเข้า สแกนทีละพาเลต ราวสองร้อยครั้งต่อกะ
-ที่ไหน ด้วยอะไร:    ลานรับของ · มือถือ Android · ใส่ถุงมือ · สัญญาณหลุดเป็นช่วง
-ต้องการ:         สแกนจบในครั้งเดียว ไม่ต้องเดินกลับไปที่คอมพิวเตอร์
-เจ็บตรงไหนวันนี้:   จดกระดาษแล้วคีย์ตอนเช้า ยอดคลาดทุกวัน
-ผลต่อการออกแบบ:   ปุ่มใหญ่ · ไม่มีการพิมพ์ · ทำงานต่อได้ตอนสัญญาณหลุด · กันการกดซ้ำ
-ยังไม่รู้:         ทุกคนอ่านภาษาไทยคล่องไหม  → ถามหัวหน้าคลัง ก่อนออกแบบข้อความแจ้งเตือน
-```
-
-- มีผู้ใช้หลักหนึ่งคนต่อผลิตภัณฑ์ และผู้ใช้รองเท่าที่มีพฤติกรรมต่างจริง persona ที่ต่างกันแค่ชื่อให้รวมกัน
-- คนที่ไม่ได้ใช้หน้าจอแต่ได้รับผล (ผู้อนุมัติ ผู้ตรวจสอบ คนที่รับรายงาน) ให้อยู่ในรายการผู้เกี่ยวข้อง
-- บรรทัด "ผลต่อการออกแบบ" คือสิ่งที่ `ui-composition` และ `document-craft` หยิบไปใช้ตรง ๆ
-
-### 5. แปลงเป็น backlog ที่พร้อมทำ
-
-หนึ่งรายการคือพฤติกรรมหนึ่งอย่างที่ผู้ใช้เห็นผลได้ เขียนให้ตรวจได้ว่าเสร็จหรือยัง
+A persona exists to answer one design question: "what would this person do here?" Cut any line that
+changes no decision. Age, hobbies and a smiling photo do not help you choose a button size.
 
 ```
-## รับสินค้าตอนสัญญาณหลุด                              ลำดับ 3 · ผู้ใช้: พนักงานรับสินค้า · ตัววัด: ยอดคลาดต่อวัน
-ในฐานะพนักงานรับสินค้า ฉันอยากสแกนต่อได้ตอนสัญญาณหลุด เพื่อไม่ต้องจดกระดาษแล้วคีย์ทีหลัง
-
-เกณฑ์ยอมรับ
-- เมื่อสัญญาณหลุด แล้วสแกนพาเลต PL-0042  →  รายการขึ้นในคิวรอส่ง พร้อมป้าย "รอส่ง"
-- เมื่อสัญญาณกลับมา                    →  รายการในคิวถูกส่งตามลำดับที่สแกน และป้ายหาย
-- เมื่อพาเลตเดิมถูกสแกนสองครั้งตอนสัญญาณหลุด  →  ระบบรับครั้งเดียว และบอกว่าครั้งที่สองซ้ำ
-
-ไม่รวม: แก้ไขรายการที่อยู่ในคิว
-ยังไม่รู้: คิวค้างได้นานสุดกี่ชั่วโมงก่อนต้องแจ้งหัวหน้า  (ASSUMED: หนึ่งกะ)
+# Night-shift receiving clerk (primary user)        Source: STATED — warehouse lead 2026-12-08
+Does:              receives goods, scans pallet by pallet, about 200 scans per shift
+Where, with what:  receiving yard · Android phone · wears gloves · signal drops intermittently
+Needs:             each scan done in one go, no walking back to a computer
+Pain today:        writes on paper and keys it in the next morning; totals are off every day
+Design impact:     large buttons · no typing · keeps working when the signal drops · guards against double taps
+Unknown:           does everyone read the interface language fluently → ask the warehouse lead before writing alert text
 ```
 
-- เกณฑ์ยอมรับเขียนเป็นตัวอย่างที่มีค่าจริง แต่ละข้อจะกลายเป็นเทสหนึ่งตัว และเป็นที่มาของค่าที่คาดหวังตาม `test-integrity`
-- หั่นตามแนวตั้ง: แต่ละรายการวิ่งจากหน้าจอถึงข้อมูลและใช้งานได้จริง รายการแบบ "ทำตารางทั้งหมดก่อน" ไม่มีอะไรให้ผู้ใช้ลอง
-- รายการที่ระบุผู้ใช้หรือตัววัดไม่ได้ ยังเป็นคำถามถึงผู้สั่งงาน ยังไม่ใช่งาน
-- งานทุกชิ้นเข้าทาง backlog ที่เดียว รวมงานที่สั่งในแชต (`TEAM-03`) และงานหนี้เทคนิคที่ต้องได้ที่ในแต่ละรอบ (`TEAM-14`)
+- One primary user per product, plus secondary users only where behaviour truly differs. Merge
+  personas that differ only by name.
+- People who do not use the screen but are affected (approvers, auditors, report recipients) go in
+  the stakeholder list.
+- The "Design impact" line is what `ui-composition` and `document-craft` use directly.
 
-**พร้อมทำ** เมื่อครบทุกข้อ
+### 5. Turn it into a ready backlog
+
+One item is one behaviour the user can see the result of, written so you can check whether it is
+done.
 
 ```
-□ ระบุผู้ใช้และตัววัดที่รายการนี้ขยับ
-□ เกณฑ์ยอมรับเป็นตัวอย่างที่มีค่าจริง รวมเคสที่ผิดพลาดอย่างน้อยหนึ่งเคส
-□ กฎเรื่องเงิน สต็อก สิทธิ์ สถานะ ไม่มีข้อไหนค้างที่ ASSUMED
-□ มีตัวอย่างข้อมูลจริงให้ลอง
-□ รู้ว่าต้องพึ่งระบบหรือคนอื่นตรงไหน
-□ เล็กพอจะเสร็จและพิสูจน์ได้ภายในรอบเดียว ถ้าไม่ ให้หั่น
+## Receive goods while offline                           Rank 3 · User: receiving clerk · Metric: daily count discrepancy
+As a receiving clerk, I want to keep scanning when the signal drops, so I do not write on paper and key it in later.
+
+Acceptance criteria
+- Signal drops, then pallet PL-0042 is scanned   →  the entry appears in the outbox, tagged "pending"
+- Signal returns                                 →  queued entries are sent in scan order and the tag disappears
+- The same pallet is scanned twice while offline →  the system accepts it once and flags the second as a duplicate
+
+Out of scope: editing entries in the queue
+Unknown: how many hours the queue may wait before the lead is alerted  (ASSUMED: one shift)
 ```
 
-รายการที่พร้อมทำและใหญ่พอจะต้องมีรายละเอียด ให้เขียนเป็น `docs/specs/<ชื่อ>.md` ตาม `repo-blueprint`
+- Write acceptance criteria as examples with real values. Each becomes one test and is the source of
+  the expected value, per `test-integrity`.
+- Slice vertically: each item runs from screen to data and actually works. An item like "build all
+  the tables first" gives users nothing to try.
+- An item that cannot name a user or a metric is still a question for the requester, not work.
+- All work goes through one backlog, including work requested in chat (`TEAM-03`) and the tech debt
+  that needs a slot in each iteration (`TEAM-14`).
 
-### 6. วิ่งเป็นรอบ
+**Ready** when every box is ticked:
 
-รอบสั้นพอที่จะได้คำตอบจากผู้ใช้ก่อนลงทุนเพิ่ม เริ่มที่หนึ่งถึงสองสัปดาห์ (Scrum Guide กำหนดเพดานไว้ที่หนึ่งเดือน)
+```
+□ names the user and the metric this item moves
+□ acceptance criteria are examples with real values, including at least one failure case
+□ no money, stock, permission or status rule is left at ASSUMED
+□ real sample data is available to try
+□ dependencies on other systems or people are known
+□ small enough to finish and prove within one iteration; otherwise slice it
+```
 
-| จังหวะ | agent ทำอะไร | ของที่ต้องได้ |
+A ready item big enough to need detail is written as `docs/specs/<name>.md` per `repo-blueprint`.
+
+### 6. Run in iterations
+
+Iterations are short enough to get an answer from users before investing more. Start at one to two
+weeks (the Scrum Guide caps a sprint at one month).
+
+| Moment | What the agent does | Output |
 |---|---|---|
-| วางแผนรอบ | เสนอเป้าของรอบเป็นประโยคเดียวที่พูดถึงผลของผู้ใช้ เสนอรายการที่พร้อมทำและพอดีกับรอบ ผู้สั่งงานเป็นคนเลือก | เป้าของรอบ · รายการที่รับมา · Impact Map ของแต่ละรายการ |
-| ระหว่างรอบ | ทำทีละรายการจนเสร็จตามนิยาม ก่อนเปิดรายการถัดไป จดความคืบหน้าลงไฟล์ของรอบ: เสร็จอะไร ทำอะไรต่อ ติดอะไร | บันทึกที่ session ถัดไปอ่านแล้วทำต่อได้ |
-| มีเรื่องแทรกหรือขอบเขตเปลี่ยน | หยุดแล้วถามผู้สั่งงานว่าจะแลกกับรายการไหน ห้ามรับเพิ่มเงียบ ๆ และห้ามลดคุณภาพเพื่อให้ทัน | ข้อตกลงใหม่ที่เขียนไว้ (`TEAM-05`) |
-| ทบทวนผล | ให้ผู้สั่งงาน และผู้ใช้จริงถ้าเป็นไปได้ ลองของที่ใช้งานได้ จดสิ่งที่เขาทำและพูดเป็น `OBSERVED` | ทะเบียนที่ถูกแก้ · backlog ที่ถูกปรับ |
-| มองย้อน | ไล่ว่ากระบวนการของรอบนี้ติดตรงไหน เรื่องที่เกิดซ้ำเป็นครั้งที่สองให้กลายเป็นกฎใน `AGENTS.md` ตัวตรวจใน CI หรือ hook | การปรับหนึ่งถึงสองข้อที่จะทำในรอบหน้า |
+| Iteration planning | Proposes an iteration goal as one sentence about a user outcome, and ready items that fit. The requester chooses | Iteration goal · accepted items · an Impact Map per item |
+| During the iteration | Finishes one item to the definition of done before opening the next. Logs progress in the iteration file: done, next, blocked | A log the next session can read and continue from |
+| Interruption or scope change | Stops and asks the requester which item to trade. Does not quietly take on more or cut quality to make the date | A new written agreement (`TEAM-05`) |
+| Review | Has the requester, and real users where possible, try the working result. Records what they do and say as `OBSERVED` | An updated register · an adjusted backlog |
+| Retrospective | Finds where this iteration's process got stuck. A problem seen a second time becomes a rule in `AGENTS.md`, a CI check or a hook | One or two changes for the next iteration |
 
-**นิยามของเสร็จ** สำหรับหนึ่งรายการ (`TEAM-04`)
+**Definition of done** for one item (`TEAM-04`):
 
 ```
-□ เกณฑ์ยอมรับทุกข้อมีเทสที่แดงได้จริง และเขียวด้วยโค้ดจริง          test-integrity
-□ บล็อกหลักฐานของ proof ครบ ที่ระดับ RAN ขึ้นไป                   proof
-□ ของเก่าที่ถูกแทนถูกลบ และทะเบียนที่เปลี่ยนถูกแก้ในคอมมิตเดียวกัน
-□ อยู่บน environment ที่ผู้สั่งงานเข้าไปลองได้                       delivery
+□ every acceptance criterion has a test that can really fail, and passes with real code   test-integrity
+□ the proof evidence block is complete, at level RAN or above                             proof
+□ replaced old code is deleted and changed registers are updated in the same commit
+□ it is on an environment the requester can try                                           delivery
 ```
 
-รายการที่ไม่ครบนิยามนี้ไม่ถูกนำไปแสดงตอนทบทวนผล และกลับเข้า backlog ห้ามรายงานว่า "เสร็จเก้าสิบเปอร์เซ็นต์"
+An item that does not meet this definition is not shown at review and goes back to the backlog. Do
+not report "90% done".
 
-- การประมาณเวลาของ agent เป็นการประมาณ ให้บอกเป็นช่วงพร้อมสิ่งที่ยังไม่รู้ และห้ามนำไปสัญญาแทนผู้สั่งงาน (`TEAM-10`)
-- คนเดียวทำงานกับ agent ก็ใช้จังหวะนี้ได้: ผู้สั่งงานเป็นเจ้าของลำดับ agent เป็นคนสร้าง และไฟล์ของรอบทำหน้าที่แทนการประชุมรายวัน
+- An agent's time estimate is an estimate. Give a range with the unknowns, and do not let it become a
+  promise on the requester's behalf (`TEAM-10`).
+- A single person working with an agent can use the same rhythm: the requester owns the order, the
+  agent builds, and the iteration file replaces the daily stand-up.
 
-### 7. วัดหลังปล่อย แล้วกลับมาแก้ทะเบียน
+### 7. Measure after release, then update the register
 
-- เทียบตัววัดของข้อ 4 กับค่าตั้งต้นหลังปล่อย ตามช่วงเวลาที่ตกลงไว้ ต่อจากขั้นตรวจหลังขึ้นของ `delivery`
-- สิ่งที่ผู้ใช้ทำจริงแทนที่ `STATED` และ `ASSUMED` ในทะเบียนด้วย `OBSERVED`
-- ข้อสมมติที่พิสูจน์แล้วว่าผิด ให้ลบออกจากทะเบียน เหตุผลอยู่ในบันทึกของรอบ
-- ฟีเจอร์ที่ปล่อยแล้วไม่มีคนใช้ ให้เสนอลบต่อผู้สั่งงาน โค้ดที่ไม่มีคนใช้มีต้นทุนดูแลเท่าโค้ดที่มีคนใช้
+- Compare the topic 4 metric with its baseline after release, over the agreed period, following the
+  post-release checks in `delivery`.
+- What users really do replaces `STATED` and `ASSUMED` in the register with `OBSERVED`.
+- Remove assumptions proven wrong from the register; the reason stays in the iteration log.
+- For a released feature nobody uses, propose deletion to the requester. Unused code costs as much to
+  maintain as used code.
 
 ---
 
-## เก็บไว้ที่ไหน
+## Where to keep it
 
 ```
 docs/product/
-├── brief.md       ← ทะเบียน · หนึ่งหน้า: ปัญหา · ผู้ใช้หลัก · ตัววัด · ขอบเขต · สิ่งที่ไม่ทำ · ข้อจำกัด · ผู้เกี่ยวข้อง
-├── personas.md    ← ทะเบียน · ขั้นที่ 4
-├── journeys.md    ← ทะเบียน · เส้นทางหลักทีละขั้น และจุดที่ติด
-├── quality.md     ← ทะเบียน · คุณภาพที่ต้องได้ เป็นตัวเลขที่วัดได้
-├── backlog.md     ← ทะเบียน · เรียงตามลำดับ บนสุดคือถัดไป
-└── sprints/       ← บันทึก · หนึ่งไฟล์ต่อรอบ: เป้า · รายการที่รับ · ความคืบหน้า · ผลทบทวน · สิ่งที่เรียนรู้
+├── brief.md       ← register · one page: problem · primary user · metric · scope · non-goals · constraints · stakeholders
+├── personas.md    ← register · step 4
+├── journeys.md    ← register · main journeys step by step, and where they get stuck
+├── quality.md     ← register · required quality as measurable numbers
+├── backlog.md     ← register · ordered, top is next
+└── sprints/       ← record · one file per iteration: goal · accepted items · progress · review · lessons
 ```
 
-- ทีมที่มีระบบ ticket อยู่แล้ว ให้ backlog อยู่ที่นั่นที่เดียว แล้ว `backlog.md` เหลือแค่ตัวชี้กับวิธีเข้าถึง ห้ามมีสองสำเนา (`SSOT-01`) ถ้า agent เข้าระบบนั้นไม่ได้ ให้ส่งออกรายการของรอบปัจจุบันลง `docs/generated/` ด้วยสคริปต์
-- `brief.md` ยาวหนึ่งหน้า และอยู่ในตารางชี้ทางของ `AGENTS.md` ไฟล์อื่นโหลดเฉพาะงานที่ใช้: `personas.md` กับงานหน้าจอ `quality.md` กับงานออกแบบและงานขึ้นระบบ
-- ทุกบรรทัดในทะเบียนมีป้ายที่มาและวันที่ บรรทัดที่ไม่มีป้ายให้ถือเป็น `ASSUMED`
-- ข้อมูลของผู้ใช้จริง (ชื่อ เบอร์โทร คำพูดที่ระบุตัวได้) ห้ามเข้า repo ให้เขียนเป็นบทบาท
+- If the team already has a ticket system, the backlog lives there only and `backlog.md` is just a
+  pointer and how to access it. No second copy (`SSOT-01`). If the agent cannot reach that system,
+  export the current iteration's items to `docs/generated/` with a script.
+- `brief.md` is one page and is listed in the routing table of `AGENTS.md`. Other files load only for
+  the work that uses them: `personas.md` for screen work, `quality.md` for design and deployment work.
+- Every line in a register has a source label and a date. Treat an unlabelled line as `ASSUMED`.
+- Real users' personal data (names, phone numbers, identifiable quotes) stays out of the repo; write
+  roles instead.
 
 ---
 
-## ปรับตามขนาด
+## Scale to the task
 
-| งาน | เก็บแค่ไหน |
+| Work | How much to collect |
 |---|---|
-| แก้บั๊ก หรือแก้ข้อความ | ไม่เก็บเพิ่ม ตรวจแค่ว่าผู้ใช้คนไหนเจอ และเกณฑ์ยอมรับเดิมว่าอย่างไร |
-| ฟีเจอร์เล็กในผลิตภัณฑ์ที่มีทะเบียนแล้ว | หนึ่งรายการใน backlog พร้อมเกณฑ์ยอมรับ และยืนยันว่า persona ยังจริง |
-| ฟีเจอร์ใหม่ที่เปลี่ยนวิธีทำงานของผู้ใช้ | ข้อ 1-5 และ 10 · เส้นทางการใช้งานของส่วนที่เปลี่ยน |
-| ผลิตภัณฑ์ใหม่ | ครบสิบข้อ · persona · backlog ของรอบแรก ผ่าน `kickoff` |
-| เครื่องมือภายในที่ผู้สั่งงานใช้เอง | `brief.md` ครึ่งหน้า ผู้สั่งคือผู้ใช้ คำตอบของเขาเป็น `OBSERVED` ได้เลย |
+| Bug fix or copy change | Nothing new. Check only which user hits it and what the existing acceptance criteria say |
+| Small feature in a product that has a register | One backlog item with acceptance criteria, and confirm the persona still holds |
+| New feature that changes how users work | Topics 1-5 and 10 · the journey for the changed part |
+| New product | All ten · personas · first-iteration backlog, via `kickoff` |
+| Internal tool the requester uses personally | A half-page `brief.md`. The requester is the user, so their answers can be `OBSERVED` |
 
 ---
 
-## ผลลัพธ์ที่ต้องส่ง
+## Deliverables
 
 ```
-ผู้ใช้หลัก:      <บทบาท> · ที่มา <OBSERVED | STATED | ASSUMED> — <ใคร เมื่อไหร่>
-ปัญหา:         <ประโยคเดียว> · วันนี้แก้ขัดด้วย <อะไร>
-ตัววัด:         <ตัวเลข> จาก <ค่าตั้งต้น> ไป <เป้า> · วัดจาก <ที่ไหน>
-ไม่ทำ:         <รายการ>
-ยังเป็น ASSUMED: <รายการ + วิธีตรวจ + วันที่จะตรวจ>
-backlog:       <กี่รายการที่พร้อมทำ> · รายการถัดไป: <ชื่อ>
-เป้าของรอบ:     <ประโยคเดียว>   หรือ   ยังไม่ได้วางแผนรอบ
+Primary user:   <role> · source <OBSERVED | STATED | ASSUMED> — <who, when>
+Problem:        <one sentence> · today's workaround: <what>
+Metric:         <number> from <baseline> to <target> · measured in <where>
+Non-goals:      <list>
+Still ASSUMED:  <list + how to check + date to check by>
+Backlog:        <n ready items> · next: <name>
+Iteration goal: <one sentence>   or   no iteration planned yet
 ```
 
-และไฟล์ใน `docs/product/` เฉพาะที่มีเนื้อหาจริง
+Plus the files in `docs/product/` that have real content.
 
 ---
 
-## เกี่ยวข้องกับอะไรบ้าง
+## Related
 
-| เรื่อง | ไปดูที่ |
+| Topic | See |
 |---|---|
-| เริ่มโปรเจกต์ใหม่ทั้งกระบวนการ | `kickoff` (ไฟล์นี้ขยายเฟส 0 และรับช่วงต่อหลังเฟส 5) |
-| กฎเรื่องเงิน สต็อก สิทธิ์ สถานะ | `business-rules` |
-| เอา persona ไปใช้กับหน้าจอและเอกสาร | `ui-composition` · `document-craft` |
-| เกณฑ์ยอมรับกลายเป็นเทส | `test-integrity` |
-| ที่อยู่ของไฟล์และชั้นการโหลด | `repo-blueprint` |
-| ที่มาของจังหวะรอบ (เป้าของรอบ · นิยามของเสร็จ · ทบทวนผล · มองย้อน) | `docs/industry-practices.md` ในรีโปต้นทาง |
+| Starting a new project end to end | `kickoff` (this file expands phase 0 and takes over after phase 5) |
+| Money, stock, permission and status rules | `business-rules` |
+| Applying personas to screens and documents | `ui-composition` · `document-craft` |
+| Acceptance criteria becoming tests | `test-integrity` |
+| File locations and loading layers | `repo-blueprint` |
+| Sources for the iteration rhythm (iteration goal · definition of done · review · retrospective) | `docs/industry-practices.md` in the source repo |

@@ -1,123 +1,123 @@
-# เครื่องมือที่คุ้มจริงสำหรับคนดูแลระบบ enterprise คนเดียว
+# Tools that actually pay off for a solo maintainer of an enterprise system
 
-> คัดมาเฉพาะที่เปลี่ยนวิธีทำงานได้จริง ไม่ใช่ทุกอย่างที่มีในตลาด
-> ทุกอันบอกด้วยว่า **ไม่เหมาะกับใคร** เพราะรายการที่มีแต่ข้อดีคือรายการที่เชื่อไม่ได้
-> ราคาและสถานะเปลี่ยนบ่อย ตรวจหน้าเว็บทางการก่อนตัดสินใจเสมอ
+> Only tools that change how the work is done, not everything on the market.
+> Each one also says **who it is not for**, because a list with only upsides cannot be trusted.
+> Prices and status change often. Always check the official page before deciding.
 
 ---
 
-## ลำดับที่ควรทำ
+## Order of adoption
 
-| เมื่อไหร่ | ทำอะไร | ทำไมอันนี้ก่อน |
+| When | What | Why this first |
 |---|---|---|
-| สัปดาห์นี้ | Serena MCP + repomix + AGENTS.md กระชับ + กฎ "ยืนยันด้วยผลลัพธ์" | ฟรีทั้งหมด และแก้ปัญหาที่เจ็บที่สุดคือ agent ไม่เข้าใจ codebase กับ agent เคลมว่าทำเสร็จ |
-| สองสัปดาห์ถัดไป | promptfoo 20-50 เคส + Langfuse + ตรวจ cache hit rate | เริ่มมีตัววัดว่าอะไรถอยหลัง แทนการเดา |
-| เดือนหน้า | spec-kit นำร่องหนึ่งฟีเจอร์ + characterization test บน SP หนึ่งตัว + worktree workflow | ของที่ต้องลงแรงเรียนรู้ ควรเริ่มหลังจากมีตัววัดแล้ว |
-| ตลอดเวลา | ตรึงเวอร์ชัน MCP/skill, รันในกล่องแยก, ปิดอัปเดตอัตโนมัติ | ความปลอดภัยไม่ใช่เฟส |
+| This week | Serena MCP + repomix + a tight AGENTS.md + the rule "verify by output" | All free, and they fix the two most painful problems: the agent does not understand the codebase, and the agent claims it is done |
+| The next two weeks | promptfoo with 20-50 cases + Langfuse + check the cache hit rate | You start to have a measure of what regressed, instead of guessing |
+| Next month | Pilot spec-kit on one feature + characterization tests on one stored procedure + a worktree workflow | These take effort to learn; start them after you have measurements |
+| Always | Pin MCP/skill versions, run in an isolated box, turn off auto-updates | Security is not a phase |
 
 ---
 
-## 1. Context engineering — ฟรี และคุ้มที่สุด
+## 1. Context engineering — free, and the best value
 
-### Serena MCP — https://github.com/oraios/serena (MIT, ฟรี)
-MCP toolkit ที่ใช้ language server ให้ agent เดินโค้ดระดับ symbol ไม่ใช่ระดับไฟล์ — `find_symbol`, `find_referencing_symbols`, `replace_symbol_body` คืนเฉพาะตัวฟังก์ชันที่ต้องการ ไม่ใช่ทั้งไฟล์
-- **แทนอะไร**: การยัดไฟล์ทั้งก้อนเข้า context
-- **คุ้มตรงไหน**: ประหยัดโทเคนมหาศาลบน codebase ใหญ่ และแก้ปัญหา agent หา caller ไม่เจอ
-- **ไม่เหมาะ**: ภาษาที่ language server อ่อน — T-SQL แทบไม่ได้ประโยชน์ ต้องใช้คู่กับเครื่องมือ SQL ข้างล่าง
+### Serena MCP — https://github.com/oraios/serena (MIT, free)
+An MCP toolkit that uses language servers so the agent navigates code by symbol, not by file — `find_symbol`, `find_referencing_symbols` and `replace_symbol_body` return only the function you need, not the whole file.
+- **Replaces**: stuffing whole files into context
+- **Pays off**: large token savings on a big codebase, and it fixes the agent failing to find callers
+- **Not for**: languages with weak language servers — T-SQL gets almost nothing; pair it with the SQL tools below
 
-### repomix — https://github.com/yamadashy/repomix (ฟรี)
-แพ็ก repo เป็นไฟล์เดียวสำหรับป้อน LLM นับโทเคนต่อไฟล์ เคารพ `.gitignore` มีตัวกันเผลอส่ง secret และรันออฟไลน์ได้
-- **แทนอะไร**: การก๊อปไฟล์ทีละอันเข้าแชต
-- **ไม่เหมาะ**: การยัดทั้ง repo ใหญ่เข้าไปจริง ๆ (จะเจอ context rot) ให้ใช้เลือกเฉพาะส่วน
+### repomix — https://github.com/yamadashy/repomix (free)
+Packs a repo into one file to feed an LLM. Counts tokens per file, respects `.gitignore`, has a guard against accidentally sending secrets, and runs offline.
+- **Replaces**: copying files into a chat one at a time
+- **Not for**: really stuffing an entire large repo in (you hit context rot); use it to select parts
 
-### ตัวเลือกอื่นในกลุ่มเดียวกัน
-- **code2prompt** — https://github.com/mufeedvh/code2prompt — CLI ที่ทำ template ได้ยืดหยุ่นกว่า ใส่ git diff ได้
-- **files-to-prompt** — https://github.com/simonw/files-to-prompt — เรียบง่ายที่สุด
-- **gitingest** — https://github.com/coderamp-labs/gitingest — เปลี่ยน `github.com` เป็น `gitingest.com` ในลิงก์ ได้เนื้อหาทันที เหมาะกับการดูโค้ดคนอื่นเร็ว ๆ
-- **ast-grep** — https://github.com/ast-grep/ast-grep-mcp — ค้นและแก้โค้ดตามโครงสร้างไวยากรณ์ ไม่ใช่ตามข้อความ เหมาะกับ refactor แพตเทิร์นซ้ำ ๆ
+### Other options in the same group
+- **code2prompt** — https://github.com/mufeedvh/code2prompt — a CLI with more flexible templates; can include a git diff
+- **files-to-prompt** — https://github.com/simonw/files-to-prompt — the simplest
+- **gitingest** — https://github.com/coderamp-labs/gitingest — replace `github.com` with `gitingest.com` in a link and get the content at once; good for a quick look at someone else's code
+- **ast-grep** — https://github.com/ast-grep/ast-grep-mcp — search and edit code by syntax structure, not text; good for refactoring repeated patterns
 
 ---
 
-## 2. SQL Server และระบบเก่า
+## 2. SQL Server and legacy systems
 
-### `sys.sql_expression_dependencies` (ฟรี ในตัว SQL Server)
-ฐานของการทำ dependency graph ของ stored procedure เอง ใช้คู่กับ `sys.dm_sql_referencing_entities`
-- **ข้อควรระวังใหญ่**: dynamic SQL ไม่ถูกจับ — ถ้า God procedure ประกอบชื่อตารางเป็นสตริง กราฟจะไม่ครบและคุณจะเชื่อผิด
-- ใช้ร่วมกับการค้นแบบ "รูปร่างของกฎ" ใน `archaeology/SKILL.md` เพื่อปิดช่องนี้
+### `sys.sql_expression_dependencies` (free, built into SQL Server)
+The basis for building your own stored-procedure dependency graph. Use it with `sys.dm_sql_referencing_entities`.
+- **Big caveat**: dynamic SQL is not captured — if a God procedure builds table names as strings, the graph is incomplete and you will believe the wrong thing
+- Combine it with the "shape of the rule" search in `archaeology/SKILL.md` to close that gap
 
 ### Redgate SQL Dependency Tracker — https://www.red-gate.com/products/sql-dependency-tracker/
-เชิงพาณิชย์ ทดลองฟรี วาดแผนภาพความสัมพันธ์แบบโต้ตอบได้
-- **คุ้มเมื่อ**: ต้องเห็นภาพจริงว่า procedure พันกันแค่ไหน เพื่อไปคุยกับคนอื่น
-- **ไม่เหมาะ**: งบศูนย์ — ทำเองด้วย query ข้างบนได้ผลราว 80%
+Commercial, free trial. Draws interactive relationship diagrams.
+- **Pays off when**: you need to see how tangled the procedures really are, to discuss it with others
+- **Not for**: a zero budget — doing it yourself with the queries above gets you about 80%
 
-### ทำเอง (ฟรี)
-โหลด definition ของ procedure และ view เข้ากราฟ แล้วหาชื่อ object ที่อ้างถึงกัน มีคนทำกับระบบคลังสินค้าเก่าสำเร็จมาแล้ว
-- **ข้อควรระวัง**: ชื่อตารางสั้น ๆ จะให้ผลบวกปลอมเยอะ ต้องกรองด้วยมือรอบหนึ่ง
+### Do it yourself (free)
+Load procedure and view definitions into a graph, then find object names that reference each other. People have done this successfully on legacy warehouse systems.
+- **Caveat**: short table names produce many false positives; filter by hand once
 
 ### MCPQL — https://glama.ai/mcp/servers/@hendrickcastro/MCPQL
-MCP server ที่ให้ agent เรียก dependency query ได้ตรง ถ้าอยากให้ agent สืบเองโดยไม่ต้องคัดลอกผลมาให้
+An MCP server that lets the agent run dependency queries directly, if you want the agent to investigate on its own without you copying results to it.
 
 ---
 
-## 3. Eval — ถูกพอสำหรับคนเดียว
+## 3. Eval — cheap enough for one person
 
-### promptfoo (MIT, ฟรี) — https://www.promptfoo.dev
-เขียนเทสเป็น YAML รันในเครื่องหรือใน CI เริ่มได้ด้วย `npx promptfoo@latest init`
-- **แทนอะไร**: การเปลี่ยน prompt แล้วเดาว่าดีขึ้น
-- **ต้นทุนตั้งต้น**: หลักนาที นี่คือเหตุผลที่แนะนำอันนี้ก่อนเพื่อน
-- **ไม่เหมาะ**: การดู trace ของ production — คนละงาน
+### promptfoo (MIT, free) — https://www.promptfoo.dev
+Write tests as YAML, run them locally or in CI. Start with `npx promptfoo@latest init`.
+- **Replaces**: changing a prompt and guessing whether it got better
+- **Setup cost**: minutes. That is why it is recommended before the others
+- **Not for**: viewing production traces — a different job
 
-### DeepEval (ฟรี)
-สไตล์ pytest มี metric สำเร็จรูปเยอะ เหมาะถ้าอยู่ฝั่ง Python และอยากให้ eval อยู่ในชุดเทสเดิม
+### DeepEval (free)
+pytest style, many ready-made metrics. Good if you are on the Python side and want evals inside your existing test suite.
 
 ### Braintrust
-แพลตฟอร์มครบทั้ง trace, eval, cost แต่แผนที่ใช้งานได้จริงแพงสำหรับคนเดียว
-- **ไม่เหมาะ**: คนเดียวที่ยังไม่มี eval เลย — เริ่มที่ promptfoo ก่อน แล้วค่อยดูว่าติดตรงไหน
+A full platform for traces, evals and cost, but the usable plans are expensive for one person.
+- **Not for**: a solo developer with no evals yet — start with promptfoo, then see where you get stuck
 
 ---
 
 ## 4. Observability
 
-### Langfuse (MIT, self-host ฟรีด้วย Docker) — https://langfuse.com
-trace, ติดตามต้นทุน, จัดเวอร์ชัน prompt, dataset
-- **คุ้มตรงไหน**: เห็นว่าแต่ละ session ส่งอะไรไปและจ่ายเท่าไหร่ — ตอบคำถาม "ทำไมเดือนนี้บิลบาน" ได้จริง
-- **ไม่เหมาะ**: คนที่ไม่อยากรัน service เพิ่มในเครื่อง (มี cloud แต่ต้องดูราคา)
+### Langfuse (MIT, free to self-host with Docker) — https://langfuse.com
+Traces, cost tracking, prompt versioning, datasets.
+- **Pays off**: you see what each session sent and what it cost — it really answers "why did the bill balloon this month"
+- **Not for**: people who do not want to run another service locally (there is a cloud version; check the price)
 
 ### Helicone
-วางเป็น proxy แก้โค้ดน้อยที่สุด เน้นติดตามต้นทุนแยกตามโมเดลและผู้ใช้ — เร็วที่สุดถ้าปัญหาเดียวคือค่าใช้จ่าย
+Sits as a proxy with minimal code changes, focused on cost tracking per model and per user — the fastest option if cost is your only problem.
 
 ### OpenLLMetry
-ส่ง trace ตามมาตรฐาน OpenTelemetry เข้าระบบที่มีอยู่แล้ว เหมาะถ้ามี observability stack อยู่แล้ว
+Sends traces in the OpenTelemetry standard into systems you already have. Good if you already run an observability stack.
 
 ---
 
-## 5. งานขนานและ orchestration
+## 5. Parallel work and orchestration
 
-### git worktree (ในตัว git, ฟรี)
-ฐานของการรัน agent หลายตัวพร้อมกัน
-- **ข้อควรระวังที่สำคัญที่สุด**: worktree กันไฟล์ชนกันในโฟลเดอร์ แต่ **ไม่กันการชนกันเชิงตรรกะ** agent สองตัวคนละ worktree แก้กฎเดียวกันได้โดยไม่มีอะไรเตือน
-- เสริมด้วยการตรวจก่อนปล่อยงานว่าสองงานจะแตะไฟล์เดียวกันไหม
+### git worktree (built into git, free)
+The basis for running several agents at once.
+- **The most important caveat**: worktrees prevent file collisions in a folder, but **do not prevent logical collisions**. Two agents in different worktrees can change the same rule with nothing warning you
+- Add a check before dispatching work: will two tasks touch the same file?
 
 ### Claude Code plugins / marketplace — https://code.claude.com/docs/en/discover-plugins
-ติดตั้ง skill, command, hook, MCP เป็นชุดเดียว มี directory ทางการที่ https://github.com/anthropics/claude-plugins-official
-- **ไม่เหมาะ**: การติดตั้งจาก marketplace ชุมชนโดยไม่อ่านโค้ด — ดู S2 ในเอกสาร myth
+Installs skills, commands, hooks and MCP servers as one bundle. The official directory is https://github.com/anthropics/claude-plugins-official
+- **Not for**: installing from community marketplaces without reading the code — see S2 in the myth document
 
 ---
 
-## 6. มาตรฐานและแหล่งติดตาม
+## 6. Standards and sources to follow
 
-- **AGENTS.md** — https://agents.md — ฟอร์แมตกลางแบบ "README สำหรับ agent" ใช้ข้ามเครื่องมือได้ (Claude Code ยังอ่าน `CLAUDE.md` ด้วย)
-- **GitHub Spec Kit** — https://github.com/github/spec-kit — workflow spec-driven ที่ใช้ได้กับ agent หลายตัว ดูรายละเอียดใน `skills/kickoff/SKILL.md`
-- **แหล่งที่ควรตาม** (ไม่ใช่คอนเทนต์ผู้เริ่มต้น): Simon Willison · Anthropic Engineering blog · Cognition blog · Chroma Research · seangoedecke.com
+- **AGENTS.md** — https://agents.md — a common "README for agents" format that works across tools (Claude Code also reads `CLAUDE.md`)
+- **GitHub Spec Kit** — https://github.com/github/spec-kit — a spec-driven workflow that works with many agents; see `skills/kickoff/SKILL.md`
+- **Sources worth following** (not beginner content): Simon Willison · Anthropic Engineering blog · Cognition blog · Chroma Research · seangoedecke.com
 
 ---
 
-## เกณฑ์ที่บอกว่าถึงเวลาเปลี่ยนแผน
+## Signals that it is time to change the plan
 
-| สัญญาณ | แปลว่า | ทำอะไร |
+| Signal | Means | Do |
 |---|---|---|
-| eval ตกเมื่อสลับโมเดลใหม่ | รุ่นใหม่ไม่ได้ดีกว่าสำหรับ *งานคุณ* | อย่าอัปเกรด (ขัดกับ M5) |
-| cache hit rate ต่ำกว่า 50% | มีของที่เปลี่ยนบ่อยอยู่ข้างหน้า prompt | ย้ายไปท้าย (K2, K3) |
-| เวลาจริงต่องานไม่ลดลงหลังวัดก่อนหลัง | agent ไม่ได้ช่วยในงานประเภทนี้ | ลดการใช้กับส่วน legacy ที่คุณเชี่ยว (H1, F4) |
-| context เกินราวสามแสนโทเคนบ่อย | เข้าเขต context rot แล้ว | บีบหรือแยก subagent (K7, X2) |
-| จำนวนวง C ที่เปิดค้างเพิ่มขึ้น | สร้างของใหม่เร็วกว่าลบของเก่า | หยุดสร้าง ปิดวงก่อน (SSOT-01) |
+| Evals drop when you switch to a new model | The new model is not better for *your work* | Do not upgrade (contradicts M5) |
+| Cache hit rate below 50% | Something that changes often sits at the front of the prompt | Move it to the end (K2, K3) |
+| Real time per task does not fall in a before/after measurement | The agent does not help with this kind of work | Use it less on legacy areas you know well (H1, F4) |
+| Context often exceeds about 300k tokens | You are in context-rot territory | Compress, or split into subagents (K7, X2) |
+| The number of open C cycles is growing | You build new things faster than you delete old ones | Stop building; close cycles first (SSOT-01) |

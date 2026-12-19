@@ -1,141 +1,168 @@
 ---
 name: archaeology
 description: >
-  หาความจริงของ "กฎข้อนี้/พฤติกรรมนี้" ก่อนจะแก้มัน — ระดับความน่าเชื่อของหลักฐาน,
-  บัญชีผู้เรียก, และการค้นหาสำเนาของกฎด้วยรูปร่างแทนชื่อ
-  ใช้ก่อนแก้โค้ดเก่า ก่อนรวมโค้ด และเมื่อไม่แน่ใจว่าระบบทำงานอย่างไรจริง
-  (ต่างจาก /nohell-dig ที่ขุดประวัติทั้ง repo เพื่อหาสิ่งที่เจ็บซ้ำ — อันนี้ขุดเรื่องเดียวให้ลึก)
+  Find the truth about a rule or behaviour before changing it: evidence levels, a caller inventory,
+  finding rule copies by shape not name. Load before changing old code, before consolidating, or
+  when unsure how the system really behaves. (/nohell-dig scans all history; this digs one topic
+  deep.)
 license: MIT
 ---
 
-# archaeology — ก่อนแก้ ต้องรู้ก่อนว่าตอนนี้จริงๆ มันเป็นยังไง
+# archaeology — before you change it, find out how it really is today
 
-โค้ดที่อ่านอยู่บอกได้แค่ว่า **repo คิดว่าระบบเป็นแบบนี้** ไม่ได้บอกว่า production เป็นแบบนั้นจริง โดยเฉพาะระบบที่เคยมี hotfix แก้ตรงบนเครื่อง มี SP ที่ไม่เคยเข้า git และมีของที่ก๊อปแล้วเปลี่ยนชื่อ
+See principal-engineer § Overrides.
 
-งานของ skill นี้คือ **หยุดการเดา** ไม่ใช่หาความสวยงาม
+The code you are reading only tells you **what the repo thinks the system is**, not what production
+really does. This is especially true of systems that have had hotfixes applied directly on the
+server, SPs that never went into git, and copied-and-renamed code.
+
+The job of this skill is to **stop guessing**, not to make things pretty.
 
 ---
 
-## กฎเหล็ก: ติดระดับหลักฐานทุกครั้งที่พูดถึงพฤติกรรมระบบ (AI-19)
+## Core rule: label the evidence level every time you describe system behaviour (AI-19)
 
 ```
-PROD      พฤติกรรม/ข้อมูลจริงในระบบที่ใช้งานอยู่          น่าเชื่อที่สุด
-DB        schema / SP / ข้อมูล บนฐานข้อมูลจริง
-TEST      มีเทสที่ยืนยันและเทสนั้นรันผ่านจริง
-HISTORY   git log, ประวัติการแก้, คอมมิตที่เกี่ยวข้อง
-SOURCE    ซอร์สโค้ดใน repo เท่านั้น
-ASSUMED   เดาจากชื่อ จากรูปแบบ จากประสบการณ์             ห้ามส่งงานโดยมีข้อนี้ค้างในเรื่องสำคัญ
+PROD      real behaviour/data in the running system        most reliable
+DB        schema / SPs / data on the real database
+TEST      a test asserts it and that test actually passes
+HISTORY   git log, change history, related commits
+SOURCE    source code in the repo only
+ASSUMED   guessed from names, patterns, experience         do not hand over work with this left open on anything important
 ```
 
-**ห้ามใช้ประโยคว่า "ระบบทำงานแบบนี้" กับหลักฐานที่ต่ำกว่า `DB`** ระดับ `SOURCE` ให้พูดว่า "โค้ดใน repo เขียนไว้ว่า..." เท่านั้น
+**Do not say "the system works like this" on evidence below `DB`.** At `SOURCE`, say only "the code
+in the repo says ...".
 
-เหตุผลที่ต้องเข้มขนาดนี้: repo กับ production เดินจากกันได้เสมอ — SP ที่แก้บน SSMS แล้วไม่เคย commit (SQL-24), hotfix ที่ไม่เคย merge กลับ (SHIP-10), feature flag ที่ปิดโค้ดก้อนนั้นอยู่ และโค้ดที่ยังอยู่แต่ไม่มีใครเรียกแล้ว
+Why this strict: the repo and production can always drift apart. SPs edited in SSMS and never
+committed (SQL-24), hotfixes never merged back (SHIP-10), a feature flag switching that code off, and
+code that still exists but nothing calls any more.
 
-**วิธีอัปเกรดระดับหลักฐานอย่างเร็ว:** ตรวจว่า definition ใน DB ตรงกับไฟล์ใน repo หรือไม่ (`sys.sql_modules` เทียบกับไฟล์), ดูวันที่แก้ล่าสุดของ object เทียบกับวันที่คอมมิต, และดูว่ามีการเรียกจริงหรือไม่จาก call graph
-
----
-
-## ขั้นตอน: สืบเรื่องเดียวให้จบ
-
-### 1. ตั้งคำถามให้แคบพอที่จะตอบได้
-
-"ระบบคิดภาษายังไง" ตอบไม่ได้ — "เอกสารขายที่ออกวันที่ 15 ก.ค. ใช้อัตราภาษีจากที่ไหน และถ้าอัตราเปลี่ยนวันนี้ ใบเก่าจะเปลี่ยนตามไหม" ตอบได้
-
-### 2. หาเจ้าของความจริง แล้วหาสำเนาทั้งหมด
-
-ขั้นนี้คือหัวใจ และเป็นขั้นที่พลาดบ่อยที่สุด
-
-### 3. ทำบัญชีผู้เรียกให้ครบก่อนแตะ (SSOT-04)
-
-- ฝั่ง DB: `sp_call_graph` ใน `detect-sqlserver.sql`
-- ฝั่งแอป: ค้นชื่อ object ทั้งใน source, ใน dynamic SQL (สตริงที่ประกอบชื่อ SP), ใน config, ใน job scheduler, ใน report definition
-- ฝั่งภายนอก: Flutter, Excel ที่ต่อตรง, ระบบ SAP, integration ที่เรียกผ่าน linked server
-- **ที่ที่มักลืม:** job ที่ตั้งไว้บนเครื่องใครสักคน และรายงานที่คนใช้ก๊อปสูตรไปไว้ใน Excel ของตัวเอง
-
-ถ้าค้นด้วยชื่ออย่างเดียวแล้วเจอน้อยผิดปกติ ให้สงสัยไว้ก่อนว่ามีการเรียกแบบ dynamic
-
-### 4. ยืนยันด้วยพฤติกรรมจริง ไม่ใช่ด้วยการอ่าน
-
-- รันสูตรของแต่ละสำเนากับข้อมูลจริงย้อนหลัง แล้วเทียบผลทีละแถว
-- ถ้าผลตรงกันทั้งหมด → เป็นผู้สมัคร SSOT ที่ผ่านด่าน C1
-- ถ้าผลต่าง → **หยุด** นี่คือคำถามธุรกิจ ไม่ใช่คำถามเทคนิค ห้ามเลือกเองว่าอันไหนถูก
+**Quick ways to raise the evidence level:** check whether the definition in the DB matches the file
+in the repo (`sys.sql_modules` against the file), compare the object's last-modified date with the
+commit date, and check from the call graph whether it is really called.
 
 ---
 
-## Rule-drift archaeology — ค้นด้วยรูปร่าง ไม่ใช่ชื่อ (LEG-16)
+## Procedure: investigate one topic to the end
 
-ตอนก๊อปโค้ด คนเปลี่ยนชื่อเสมอ แต่**ไม่ค่อยเปลี่ยนรูปร่างของกฎ** ฉะนั้นค้นด้วยชื่อฟังก์ชันจะพลาดเกือบทุกครั้ง ให้ค้นด้วยลายนิ้วมือเหล่านี้แทน:
+### 1. Ask a question narrow enough to answer
 
-| ลายนิ้วมือ | ตัวอย่างสิ่งที่ค้น | ทำไมได้ผล |
+"How does the system calculate tax?" cannot be answered. "Which tax rate does a sales document issued
+on July 15 use, and if the rate changes today, does the old document change too?" can.
+
+### 2. Find the owner of the truth, then find every copy
+
+This is the heart of the work, and the step most often missed.
+
+### 3. Build a complete caller inventory before touching anything (SSOT-04)
+
+- DB side: `sp_call_graph` in `detect-sqlserver.sql`
+- Application side: search for the object name in source, in dynamic SQL (strings that assemble SP
+  names), in config, in job schedulers, in report definitions
+- External side: mobile apps, spreadsheets connected directly, an ERP, integrations via linked servers
+- **Commonly forgotten:** a job set up on someone's own machine, and reports whose formulas a user
+  copied into their own spreadsheet
+
+If a name search finds suspiciously few hits, suspect dynamic calls first.
+
+### 4. Confirm with real behaviour, not by reading
+
+- Run each copy's formula against real historical data and compare the results row by row.
+- All results match → an SSOT candidate that passes gate C1.
+- Results differ → **stop**. This is a business question, not a technical one. Do not decide which
+  copy is right yourself.
+
+---
+
+## Rule-drift archaeology — search by shape, not by name (LEG-16)
+
+When people copy code they always rename it, but they **rarely change the shape of the rule**. So
+searching by function name almost always misses copies. Search by these fingerprints instead:
+
+| Fingerprint | What to search for | Why it works |
 |---|---|---|
-| ค่าคงที่และเกณฑ์ | `0.07`, `1000`, `30`, `1.07`, จำนวนวันเครดิต | ตัวเลขทางธุรกิจแทบไม่ถูกเปลี่ยนตอนก๊อป |
-| ชุดสถานะที่ปรากฏร่วมกัน | `'01','02','99'` หรือ `IN (1,3,5)` ชุดเดิม | ชุดค่าเป็นลายเซ็นของกฎ |
-| โครง CASE/IF เดียวกัน | ลำดับเงื่อนไขและจำนวนสาขาที่เหมือนกัน | คนก๊อปไม่จัดลำดับใหม่ |
-| ขอบวันที่ | `DATEADD`, `EOMONTH`, `>= @from AND < @to` แบบเดียวกัน | ตรรกะขอบเวลาถูกก๊อปทั้งก้อน |
-| สูตรคำนวณ | ลำดับการคูณ/หาร/ปัดเศษที่เหมือนกัน | ลำดับการดำเนินการคือลายเซ็น |
-| ชุดตารางที่ถูกแตะพร้อมกัน | `duplicate_sp_dependencies` ใน `detect-sqlserver.sql` | สำเนาแตะข้อมูลชุดเดียวกันเสมอ |
-| คู่ไฟล์ที่แก้พร้อมกันเป็นประจำ | `cochange.csv` จาก `/nohell-dig` | ถ้าต้องแก้สองที่ทุกครั้ง แปลว่ามันคือกฎเดียวกัน |
-| ข้อความที่ผู้ใช้เห็น | ข้อความ error/ป้ายภาษาไทยที่ซ้ำกัน | ข้อความมักถูกก๊อปมาทั้งประโยค |
+| Constants and thresholds | `0.07`, `1000`, `30`, `1.07`, credit-term days | Business numbers are rarely changed when copied |
+| Status sets that appear together | `'01','02','99'` or the same `IN (1,3,5)` | A set of values is the rule's signature |
+| The same CASE/IF structure | Same condition order and number of branches | Copiers do not reorder |
+| Date boundaries | The same `DATEADD`, `EOMONTH`, `>= @from AND < @to` | Time-boundary logic is copied whole |
+| Calculation formulas | The same order of multiply/divide/round | The order of operations is a signature |
+| Sets of tables touched together | `duplicate_sp_dependencies` in `detect-sqlserver.sql` | Copies always touch the same data |
+| File pairs routinely changed together | `cochange.csv` from `/nohell-dig` | If you must edit both every time, it is one rule |
+| User-facing text | Duplicated error messages or labels | Messages are usually copied as whole sentences |
 
-**Semantic drift** คือกรณีที่เจ็บที่สุด: สำเนาเคยเหมือนกัน แล้วมีคนแก้ข้างเดียวเมื่อสองปีก่อน ตอนนี้ต่างกันเล็กน้อยและ **ทั้งคู่ถูกใช้อยู่จริง** จับได้ด้วยการเทียบผลบนข้อมูลจริงเท่านั้น — อ่านโค้ดเทียบกันด้วยตาไม่พอ เพราะความต่างมักซ่อนอยู่ในเงื่อนไขเดียว
+**Semantic drift** is the most painful case: the copies were identical, then someone edited one side
+two years ago. Now they differ slightly and **both are in real use**. Only comparing results on real
+data catches it. Reading the code side by side is not enough, because the difference usually hides in
+a single condition.
 
-เจอเมื่อไหร่ให้บันทึกทันทีว่า **ผลต่างเกิดกับข้อมูลกี่แถว ในช่วงไหน** ตัวเลขนี้คือสิ่งที่ทำให้คนตัดสินใจได้ว่าจะแก้ย้อนหลังหรือปล่อย
-
----
-
-## ผลลัพธ์ที่ต้องส่ง
-
-เขียนลง `docs/archaeology/<เรื่อง>.md` — สั้นได้ แต่ต้องมีครบ:
-
-```
-คำถาม:        <คำถามที่แคบพอจะตอบได้>
-คำตอบ:        <ประโยคเดียว> [ระดับหลักฐาน]
-เจ้าของ:       <object ที่ควรเป็นแหล่งเดียว>
-สำเนาที่พบ:    <รายการ + ต่างกันตรงไหน + กระทบกี่แถว>
-ผู้เรียก:      <รายการ + ที่ยังไม่ได้ตรวจคืออะไร>
-ยังไม่รู้:     <สิ่งที่ยังตอบไม่ได้ และต้องถามใคร>
-ตรวจแล้วไม่ใช่: <ข้อสงสัยที่ปฏิเสธไป + กลไกที่ทำให้มันไม่เกิด>
-ถัดไป:        <วง C ที่ควรเปิด หรือคำถามที่ต้องถามคน>
-```
-
-**ห้ามเติมช่องให้ครบด้วยการเดา** ช่อง "ยังไม่รู้" ที่ซื่อสัตย์ มีค่ากว่าคำตอบที่แต่งขึ้น เพราะคำตอบที่แต่งขึ้นจะถูกเอาไปใช้ตัดสินใจจริง
+When you find it, record straight away **how many rows the difference affects, and over what period**.
+That number is what lets someone decide whether to correct history or leave it.
 
 ---
 
-## เก็บข้อที่ตรวจแล้ว "ไม่จริง" ไว้ด้วย ไม่ใช่เก็บแต่ข้อที่จริง
+## Deliverable
 
-รายงานการสืบส่วนใหญ่เก็บเฉพาะสิ่งที่พบ แล้วทิ้งสิ่งที่ตรวจแล้วพบว่าไม่ใช่ ทั้งที่อย่างหลัง
-ป้องกันการเสียเวลาซ้ำได้ตรงกว่า เพราะข้อที่ *ดูเหมือนจะใช่แต่ไม่ใช่* คือข้อที่คนถัดไปจะเดินไปชนอีก
-
-ทุกครั้งที่ปฏิเสธข้อสงสัยหนึ่ง ให้บันทึกสามอย่าง
+Write to `docs/archaeology/<topic>.md`. It can be short but must contain:
 
 ```
-ข้อสงสัย:   <สิ่งที่คิดว่าเป็นปัญหา เขียนแบบที่ทำให้คนอื่นก็คิดแบบนั้นได้>
-ตรวจยังไง:  <คำสั่ง/ไฟล์/ข้อมูลที่ใช้ตรวจ พร้อมระดับหลักฐาน>
-ทำไมไม่ใช่: <กลไกที่ทำให้มันไม่เกิด ไม่ใช่แค่ "ลองแล้วไม่เจอ">
+Question:       <a question narrow enough to answer>
+Answer:         <one sentence> [evidence level]
+Owner:          <the object that should be the single source>
+Copies found:   <list + where they differ + rows affected>
+Callers:        <list + what has not been checked yet>
+Unknown:        <what cannot be answered yet, and who to ask>
+Ruled out:      <suspicions rejected + the mechanism that prevents them>
+Next:           <the C cycle to open, or the question to ask a person>
 ```
 
-**ช่อง "ทำไมไม่ใช่" คือช่องที่มีค่าที่สุด** — "ลองแล้วไม่เจอ" แปลว่ายังไม่รู้ว่าทำไม
-และพรุ่งนี้เงื่อนไขเปลี่ยนนิดเดียวมันก็กลับมาได้ ส่วน "ไม่เกิดเพราะ X บังคับไว้" คือคำตอบที่ยังใช้ได้อีกปีหน้า
-และบอกด้วยว่าถ้า X ถูกลบเมื่อไหร่ ข้อนี้จะกลับมาทันที
-
-เก็บไว้ที่เดียวกับผลการสืบ (`docs/archaeology/`) ในหัวข้อแยก ไม่ต้องแยกไฟล์
-ถ้าภายหลังพบว่าที่ปฏิเสธไปนั้นผิด ให้แก้ที่บรรทัดเดิมพร้อมวันที่และหลักฐานใหม่ ห้ามลบทิ้ง —
-**ประวัติการเข้าใจผิดคือข้อมูล** ไม่ใช่ความน่าอาย
-
-### เมื่อคนตรวจแก้คนหา ให้บันทึกว่าแก้ตรงไหน
-
-ถ้ามีสองคน (หรือ agent สองตัว) คนหนึ่งหา อีกคนตรวจ แล้วคนตรวจพบว่าข้อสรุปถูกแต่**หลักฐานที่อ้างมาผิด**
-ต้องเขียนไว้ว่าข้อนั้นยืนอยู่บนหลักฐานคนละชุดกับที่เสนอมาตอนแรก ไม่ใช่กลืนเข้าไปเงียบๆ
-
-เพราะสิ่งที่จะถูกเอาไปอ้างต่อในการประชุมคือ *หลักฐาน* ไม่ใช่ข้อสรุป — ถ้าหลักฐานผิดแต่ข้อสรุปถูก
-คนที่เอาไปอ้างจะถูกจับได้ แล้วข้อสรุปที่ถูกจะถูกปัดตกไปด้วย
+**Do not fill the fields by guessing.** An honest "Unknown" is worth more than an invented answer,
+because an invented answer gets used for real decisions.
 
 ---
 
-## เกี่ยวข้องกับอะไรบ้าง
+## Keep what you ruled out, not only what you confirmed
 
-- `/nohell-dig` — ขุดประวัติทั้ง repo หา "นรกซ้ำซาก" (ย้อนหลัง กว้าง) ส่วน skill นี้ขุดเรื่องเดียวให้ลึกก่อนลงมือ (ปัจจุบัน แคบ)
-- `detect-sqlserver.sql` — ภาพปัจจุบันฝั่งฐานข้อมูล ใช้ยกระดับหลักฐานจาก SOURCE เป็น DB
-- `CONSOLIDATIONS.yaml` — ปลายทางของสำเนาที่เจอ ให้เปิดวง C สถานะ `C0` และปล่อยช่องหลักฐานว่างไว้ให้คนตัดสิน
-- `business-rules/SKILL.md` — เมื่อพบว่าสำเนาให้ผลต่างกัน คำถามจะย้ายไปอยู่ฝั่งธุรกิจทันที
+Most investigation reports keep only what was found and drop what was checked and turned out not to
+be the case. Yet the second saves repeated work more directly, because the thing that *looks like the
+cause but is not* is exactly what the next person will walk into.
+
+Each time you reject a suspicion, record three things:
+
+```
+Suspicion:     <what you thought was the problem, written so others would think so too>
+How checked:   <command/file/data used to check, with evidence level>
+Why not:       <the mechanism that prevents it, not just "tried and didn't see it">
+```
+
+**The "Why not" field is the most valuable.** "Tried and didn't see it" means you still do not know
+why, and a small change in conditions tomorrow can bring it back. "It cannot happen because X enforces
+it" is an answer that still holds next year, and it also says that if X is removed, the problem
+returns at once.
+
+Keep it in the same place as the investigation (`docs/archaeology/`), under its own heading, not in a
+separate file. If a rejection later proves wrong, edit that line with the date and new evidence;
+do not delete it. **A history of misunderstanding is data**, not an embarrassment.
+
+### When the checker corrects the finder, record what was corrected
+
+If two people (or two agents) split the work, one finding and one checking, and the checker finds the
+conclusion right but **the cited evidence wrong**, write down that the conclusion rests on different
+evidence from what was first offered. Do not absorb the correction silently.
+
+What gets quoted in meetings is the *evidence*, not the conclusion. If the evidence is wrong but the
+conclusion right, whoever quotes it will be caught out, and the correct conclusion gets dismissed with
+it.
+
+---
+
+## Related
+
+- `/nohell-dig` — digs the whole repo's history for recurring pain (backward-looking, wide). This
+  skill digs one topic deep before acting (present-day, narrow).
+- `detect-sqlserver.sql` — the current picture on the database side; use it to raise evidence from
+  SOURCE to DB.
+- `CONSOLIDATIONS.yaml` — where copies you find end up. Open a C cycle at status `C0` and leave the
+  evidence field empty for a person to decide.
+- `business-rules/SKILL.md` — once copies give different results, the question moves to the business
+  side at once.

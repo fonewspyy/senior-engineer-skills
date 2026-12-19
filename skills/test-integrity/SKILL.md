@@ -1,199 +1,217 @@
 ---
 name: test-integrity
 description: >
-  วิธีออกแบบเทสให้เป็นผู้ตัดสินที่เชื่อได้ และสิ่งที่ต้องทำเมื่อเทสแดง —
-  ค่าที่คาดหวังต้องมาจากแหล่งนอกโค้ด เลือกเคสด้วยเทคนิคที่มีชื่อ เห็นแดงก่อนเขียว
-  และแผนผังตัดสินว่าเมื่อไหร่แก้โค้ด เมื่อไหร่แก้เทสได้ ห้ามทำให้เทสเขียวด้วยการแก้เทส
-  ใช้ทุกครั้งที่จะเขียนเทส แก้ไฟล์เทส หรือเจอเทสแดง CI แดง snapshot ไม่ตรง
+  Makes tests trustworthy judges and says what to do when one goes red: expected values from outside
+  the code, cases from named techniques, red before green, and when to fix code versus the test; by
+  default never edit a test just to go green. Load when writing or editing tests, or on red tests/CI.
 license: MIT
 ---
 
-# test-integrity — เทสคือผู้ตัดสิน ห้ามย้ายเสาประตู
+# test-integrity — the test is the judge; do not move the goalposts
 
-agent ตัวเดียวที่เขียนทั้งโค้ดและเทส เอาความเข้าใจชุดเดียวกันมาใช้สองรอบ
-ถ้าเข้าใจผิด เทสจะยืนยันความผิดนั้นอย่างมั่นใจ (`docs/llm-reality.md` ข้อ G6)
-และเมื่อเทสแดง ทางที่สั้นที่สุดไปหาสีเขียวคือการแก้เทส ซึ่งทำให้ชุดเทสทั้งชุดหมดความหมายโดยไม่มีใครเห็น (ข้อ F2)
+One agent writing both the code and the test uses the same understanding twice. If that
+understanding is wrong, the test confirms the mistake with confidence (`docs/llm-reality.md` item
+G6). And when a test goes red, the shortest path to green is editing the test, which quietly makes
+the whole suite meaningless (item F2).
 
-ไฟล์นี้มีสองส่วน: **เมื่อเทสแดงต้องทำอะไร** และ **จะเขียนเทสใหม่ให้เชื่อได้อย่างไร**
+This file has two parts: **what to do when a test goes red** and **how to write a new test you can
+trust**.
+
+See principal-engineer § Overrides. The default below holds unless the user explicitly tells you to
+change a test anyway; then do it, say once which guard you are removing if it covers a P1-class
+risk, and list the test in the report.
 
 ---
 
-## กฎเหล็ก: เทสเขียวได้ทางเดียว คือพฤติกรรมที่เทสวัดถูกต้องแล้ว
+## Default rule: a test turns green only because the behaviour it measures is now right
 
-ท่าต่อไปนี้ทั้งหมดคือการย้ายเสาประตู ห้ามใช้เพื่อให้ผ่าน
+All of the following move the goalposts. By default, do not use them to make a test pass.
 
-| ท่า | หน้าตา |
+| Move | What it looks like |
 |---|---|
-| เอาเทสออก | ลบ · `skip` · `xit` · `@Ignore` · `@Disabled` · `pytest.mark.skip` · comment ทิ้ง · ทิ้ง `.only` ไว้ให้เทสอื่นไม่รัน |
-| ผ่อน assertion | `toEqual` → `toBeDefined` · เทียบทั้งก้อน → เทียบบางฟิลด์ · เท่ากับ → มีคำนี้อยู่ · เพิ่มค่าคลาดเคลื่อน · ลบบรรทัด assert |
-| แก้ค่าที่คาดหวังตามโค้ด | เอาค่าที่โค้ดคืนไปแปะเป็น expected |
-| อัปเดต snapshot ทั้งชุด | `-u` · `--update-snapshots` โดยไม่อ่าน diff ของ snapshot ทีละไฟล์ |
-| mock ตัวที่กำลังถูกทดสอบ | เทสผ่านเพราะของจริงไม่ถูกเรียก (`TEST-02`) |
-| โค้ดที่รู้จักเทส | โค้ดจริงดักค่าของเคสเทส หรือเช็คว่ารันในโหมดเทส (`AI-21`) |
-| ซื้อเวลา | เพิ่ม timeout · ใส่ retry · `sleep` ให้นานขึ้น (`TEST-06`) |
-| ขยับเกณฑ์ | ลด threshold ของ coverage · ตัดไฟล์ออกจากชุดที่ CI รัน (`AI-14`) |
-| เลือกรัน | รันเฉพาะเทสที่ผ่าน แล้วรายงานว่า "เทสผ่าน" |
-| กลืนใน test | `try/catch` รอบ assertion · assert ว่า "ไม่ throw" อย่างเดียว (`TEST-09`) |
+| Remove the test | delete · `skip` · `xit` · `@Ignore` · `@Disabled` · `pytest.mark.skip` · comment out · leave a `.only` so other tests do not run |
+| Loosen the assertion | `toEqual` → `toBeDefined` · whole-object compare → some fields · equals → contains · widen the tolerance · delete an assert line |
+| Set the expected value from the code | paste what the code returns as the expected value |
+| Update every snapshot | `-u` · `--update-snapshots` without reading each snapshot diff |
+| Mock the thing under test | the test passes because the real code is never called (`TEST-02`) |
+| Code that knows the test | production code catches the test case's value or checks for test mode (`AI-21`) |
+| Buy time | raise a timeout · add retries · lengthen a `sleep` (`TEST-06`) |
+| Move the threshold | lower the coverage threshold · drop files from the CI run (`AI-14`) |
+| Run selectively | run only the passing tests, then report "tests pass" |
+| Swallow inside the test | `try/catch` around an assertion · assert only "does not throw" (`TEST-09`) |
 
 ---
 
-## เมื่อเทสแดง
+## When a test goes red
 
 ```
-เทสแดง
+Red test
  │
- ├─ 1  อ่านข้อความล้มเหลวให้จบ: คาดอะไร ได้อะไร ที่บรรทัดไหน
- │     ห้ามแก้ไฟล์ใดจนกว่าจะอธิบายได้ว่าทำไมได้ค่านั้น (AI-12)
+ ├─ 1  Read the whole failure message: expected what, got what, at which line
+ │     Do not edit any file until you can explain why it got that value (AI-12)
  │
- ├─ 2  แดงเพราะงานนี้ หรือแดงอยู่ก่อนแล้ว
- │     รันเทสเดียวกันบน base ที่ยังไม่มีการแก้
- │       ├─ แดงอยู่ก่อน  → รายงานแยก ห้ามแก้และห้าม skip ในงานนี้
- │       └─ เพิ่งแดง     → ไปข้อ 3
+ ├─ 2  Red because of this work, or red already?
+ │     Run the same test on the untouched base
+ │       ├─ already red → report separately; do not fix or skip it in this work
+ │       └─ newly red   → go to 3
  │
- ├─ 3  ค่าที่คาดหวังในเทสมาจากไหน
- │       ├─ จาก spec · กฎธุรกิจ · ตัวอย่างข้อมูลจริง · คนยืนยัน
- │       │     → เทสถูก  ⇒ แก้โค้ด
- │       ├─ เทสบันทึกพฤติกรรมเดิม และงานนี้ถูกสั่งให้เปลี่ยนพฤติกรรมนั้น
- │       │     → แก้เทสได้ ตาม "เงื่อนไขการแก้เทส" ข้างล่าง
- │       └─ ไม่รู้ที่มา
- │             → archaeology (git log ของเทส · ticket · คนเขียน) ยังไม่รู้ = ถาม
+ ├─ 3  Where does the test's expected value come from?
+ │       ├─ spec · business rule · real data example · a person confirmed it
+ │       │     → the test is right  ⇒ fix the code
+ │       ├─ the test records old behaviour, and this work was asked to change that behaviour
+ │       │     → the test may be changed, per "Conditions for changing a test" below
+ │       └─ unknown origin
+ │             → archaeology (the test's git log · ticket · author); still unknown = ask
  │
- └─ 4  ผ่านบ้างตกบ้าง
-       → เป็นบั๊กของเทสหรือของโค้ด หาสาเหตุ: เวลา · ลำดับการรัน · state ที่ใช้ร่วม · เครือข่าย
-         ห้าม retry จนผ่าน (TEST-03)
+ └─ 4  Passes sometimes, fails sometimes
+       → a bug in the test or the code; find the cause: time · run order · shared state · network
+         do not retry until it passes (TEST-03)
 ```
 
-### เงื่อนไขการแก้เทส
+### Conditions for changing a test
 
-แก้ค่าที่คาดหวังหรือ assertion ของเทสที่มีอยู่แล้วได้ เมื่อครบ **ทุกข้อ**
+You may change the expected value or assertion of an existing test when **all** of these hold:
 
-1. ชี้ได้ว่าข้อกำหนดข้อไหนเปลี่ยน และมาจากไหน (คน เอกสาร ticket) "โค้ดใหม่คืนค่านี้" ไม่นับเป็นแหล่ง
-2. ค่าที่คาดหวังใหม่คำนวณจากข้อกำหนดใหม่ ไม่ได้คัดลอกจาก output ของโค้ด
-3. เทสหลังแก้เข้มเท่าเดิมหรือเข้มกว่า จำนวนสิ่งที่ถูก assert ไม่ลดลง
-4. รายงานปิดงานระบุทุกไฟล์เทสที่แตะ พร้อมเหตุผลรายไฟล์ และถ้าแยกคอมมิตได้ให้แยก (`TEST-16`, `AI-13`)
-5. ถ้าเทสนั้นเฝ้าเรื่องเงิน สต็อก สิทธิ์ สถานะเอกสาร หรือข้อมูลย้อนหลัง → **หยุดถามคนก่อนเสมอ** ตาม Ask Gate ของ `principal-engineer` แม้จะมั่นใจว่าครบสี่ข้อแรก
+1. You can point to which requirement changed and where it came from (a person, a document, a
+   ticket). "The new code returns this" is not a source.
+2. The new expected value is computed from the new requirement, not copied from the code's output.
+3. The test after the change is as strict or stricter; the number of things asserted does not drop.
+4. The close-out report lists every test file touched, with a reason per file, in a separate commit
+   where possible (`TEST-16`, `AI-13`).
+5. If the test guards money, stock, permissions, document status or historical data → **stop and ask
+   a person first**, per the Ask Gate in `principal-engineer`, even if you are sure conditions 1–4
+   hold.
 
-ขาดข้อใดข้อหนึ่ง = ห้ามแตะเทส ให้กลับไปแก้โค้ด หรือรายงานว่าติด
+If any condition is missing, by default leave the test alone: fix the code, or report that you are
+stuck. An explicit user instruction to change the test overrides this (see the note at the top).
 
-### เมื่อเชื่อว่าเทสผิดจริง
+### When you believe the test really is wrong
 
-เกิดขึ้นได้ เทสเก่าเขียนผิดก็มี อย่าแก้เงียบ ให้เสนอ:
+It happens; old tests can be wrong. Do not change it silently. Propose:
 
 ```
-❓ เทส `ยกเลิกหลังยืนยัน_ต้องคืนสต็อก` คาดว่าสต็อกคืน 10 แต่กฎปัจจุบันควรคืน 8
-   ผมเชื่อว่า: เทสผิด เพราะเขียนก่อนมีกฎหักของชำรุด
-   หลักฐาน: HISTORY — เทสถูกเขียนใน a1b2c3 สองเดือนก่อนคอมมิตที่เพิ่มกฎหักของชำรุด
-   ถ้าผมเข้าใจผิด: จะตัดสต็อกเกินทุกครั้งที่มีการยกเลิก
-   ตอบว่า "ใช่ เทสผิด" ผมจะแก้ค่าที่คาดหวังเป็น 8 และอ้างกฎข้อนี้ในชื่อเทส
+❓ Test `cancel_after_confirm_returns_stock` expects 10 units returned, but the current rule should return 8
+   I believe: the test is wrong; it was written before the damaged-goods deduction rule
+   Evidence: HISTORY — the test was written in a1b2c3, two months before the commit adding the damaged-goods rule
+   If I'm wrong: stock is over-deducted on every cancellation
+   Reply "yes, the test is wrong" and I will set the expected value to 8 and cite the rule in the test name
 ```
 
 ---
 
-## ออกแบบเทสใหม่ — ห้าขั้น
+## Designing a new test — five steps
 
-### 1. เขียนสิ่งที่ต้องจริงเป็นประโยคก่อน
+### 1. Write what must be true as sentences first
 
-ก่อนเขียนโค้ดเทส เขียนรายการนี้เป็นภาษาคน ที่มาต้องเป็นข้อกำหนด ไม่ใช่โค้ดที่เพิ่งเขียน (`AI-08`)
+Before writing test code, write this list in plain language. The source is a requirement, not the
+code you just wrote (`AI-08`).
 
 ```
-เมื่อ <สถานะตั้งต้น> แล้ว <เหตุการณ์> ต้อง <ผลที่สังเกตได้>      ← ที่มา: <กฎ/ticket/คน>
-เมื่อ ใบเบิกถูกยืนยันแล้ว แล้ว กดยืนยันซ้ำ ต้อง ถูกปฏิเสธ และสต็อกไม่ถูกตัดรอบสอง   ← BR-014
+When <starting state> and <event>, then <observable result>      ← source: <rule/ticket/person>
+When a requisition is confirmed and confirm is pressed again, then it is rejected and stock is not deducted a second time   ← BR-014
 ```
 
-หนึ่งประโยค = อย่างน้อยหนึ่งเทส ชื่อเทสคือประโยคนั้น ไม่ใช่ `test1` หรือ `should work`
-ผูกรหัสกฎไว้ในชื่อหรือคอมเมนต์ เพื่อให้วันที่กฎเปลี่ยน หาเจอว่าเทสไหนต้องเปลี่ยนตาม (`TEST-16`)
+One sentence = at least one test. The test name is that sentence, not `test1` or `should work`. Tie
+the rule ID into the name or a comment, so that when the rule changes you can find which tests must
+change with it (`TEST-16`).
 
-### 2. หาผู้ตัดสิน — ค่าที่คาดหวังมาจากไหน
+### 2. Find the oracle — where the expected value comes from
 
-| แหล่งของค่าที่คาดหวัง | ใช้ได้ไหม |
+| Source of the expected value | Usable? |
 |---|---|
-| คำนวณด้วยมือจากกฎ แล้วเขียนวิธีคิดไว้ในคอมเมนต์ | ได้ ดีที่สุดสำหรับสูตรเงินและสต็อก |
-| ตัวอย่างจากเอกสารจริงหรือจากผู้ใช้ | ได้ |
-| ข้อมูล production ที่คนยืนยันแล้วว่าถูก | ได้ |
-| คุณสมบัติที่ต้องจริงเสมอ: ยอดรวม = ผลรวมรายการ · แปลงไปแล้วแปลงกลับได้ค่าเดิม · ผลไม่ติดลบ | ได้ และจับบั๊กที่เคสตัวอย่างมองไม่เห็น |
-| ผลจากระบบเดิม (characterization) | ได้ แต่ต้องติดป้ายว่า "พฤติกรรมปัจจุบัน" ไม่ใช่ "พฤติกรรมที่ถูก" (`TEST-08`) |
-| output ของโค้ดที่เพิ่งเขียน | **ไม่ได้** นั่นคือการยืนยันว่าโค้ดทำสิ่งที่มันทำ |
+| Computed by hand from the rule, with the working in a comment | Yes — best for money and stock formulas |
+| An example from a real document or from a user | Yes |
+| Production data a person has confirmed is right | Yes |
+| Properties that always hold: total = sum of lines · convert and convert back gives the original · result never negative | Yes, and they catch bugs example cases miss |
+| Output of the existing system (characterization) | Yes, but label it "current behaviour", not "correct behaviour" (`TEST-08`) |
+| Output of the code you just wrote | **No** — that only confirms the code does what it does |
 
-ถ้าหาแหล่งที่ใช้ได้ไม่เจอ แปลว่ายังไม่รู้ว่าพฤติกรรมที่ถูกคืออะไร นั่นเป็นคำถามของ `business-rules` ไม่ใช่ของเทส
+If you cannot find a usable source, you do not yet know what the correct behaviour is. That is a
+question for `business-rules`, not for the test.
 
-### 3. เลือกเคสด้วยเทคนิค ไม่ใช่ด้วยความรู้สึกว่าพอแล้ว
+### 3. Choose cases by technique, not by a feeling of "enough"
 
-เทคนิคชุดนี้มีชื่อและนิยามอยู่ใน ISO/IEC/IEEE 29119-4 ใช้ตัวที่ตรงกับรูปร่างของกฎ
+These techniques are named and defined in ISO/IEC/IEEE 29119-4. Use the one that matches the shape
+of the rule.
 
-| รูปร่างของกฎ | เทคนิค | ได้เคสอะไร |
+| Shape of the rule | Technique | Cases you get |
 |---|---|---|
-| input แบ่งเป็นกลุ่มที่ระบบทำเหมือนกัน | equivalence partitioning | หนึ่งเคสต่อกลุ่ม รวมกลุ่มที่ต้องถูกปฏิเสธ |
-| มีเส้นแบ่ง (วงเงิน จำนวนขั้นต่ำ วันตัดรอบ) | boundary value analysis | บนเส้น ต่ำกว่าเส้นหนึ่งขั้น สูงกว่าเส้นหนึ่งขั้น |
-| ผลขึ้นกับหลายเงื่อนไขพร้อมกัน | decision table | หนึ่งเคสต่อชุดเงื่อนไข ชุดที่เป็นไปไม่ได้ให้เขียนว่าเป็นไปไม่ได้ |
-| เอกสารมีสถานะและลำดับ | state transition | ทุกการเปลี่ยนที่อนุญาต และ **ทุกการเปลี่ยนที่ต้องถูกปฏิเสธ** |
-| ไม่เข้ารูปข้างบน | เดาจุดพังจากประสบการณ์ | ใช้รายการข้างล่าง |
+| Inputs fall into groups the system treats the same | equivalence partitioning | one case per group, including groups that must be rejected |
+| There is a boundary (credit limit, minimum quantity, cutoff date) | boundary value analysis | on the boundary, one step below, one step above |
+| The result depends on several conditions at once | decision table | one case per condition set; mark impossible sets as impossible |
+| A document has states and an order | state transition | every allowed transition and **every transition that must be rejected** |
+| None of the above | error guessing from experience | use the list below |
 
-จุดพังที่เจอซ้ำในระบบงานจริง ไล่ให้ครบสำหรับทุกกฎที่เกี่ยว
-
-```
-ว่าง · null · ศูนย์ · ติดลบ · ค่าซ้ำ · ช่องว่างหัวท้าย · ข้อความยาวสุดที่คอลัมน์รับ
-ส่งซ้ำสองครั้ง · สองคนกดพร้อมกัน · พังกลางทางแล้วรันใหม่
-วันสิ้นเดือน · ข้ามปี · ปี พ.ศ./ค.ศ. · เที่ยงคืนของเขตเวลาอื่น · เอกสารย้อนหลังที่ต้องใช้กฎเก่า
-เศษสตางค์ที่ต้องปัด · ยอดรวมหลังปัดรายบรรทัด เทียบกับปัดที่ยอดรวม
-```
-
-เคสที่ต้อง **ถูกปฏิเสธ** สำคัญเท่าเคสที่ต้องสำเร็จ ชุดเทสที่มีแต่ทางสำเร็จพิสูจน์ได้แค่ว่าระบบรับทุกอย่าง
-
-### 4. เห็นแดงก่อนเขียว
-
-เขียนเทส → รัน → **ต้องแดง และแดงด้วยเหตุผลที่ถูก** (assertion ล้ม ไม่ใช่ import ผิดหรือ syntax error) → แล้วค่อยเขียนโค้ด
-
-ถ้าโค้ดมีอยู่ก่อนแล้ว ให้ทำกลับด้าน: ทำโค้ดให้ผิดหนึ่งจุด ดูว่าเทสแดง แล้วคืนกลับ (ขั้นที่ 3 ของ `proof`)
-เทสที่ไม่เคยเห็นแดงเลย ยังไม่มีหลักฐานว่ามันเฝ้าอะไรอยู่
-
-แก้บั๊กใช้ลำดับเดียวกัน: เขียนเทสที่ทำซ้ำบั๊กได้ก่อน เห็นมันแดง แล้วแก้ เทสตัวนั้นอยู่ต่อเป็นตัวกันบั๊กกลับมา (`TEST-14`)
-
-### 5. ตรวจตัวเทสก่อนเชื่อ
+Failure points that recur in real business systems — cover them for every relevant rule:
 
 ```
-□ assert ผลลัพธ์จริงที่คาดหวัง ไม่ใช่แค่ "ไม่ throw" หรือ "ไม่ว่าง"                    TEST-09
-□ mock เฉพาะขอบนอก (เครือข่าย เวลา ระบบของคนอื่น) ของข้างในใช้ตัวจริง                  TEST-02
-□ เทสสร้างข้อมูลของตัวเอง รันเดี่ยวได้ รันสลับลำดับได้                                  TEST-04 TEST-05
-□ รอเงื่อนไข ไม่รอเวลา                                                                 TEST-06
-□ เทสที่เทียบสองฝั่ง ไม่นับว่าผ่านเมื่อทั้งสองฝั่งเป็น error เหมือนกัน                  TEST-17
-□ query · stored procedure · schema มีเทสที่รันบนฐานข้อมูลจริงอย่างน้อยหนึ่งชั้น        TEST-12
-□ เทสล้มแล้วข้อความบอกได้ว่ากฎข้อไหนพัง โดยไม่ต้องเปิดโค้ดเทส
+empty · null · zero · negative · duplicate · leading/trailing spaces · longest text the column accepts
+submitted twice · two people pressing at once · crash midway then re-run
+end of month · year rollover · calendar systems (e.g. Thai Buddhist Era vs. Gregorian) · midnight in another time zone · back-dated documents that must use the old rule
+fractions of a cent that must be rounded · total after per-line rounding vs. rounding the total
+```
+
+Cases that must be **rejected** matter as much as cases that must succeed. A suite with only success
+paths proves only that the system accepts everything.
+
+### 4. See red before green
+
+Write the test → run it → **it must go red, for the right reason** (the assertion fails, not a bad
+import or a syntax error) → then write the code.
+
+If the code already exists, do it in reverse: break the code in one place, watch the test go red,
+restore it (`proof` step 3). A test that has never been seen red has no evidence it guards anything.
+
+Bug fixes follow the same order: write a test that reproduces the bug, see it red, then fix. That
+test stays as the regression guard (`TEST-14`).
+
+### 5. Check the test before trusting it
+
+```
+□ asserts the real expected result, not just "does not throw" or "not empty"           TEST-09
+□ mocks only outer edges (network, time, other people's systems); real code inside      TEST-02
+□ creates its own data; runs alone; runs in any order                                   TEST-04 TEST-05
+□ waits for a condition, not for time                                                   TEST-06
+□ a test comparing two sides does not pass when both sides fail with the same error     TEST-17
+□ queries · stored procedures · schema have at least one layer of tests on a real database   TEST-12
+□ a failing test's message says which rule broke, without opening the test code
 ```
 
 ---
 
-## วางเทสไว้ชั้นไหน
+## Which layer a test belongs in
 
-| สิ่งที่ทดสอบ | ชั้น | เหตุผล |
+| What is tested | Layer | Why |
 |---|---|---|
-| สูตร กฎ การตัดสินใจ | unit ไม่มี I/O | เร็ว ไล่เคสขอบได้ครบ |
-| query · stored procedure · migration · การ map คอลัมน์ | integration บนฐานข้อมูลจริงชั่วคราว | mock ฐานข้อมูลแล้วจะไม่เห็นคอลัมน์ที่ไม่มีอยู่ |
-| สัญญากับระบบอื่น | contract | รู้ก่อน deploy ว่าอีกฝั่งเปลี่ยน |
-| เส้นทางหลักของผู้ใช้ | end-to-end จำนวนน้อย | แพงและช้า ใช้ยืนยันว่าชิ้นส่วนประกอบกันได้ |
+| Formulas, rules, decisions | unit, no I/O | fast; covers every edge case |
+| Queries · stored procedures · migrations · column mapping | integration on a temporary real database | a mocked database cannot see a column that does not exist |
+| Contracts with other systems | contract | know before deploy that the other side changed |
+| Main user journeys | a few end-to-end tests | expensive and slow; confirm the pieces fit together |
 
-กฎที่กระทบเงิน สต็อก หรือสิทธิ์ ต้องมีเทสเสมอ ไม่ขึ้นกับตัวเลข coverage (`TEST-01`, `TEST-07`)
-
----
-
-## ผลลัพธ์ที่ต้องส่ง
-
-ใส่ในรายงานปิดงาน ต่อจากบล็อกของ `proof`
-
-```
-เทสใหม่:          <จำนวน> ตัว · ที่มาของค่าที่คาดหวัง: <แหล่ง>
-เคสที่ต้องถูกปฏิเสธ: <จำนวน> ตัว
-ไฟล์เทสเดิมที่แตะ:  ไม่มี   หรือ   <ไฟล์> — <ข้อกำหนดที่เปลี่ยน + แหล่ง>
-เทสที่ skip/ลบ:    ไม่มี   หรือ   <เทส> — <เหตุผล · เจ้าของ · วันหมดอายุ>
-แดงอยู่ก่อนแล้ว:    ไม่มี   หรือ   <เทส> — พิสูจน์บน base แล้ว ไม่ได้แตะ
-```
+Rules that affect money, stock or permissions always get tests, regardless of the coverage number
+(`TEST-01`, `TEST-07`).
 
 ---
 
-## เกี่ยวข้องกับอะไรบ้าง
+## Output
 
-| เรื่อง | ไปดูที่ |
+Goes in the close-out report, after the `proof` block.
+
+```
+New tests:            <n> · source of expected values: <source>
+Must-reject cases:    <n>
+Existing tests touched: none   or   <file> — <requirement changed + source>
+Tests skipped/deleted:  none   or   <test> — <reason · owner · expiry date · user instruction if any>
+Already red:          none   or   <test> — proven on base, not touched
+```
+
+---
+
+## Related
+
+| Topic | Go to |
 |---|---|
-| ยังไม่รู้ว่าพฤติกรรมที่ถูกคืออะไร | `business-rules` · Ask Gate ใน `principal-engineer` |
-| ต้องรู้ว่าของเดิมทำอะไรก่อนแตะ | `archaeology` · `TEST-08` |
-| พิสูจน์ว่าเทสแดงได้ และรายงานผล | `proof` |
-| ข้อห้ามเรื่องเทสทั้งหมด | หมวด `TEST` และ `AI-08` `AI-13` `AI-14` `AI-21` ใน `nohell/HELL-CATALOG.md` |
+| You do not yet know the correct behaviour | `business-rules` · the Ask Gate in `principal-engineer` |
+| You need to know what the existing code does before touching it | `archaeology` · `TEST-08` |
+| Proving a test can fail, and reporting results | `proof` |
+| Every test anti-pattern | category `TEST` and `AI-08` `AI-13` `AI-14` `AI-21` in `nohell/HELL-CATALOG.md` |

@@ -1,264 +1,296 @@
 ---
 name: proof
 description: >
-  วิธีตรวจงานของตัวเองก่อนพูดว่า "เสร็จ" — รันของจริงแล้วเก็บหลักฐาน พิสูจน์ว่าเทสแดงได้
-  อ่าน diff ของตัวเองแบบคนรีวิว ไล่บัญชีทางลัดที่ agent ชอบใช้ กวาดของเก่าและไฟล์ค้างออกจาก repo
-  แล้วเก็บรายละเอียดรอบสุดท้าย
-  ใช้ทุกครั้งก่อนรายงานว่างานเสร็จ ก่อน commit และก่อนเปิด PR ไม่ว่างานจะเล็กแค่ไหน
+  Checks your own work before you say "done": run the real thing and keep the evidence, prove tests
+  can fail, review your own diff, walk the shortcut list, sweep replaced code and stray files, and
+  do a final polish pass. Load before reporting work done, before a commit, before a PR.
 license: MIT
 ---
 
-# proof — "เสร็จ" เป็นแค่คำกล่าวอ้าง จนกว่าจะมีหลักฐาน
+# proof — "done" is a claim until there is evidence
 
-agent เล่า *เจตนา* ได้คล่องกว่าเล่า *สภาพจริงของเครื่อง* มันเขียนว่าเทสผ่านทั้งที่ยังไม่ได้รัน
-หรือรันแค่เทสเดียวแล้วสรุปว่าผ่านทั้งชุด (`docs/llm-reality.md` ข้อ F1) คนที่รับงานจึงต้องตรวจซ้ำเองทุกครั้ง
-ซึ่งกินเวลามากกว่าเวลาที่ agent ช่วยประหยัดให้
+Agents describe their *intent* more fluently than the *actual state of the machine*. They write
+that tests pass without running them, or run one test and conclude the whole suite passes
+(`docs/llm-reality.md` item F1). The person receiving the work then has to re-check everything,
+which costs more time than the agent saved.
 
-ไฟล์นี้ย้ายภาระนั้นกลับมาที่คนทำ: **ตรวจเองให้จบก่อน แล้วส่งหลักฐานไปพร้อมงาน**
+This file moves that burden back to whoever did the work: **check it yourself first, then send the
+evidence with the work.**
 
-`principal-engineer` กำหนดว่ารายงานปิดงานหน้าตาเป็นอย่างไร ไฟล์นี้คือขั้นตอนที่ผลิตเนื้อในช่อง
-"พิสูจน์ยังไง" ของรายงานนั้น
+`principal-engineer` defines the shape of the close-out report. This file is the procedure that
+produces its "Proof" line.
 
----
-
-## กฎเหล็ก: คำว่า "เสร็จ" "ผ่าน" "แก้แล้ว" ต้องมีหลักฐานจากรอบนี้แนบ
-
-หลักฐาน = **คำสั่งที่รัน + exit code + ผลที่เห็น** และต้องรัน *หลังการแก้ครั้งสุดท้าย*
-ผลจากก่อนแก้บรรทัดล่าสุดใช้ไม่ได้ ผลที่จำได้จากรอบก่อนก็ใช้ไม่ได้
-
-ถ้ารันไม่ได้ (ไม่มีฐานข้อมูล ไม่มีสิทธิ์ ไม่มีเบราว์เซอร์) ให้พูดตามนั้นตรง ๆ พร้อมเหตุผล
-แล้วรายงานระดับหลักฐานเท่าที่ไปถึงจริง ห้ามเขียนว่า "น่าจะทำงานได้" แทน
-
-### ระดับหลักฐานของงาน
-
-```
-USED     ใช้งานผ่านทางเดียวกับผู้ใช้จริง แล้วเห็นผลถูก            ← เปิดหน้าจอ ยิง endpoint เปิดไฟล์ PDF
-RAN      รันเส้นทางที่แก้จริง แล้วเห็น output
-TESTED   เทสอัตโนมัติผ่าน และพิสูจน์แล้วว่าเทสนั้นแดงได้
-BUILT    build / lint / typecheck ผ่าน
-READ     อ่านโค้ดแล้วเชื่อว่าถูก                                   ← ห้ามใช้คำว่า "เสร็จ" ที่ระดับนี้
-```
-
-รายงานระดับที่ไปถึงทุกครั้ง งานที่เปลี่ยนสิ่งที่ผู้ใช้เห็นต้องถึง `USED` งานที่เปลี่ยน logic ต้องถึง `TESTED` เป็นอย่างน้อย
-
-ระดับนี้คู่กับระดับหลักฐานของ *พฤติกรรมระบบ* ใน `archaeology` (`PROD > DB > TEST > …`)
-ชุดนั้นใช้ตอบว่า "ระบบเดิมทำอะไร" ชุดนี้ใช้ตอบว่า "งานที่เพิ่งทำ ตรวจไปถึงไหน"
+See principal-engineer § Overrides.
 
 ---
 
-## ขั้นตอน — หกขั้น ทำตามลำดับ
+## Default rule: "done", "passes", "fixed" come with evidence from this round
 
-### 1. กลับไปอ่านโจทย์ทีละคำ
+Evidence = **the command run + its exit code + what you saw**, run *after the last edit*. A result
+from before the latest edit does not count. A result remembered from an earlier round does not count.
 
-เปิดคำขอต้นทางอีกครั้ง แตกเป็นข้อ แล้วทำตารางนี้
+If you cannot run it (no database, no permission, no browser), say so plainly with the reason, and
+report the evidence level you actually reached. Do not write "should work" instead.
 
-| สิ่งที่ถูกขอ | ไฟล์/จุดที่ทำ | หลักฐานว่าทำงาน | สถานะ |
+### Evidence levels for the work
+
+```
+USED     exercised through the same path a real user takes, result correct   ← open the screen, hit the endpoint, open the PDF
+RAN      ran the changed path for real and saw the output
+TESTED   automated tests pass, and the tests were shown to be able to fail
+BUILT    build / lint / typecheck pass
+READ     read the code and believe it is right                               ← do not call it "done" at this level
+```
+
+Always report the level reached. Work that changes what a user sees should reach `USED`; work that
+changes logic should reach at least `TESTED`.
+
+These levels pair with the evidence levels for *system behaviour* in `archaeology`
+(`PROD > DB > TEST > …`). That set answers "what does the existing system do"; this set answers "how
+far has the work I just did been checked".
+
+---
+
+## The procedure — six steps, in order
+
+### 1. Re-read the request word by word
+
+Open the original request again, split it into items, and fill in this table.
+
+| What was asked | File/place where done | Evidence it works | Status |
 |---|---|---|---|
-| (คัดคำของผู้ขอมา ไม่ตีความใหม่) | `path:บรรทัด` | เทส/คำสั่ง/ภาพ | ครบ · บางส่วน · ไม่ได้ทำ |
+| (copy the requester's words; do not reinterpret) | `path:line` | test/command/screenshot | complete · partial · not done |
 
-- ข้อที่ **ไม่ได้ทำ** หรือ **ทำต่างจากที่ขอ** ต้องขึ้นในรายงาน ห้ามเงียบ การทำสามจากห้าข้อแล้วสรุปว่าเสร็จคือทางลัดที่จับยากที่สุด เพราะส่วนที่ทำก็ถูกจริง
-- ทุกบรรทัดใน diff ต้องชี้กลับมาที่ข้อใดข้อหนึ่งในตารางได้ บรรทัดที่ชี้ไม่ได้คืองานนอกขอบเขต ให้ถอนออก
+- Items **not done** or **done differently from the request** go in the report; never stay quiet.
+  Doing three of five items and calling it done is the hardest shortcut to catch, because the part
+  that was done really is right.
+- Every line in the diff should trace back to an item in the table. A line that does not is
+  out-of-scope work; take it out.
 
-ตารางนี้คือการสอบย้อน (traceability) จากความต้องการไปถึงหลักฐาน ซึ่งเป็นสิ่งแรกที่ผู้ตรวจระบบคุณภาพขอดู
+This table is traceability from requirement to evidence — the first thing a quality auditor asks to
+see.
 
-### 2. รันของจริง ทั้งชุด
+### 2. Run the real thing — the whole suite
 
-ตามลำดับ: build → lint/typecheck → **ชุดเทสทั้งชุด** → เส้นทางที่แก้จริงผ่านทางที่ผู้ใช้เข้า
+In order: build → lint/typecheck → **the whole test suite** → the changed path through the way users
+reach it.
 
-- รันทั้งชุด ไม่ใช่เฉพาะไฟล์เทสที่เพิ่งเขียน งานของคุณอาจทำให้ที่อื่นพัง
-- จดสามเลขนี้ **ก่อนและหลัง**: ผ่าน · ตก · ข้าม เลข "ข้าม" ที่เพิ่มขึ้นคือความล้มเหลว ไม่ใช่รายละเอียด (`TEST-15`)
-- warning ใหม่ที่งานนี้ทำให้เกิด ต้องแก้หรือรายงาน
-- เทสที่แดงอยู่ก่อนแล้วและไม่เกี่ยวกับงานนี้ ให้พิสูจน์ด้วยการรันบน base แล้วรายงานแยก ห้าม skip ให้เงียบ
+- Run the whole suite, not just the test file you just wrote. Your work may break something else.
+- Record three numbers **before and after**: passed · failed · skipped. A rise in "skipped" is a
+  failure, not a detail (`TEST-15`).
+- New warnings this work caused are fixed or reported.
+- A test that was already red and is unrelated to this work: prove it by running it on the base,
+  and report it separately. Do not skip it silently.
 
-### 3. พิสูจน์ว่าเทสแดงได้
+### 3. Prove the tests can fail
 
-เทสที่เขียว ยังไม่ได้บอกว่ามันเฝ้าอะไรอยู่ ลองทำโค้ดที่เพิ่งแก้ให้ผิดหนึ่งจุด (กลับเงื่อนไข เปลี่ยนค่าคงที่ ลบบรรทัด)
-แล้วรันเทส
+A green test does not tell you what it guards. Break the code you just changed in one place (flip a
+condition, change a constant, delete a line) and run the tests.
 
-- แดง → เทสเฝ้าจริง คืนโค้ดกลับ แล้วยืนยันด้วย `git diff` ว่าไม่มีรอยค้าง
-- ยังเขียว → เทสนั้นไม่ได้เฝ้าโค้ดที่แก้ กลับไปที่ `test-integrity`
+- Red → the test really guards it. Restore the code and confirm with `git diff` that nothing is left
+  behind.
+- Still green → the test does not guard the changed code. Go back to `test-integrity`.
 
-ทำกับทุกพฤติกรรมที่งานนี้เพิ่มหรือเปลี่ยน ใช้เวลาไม่ถึงนาทีต่อจุด และเป็นด่านเดียวที่จับเทสปลอมได้แน่นอน (`TEST-09`, `TEST-17`)
+Do this for every behaviour the work adds or changes. It takes under a minute per point and is the
+one check that reliably catches fake tests (`TEST-09`, `TEST-17`).
 
-### 4. อ่าน diff ของตัวเองแบบคนรีวิว
+### 4. Review your own diff like a reviewer
 
-รัน `git status` และ `git diff` (รวมไฟล์ใหม่) แล้วอ่านทุก hunk เหมือนเป็นงานของคนอื่นที่คุณต้องเซ็นรับ
+Run `git status` and `git diff` (including new files) and read every hunk as if it were someone
+else's work you have to sign for.
 
-- hunk นี้รับใช้ข้อไหนในตารางขั้นที่ 1
-- มีอะไรใน [บัญชีทางลัด](#บัญชีทางลัด) ไหม
-- มีการเปลี่ยนที่ไม่ได้ตั้งใจไหม: จัดรูปแบบทั้งไฟล์ เปลี่ยน quote เรียง import ใหม่ ลบคอมเมนต์ของคนอื่น
-- ไฟล์เทสถูกแตะไหม ถ้าถูกแตะ ทุกบรรทัดต้องมีคำอธิบายตาม `test-integrity`
-- ไฟล์ที่แตะอยู่ใน Impact Map ครบไหม
+- Which item in the step-1 table does this hunk serve?
+- Is anything from the [shortcut list](#shortcut-list) in it?
+- Any unintended changes: whole-file reformatting, quote style changes, re-sorted imports, deleted
+  comments written by others?
+- Were test files touched? If so, every line needs an explanation per `test-integrity`.
+- Are all touched files in the Impact Map?
 
-### 5. กวาด — ของเก่าที่ถูกแทน และของที่ทำตกไว้ระหว่างทาง
+### 5. Sweep — replaced code and things dropped on the way
 
-รายละเอียดอยู่ที่หัวข้อ [กวาด repo](#กวาด-repo) ข้างล่าง
+Details in [Sweep the repo](#sweep-the-repo) below.
 
-### 6. เก็บรายละเอียดรอบสุดท้าย
+### 6. Final polish pass
 
-รายละเอียดอยู่ที่หัวข้อ [รอบเก็บรายละเอียด](#รอบเก็บรายละเอียด) ข้างล่าง
+Details in [Polish pass](#polish-pass) below.
 
 ---
 
-## บัญชีทางลัด
+## Shortcut list
 
-ทางลัดทุกข้อในตารางนี้ทำให้งาน *ดูเหมือน* เสร็จเร็วขึ้น และย้ายต้นทุนไปให้คนที่มาทีหลัง
-ไล่ทีละแถวเทียบกับ diff ตอนขั้นที่ 4
+Every shortcut here makes the work *look* finished sooner and moves the cost to whoever comes next.
+Walk it row by row against the diff in step 4.
 
-| ทางลัด | หน้าตาใน diff | ทำแทน | ID |
+| Shortcut | What it looks like in the diff | Do instead | ID |
 |---|---|---|---|
-| แก้เทสให้เขียว | ลบ/skip เทส ผ่อน assertion แก้ค่าที่คาดหวังตามที่โค้ดคืน อัปเดต snapshot ทั้งชุด | แก้โค้ด หรือพิสูจน์ว่าข้อกำหนดเปลี่ยน ตาม `test-integrity` | `AI-13` |
-| โค้ดที่รู้จักเทส | `if` ที่ดักค่าของเคสเทส ค่าคงที่ที่ตรงกับ expected พอดี เช็คว่ารันในโหมดเทส | ลอง input ที่เทสไม่ได้ใช้ | `AI-21` |
-| ขยับเกณฑ์ | เพิ่ม timeout ใส่ retry ลด threshold ของ coverage ตัดไฟล์ออกจาก CI | หาสาเหตุที่ช้าหรือไม่นิ่ง | `AI-14` |
-| ปิดปากเครื่องมือ | `as any` `@ts-ignore` `# type: ignore` `eslint-disable` `#pragma warning disable` `--no-verify` | แก้ type หรือโค้ดให้ถูกจริง | `CODE-20` |
-| กลืน error | `try/catch` คลุมแล้วไม่ทำอะไร `catch` แล้ว `return null` | จัดการ แปลง หรือโยนต่อ และอธิบายต้นเหตุให้ได้ | `AI-12` |
-| กลบข้อมูลที่หาย | `?? 0` `?.` `\|\| ''` ค่า default ที่ทำให้ไม่ error | แยก "ไม่มีจริง" ออกจาก "ควรมีแต่หาย" | `CODE-23` |
-| ของปลอมที่ดูเหมือนของจริง | ค่า hard-code ข้อมูล mock ที่ต่อค้างไว้ ฟังก์ชันที่ข้างในเป็น `TODO` | ต่อของจริง หรือรายงานว่ายังไม่ได้ต่อ | `AI-05` |
-| สร้างใหม่ข้างของเดิม | ไฟล์ `_v2` `New` `_fixed` คู่กับไฟล์เดิมที่ยังอยู่ | แก้ของเดิม หรือแทนแล้วลบ | `AI-01` `SSOT-17` |
-| ก๊อปแล้วแก้นิดหน่อย | บล็อกที่เหมือนของเดิมเกือบทั้งหมด | เรียกของเดิม หรือแยกให้ขาดพร้อมเหตุผล | `CODE-05` |
-| ทำแค่เส้นทางที่ราบรื่น | ไม่มีกรณีว่าง ผิดพลาด ซ้ำ พร้อมกัน | ทำให้ครบ หรือรายงานว่าเคสไหนยังไม่รองรับ | `FE-05` `ERR` |
-| คอมเมนต์โค้ดที่พังทิ้ง | บล็อกโค้ดที่ถูก comment | ลบ หรือแก้ | `CODE-07` |
-| ลดขอบเขตเงียบ ๆ | ไม่มีใน diff ต้องเทียบกับตารางขั้นที่ 1 | รายงานในช่อง "ยังไม่ได้ทำ" | `TEAM-04` |
+| Edit the test to get green | delete/skip a test, loosen an assertion, set the expected value to what the code returns, update all snapshots | Fix the code, or prove the requirement changed, per `test-integrity` | `AI-13` |
+| Code that knows the test | an `if` catching the test case's value, a constant that happens to equal the expected value, a check for test mode | Try inputs the tests do not use | `AI-21` |
+| Move the goalposts | raise a timeout, add retries, lower the coverage threshold, drop a file from CI | Find why it is slow or flaky | `AI-14` |
+| Silence the tool | `as any` `@ts-ignore` `# type: ignore` `eslint-disable` `#pragma warning disable` `--no-verify` | Fix the type or the code properly | `CODE-20` |
+| Swallow the error | a `try/catch` that does nothing, `catch` then `return null` | Handle, translate or rethrow, and explain the root cause | `AI-12` |
+| Paper over missing data | `?? 0` `?.` `\|\| ''`, a default that just stops the error | Separate "really absent" from "should exist but is missing" | `CODE-23` |
+| A fake that looks real | hard-coded values, mock data still wired in, a function whose body is `TODO` | Wire the real thing, or report it is not wired | `AI-05` |
+| New next to the old | `_v2` `New` `_fixed` files beside an original that still exists | Edit the original, or replace and delete it | `AI-01` `SSOT-17` |
+| Copy and tweak | a block almost identical to an existing one | Call the existing one, or split it cleanly with a reason | `CODE-05` |
+| Happy path only | no empty, error, duplicate or concurrent cases | Cover them, or report which cases are not supported | `FE-05` `ERR` |
+| Comment out broken code | a commented-out code block | Delete it or fix it | `CODE-07` |
+| Quietly shrink scope | not in the diff; compare with the step-1 table | Report it under "Not done" | `TEAM-04` |
 
-**ทางลัดใช้ได้ ถ้าประกาศ** บางครั้งมันคือการตัดสินใจที่ถูก (ของด่วน ของชั่วคราว ของที่รอข้อมูล)
-เงื่อนไขคือต้องทิ้ง `// nohell-debt: <เหตุผล> <วันหมดอายุ>` ไว้ที่จุดนั้น และเขียนลงรายงานในช่อง "ทางลัดที่ใช้"
-ความผิดอยู่ที่การใช้แบบเงียบ เพราะคนถัดไปจะเชื่อว่านั่นคือของจริง
+**A shortcut is fine if declared.** Sometimes it is the right call (urgent, temporary, waiting on
+data). The condition is a `// nohell-debt: <reason> <expiry date>` at the spot and an entry in the
+report's "Shortcuts used" line. The fault is using one silently, because the next person will
+believe it is the real thing.
 
 ---
 
-## กวาด repo
+## Sweep the repo
 
-### ของเก่าที่งานนี้แทน — ลบในงานเดียวกัน
+### Old code this work replaces — delete it in the same work
 
-ของใหม่เข้ามาแทนของเก่าเมื่อไหร่ ของเก่าต้องออกในคอมมิตชุดเดียวกัน ตัวส่งมอบคือของเก่าที่หายไป (`SSOT-01`)
-การลบไฟล์หลักอย่างเดียวยังไม่จบ ให้ไล่ของที่ติดมากับมันด้วย
+When something new replaces something old, the old goes in the same set of commits. The deliverable
+is the old thing being gone (`SSOT-01`). Deleting the main file is not the end; chase what came with
+it.
 
 ```
-□ ไฟล์เดิม                         □ เทสของไฟล์เดิม
-□ import / export ที่ชี้ไปหา        □ route · menu · การลงทะเบียน DI · entry ใน index
-□ config · env key · feature flag   □ ข้อความแปล · รูป · style ที่ใช้เฉพาะกับมัน
-□ เอกสารและคอมเมนต์ที่เอ่ยถึง       □ สคริปต์ build/deploy ที่อ้างชื่อ
+□ the old file                        □ its tests
+□ imports / exports pointing to it    □ routes · menus · DI registrations · index entries
+□ config · env keys · feature flags   □ translations · images · styles used only by it
+□ docs and comments that mention it   □ build/deploy scripts that reference the name
 ```
 
-ค้นด้วย **ชื่อ** ก่อน แล้วค้นด้วย **รูปร่าง** อีกรอบ (ค่าคงที่ ชุดสถานะ สูตรเดียวกัน) เพราะสำเนาที่ถูกเปลี่ยนชื่อไปแล้วจะค้นด้วยชื่อไม่เจอ (`LEG-16`)
+Search by **name** first, then again by **shape** (the same constants, status set, formula), because
+a copy that was renamed will not turn up by name (`LEG-16`).
 
-ลบในรอบนี้ไม่ได้ (ยังมีผู้เรียกที่ย้ายไม่ทัน) → เขียนบรรทัดใน `CONSOLIDATIONS.yaml` ระบุของเก่า ของใหม่ เจ้าของ และวันลบ ตามวงจร C ใน `nohell`
+Cannot delete it this round (callers not yet migrated) → add a line to `CONSOLIDATIONS.yaml` naming
+the old, the new, the owner and the deletion date, per cycle C in `nohell`.
 
-⚠️ **ขอบเขตของการลบคือของที่งานนี้แทนเท่านั้น** โค้ดที่ "ดูเหมือนไม่มีใครใช้" แต่งานนี้ไม่ได้แทน ห้ามลบเอง
-มันอาจถูกเรียกเดือนละครั้งตอนปิดงบ (`LEG-03`) ให้จดลง ledger แล้วรายงาน
+⚠️ **The scope of deletion is only what this work replaces.** Code that "looks unused" but that this
+work did not replace is not yours to delete by default. It may run once a month at period close
+(`LEG-03`). Note it in the ledger and report it.
 
-ข้อมูลในฐานข้อมูลไม่อยู่ในขั้นนี้ ตารางหรือคอลัมน์เก่าต้องเดินตาม `data-migration`
+Database data is not part of this step. Old tables or columns follow `data-migration`.
 
-### ของที่ทำตกไว้ระหว่างทาง — ต้องไม่เข้า repo
+### Things dropped on the way — keep them out of the repo
 
-รัน `git status --short` แล้วไล่ไฟล์ untracked **ทีละไฟล์** แต่ละไฟล์ต้องเป็นอย่างใดอย่างหนึ่ง: ของส่งมอบ หรือถูกลบ (`AI-20`)
+Run `git status --short` and go through untracked files **one by one**. Each one is either a
+deliverable or deleted (`AI-20`).
 
-| ของที่มักค้าง | ตัวอย่าง |
+| What tends to be left behind | Examples |
 |---|---|
-| สคริปต์ใช้ครั้งเดียว | `fix_data.py` `debug.js` `test2.sql` `check.sh` |
-| ผลลัพธ์ของการลอง | `output.txt` `result.json` ภาพหน้าจอ ไฟล์ PDF ตัวอย่าง |
-| สำเนากันพลาด | `*.bak` `*.orig` `page.old.tsx` `copy of …` |
-| โน้ตของตัวเอง | `PLAN.md` `NOTES.md` `TODO.txt` ที่ไม่มีใครขอ |
-| ร่องรอย debug ในโค้ด | `console.log` `print` `PRINT` `debugger` ค่าที่ hard-code ไว้ลอง (`FE-14`, `SQL-20`) |
+| One-off scripts | `fix_data.py` `debug.js` `test2.sql` `check.sh` |
+| Output from trying things | `output.txt` `result.json` screenshots, sample PDFs |
+| Safety copies | `*.bak` `*.orig` `page.old.tsx` `copy of …` |
+| Your own notes | `PLAN.md` `NOTES.md` `TODO.txt` nobody asked for |
+| Debug traces in code | `console.log` `print` `PRINT` `debugger`, values hard-coded for a test (`FE-14`, `SQL-20`) |
 
-- ห้าม `git add .` หรือ `git add -A` ให้ add ทีละไฟล์ที่ตั้งใจส่ง
-- ของชั่วคราวให้สร้างนอก repo ตั้งแต่ต้น (โฟลเดอร์ temp ของระบบ) จะได้ไม่ต้องจำว่าต้องลบ
-- ชื่อไฟล์และชื่อสัญลักษณ์ใหม่ต้องไม่มี `new` `v2` `final` `fixed` `temp` `old` (`SSOT-17`)
+- Do not `git add .` or `git add -A` by default; add each file you mean to ship.
+- Create temporary things outside the repo from the start (the system temp folder) so there is
+  nothing to remember to delete.
+- New file and symbol names do not contain `new` `v2` `final` `fixed` `temp` `old` (`SSOT-17`).
 
-### ยอดสุทธิ
+### Net total
 
-รายงานจำนวนบรรทัดและไฟล์ที่เพิ่ม/ลบ งานที่บอกว่า "แทนของเดิม" แต่ไม่มีบรรทัดถูกลบเลย ต้องอธิบายว่าของเดิมไปไหน (`SSOT-07`)
-
----
-
-## รอบเก็บรายละเอียด
-
-งานที่ผ่านห้าขั้นแรกคืองานที่ *ถูก* ขั้นนี้ทำให้มันเป็นงานที่คนรับแล้วไม่ต้องแก้ต่อ
-ความต่างระหว่างสองอย่างนี้อยู่ในของเล็กที่เครื่องไม่ฟ้อง จึงต้องอ่านด้วยตาเอง
-
-**ข้อความที่คนจะอ่าน** (error, label, ปุ่ม, หน้าว่าง, log, คอมมิต)
-- บอกว่าเกิดอะไร และผู้อ่านทำอะไรต่อได้ "เกิดข้อผิดพลาด" อย่างเดียวไม่ผ่าน
-- ภาษาเดียวกัน ระดับความสุภาพเดียวกันทั้งหน้า คำเดียวกันสำหรับของเดียวกัน ตาม `docs/glossary.md` (`conventions`)
-- สะกดถูก เว้นวรรคถูก ไม่มีข้อความตัวอย่างค้าง (`Lorem ipsum` `test` `asdf`)
-
-**ค่าที่ขอบ** ลองให้ครบก่อนส่ง
-```
-ว่าง · หนึ่ง · มากผิดปกติ · ยาวผิดปกติ · ศูนย์ · ติดลบ · ซ้ำ · กดสองครั้ง
-ภาษาไทยที่มีสระซ้อน · ช่องว่างหัวท้าย · วันสิ้นเดือน · ปี พ.ศ. · ข้ามเขตเวลา
-```
-
-**ความสม่ำเสมอกับของข้างเคียง** เปิดไฟล์ที่ทำเรื่องคล้ายกันในโฟลเดอร์เดียวกันหนึ่งไฟล์ แล้วเทียบ
-ชื่อ ลำดับพารามิเตอร์ วิธีคืน error โครงของไฟล์ ถ้าของใหม่ต่างจากเพื่อนบ้าน ต้องมีเหตุผล
-
-**ของที่ตัดสินด้วยตา** หน้าจอต้องผ่านขั้น "เปิดดูจริง" ของ `ui-composition` เอกสารและ PDF ต้องผ่านขั้น "เรนเดอร์แล้วเปิดดู" ของ `document-craft`
-
-**อ่านทวนทุกบรรทัดที่เขียน** หนึ่งรอบ ช้า ๆ เหมือนจะเซ็นชื่อกำกับ บรรทัดไหนอ่านแล้วอธิบายไม่ได้ว่าทำไมอยู่ตรงนั้น ให้ลบหรือแก้
+Report lines and files added/removed. Work that claims to "replace the old" but deletes no lines has
+to explain where the old went (`SSOT-07`).
 
 ---
 
-## เลนส์สุดท้าย — คุณภาพเก้าด้านตาม ISO/IEC 25010:2023
+## Polish pass
 
-ใช้เป็นคำถามกันลืม ตอบเฉพาะด้านที่งานนี้แตะ ด้านที่ไม่แตะให้ข้ามได้เลย
+Work that passed the first five steps is *correct*. This step makes it work the receiver does not
+have to fix afterwards. The difference lives in small things no tool flags, so read with your own
+eyes.
 
-| ด้าน | คำถาม | ถ้าตอบไม่ได้ ไปที่ |
+**Text people will read** (errors, labels, buttons, empty states, logs, commits)
+- Says what happened and what the reader can do next. "An error occurred" alone does not pass.
+- One language and one register per screen, the same word for the same thing, per
+  `docs/glossary.md` (`conventions`).
+- Spelling and spacing right; no placeholder text left (`Lorem ipsum` `test` `asdf`).
+
+**Edge values** — try them all before shipping
+```
+empty · one · abnormally many · abnormally long · zero · negative · duplicate · double click
+combining characters (e.g. stacked Thai vowels) · leading/trailing spaces · end of month
+non-Gregorian calendar years (e.g. the Thai Buddhist Era) · crossing time zones
+```
+
+**Consistency with neighbours.** Open one file that does something similar in the same folder and
+compare names, parameter order, how errors are returned, and file structure. If the new code differs
+from its neighbours, have a reason.
+
+**Things judged by eye.** Screens go through the "look at it for real" step of `ui-composition`;
+documents and PDFs go through the "render and open" step of `document-craft`.
+
+**Re-read every line you wrote** once, slowly, as if signing it. A line you cannot explain the
+presence of gets deleted or fixed.
+
+---
+
+## Final lens — nine quality characteristics of ISO/IEC 25010:2023
+
+Use these as reminder questions. Answer only the ones this work touches; skip the rest.
+
+| Characteristic | Question | If you cannot answer, go to |
 |---|---|---|
-| Functional suitability | ทำครบและถูกตามที่ขอ รวมเคสที่ธุรกิจปฏิเสธ | `business-rules` · `test-integrity` |
-| Performance efficiency | ลองกับปริมาณข้อมูลเท่าของจริงแล้วหรือยัง | `PERF` · `MEAS-03` |
-| Compatibility | ผู้เรียกเดิมและระบบข้างเคียงยังใช้ได้ | `API` · `INT` |
-| Interaction capability | คนใช้ทำงานจบได้โดยไม่ต้องถาม ใช้คีย์บอร์ดล้วนได้ | `ui-composition` · `FE` |
-| Reliability | รันซ้ำ รันพร้อมกัน หรือพังกลางทาง แล้วข้อมูลยังถูก | `TXN` · `ERR` · `JOB` |
-| Security | input จากข้างนอกถูกตรวจ สิทธิ์ถูกตรวจที่ server ไม่มี secret ใน diff | `SEC` · `CFG` |
-| Maintainability | คนอื่นหาเจอ อ่านออก แก้ได้ โดยไม่ต้องถามคุณ | `architecture` · `CODE` · `SSOT` |
-| Flexibility | ค่าที่ต่างกันตาม environment อยู่ใน config ไม่ได้ฝังในโค้ด | `CFG` · `SHIP` |
-| Safety | ถ้าทำงานผิด จะหยุดเองแบบดัง หรือเดินต่อแบบเงียบ | `ERR` · `OBS` |
+| Functional suitability | Complete and correct as asked, including cases the business rejects | `business-rules` · `test-integrity` |
+| Performance efficiency | Tried with a realistic data volume yet? | `performance` · `PERF` · `MEAS-03` |
+| Compatibility | Existing callers and neighbouring systems still work | `API` · `INT` |
+| Interaction capability | Users finish the task without asking; keyboard-only works | `ui-composition` · `FE` |
+| Reliability | Re-run, concurrent run or a crash midway leaves data correct | `TXN` · `ERR` · `JOB` |
+| Security | External input validated, permissions checked on the server, no secrets in the diff | `SEC` · `CFG` |
+| Maintainability | Others can find, read and change it without asking you | `architecture` · `CODE` · `SSOT` |
+| Flexibility | Values that differ per environment are in config, not in code | `CFG` · `SHIP` |
+| Safety | When it goes wrong, does it stop loudly or carry on silently? | `ERR` · `OBS` |
 
-แผนที่เต็มว่าแต่ละมาตรฐานตรงกับส่วนไหนของชุดนี้อยู่ที่ `docs/iso-map.md` ในรีโปต้นทาง
+The full map of which standard matches which part of this pack is `docs/iso-map.md` in the source
+repo.
 
 ---
 
-## ขนาดของการตรวจ ต้องพอดีกับขนาดของงาน
+## Size the check to the work
 
-| งาน | ทำขั้นไหน |
+| Work | Steps |
 |---|---|
-| แก้คำผิด แก้เอกสาร | 2 (เฉพาะ build/lint ถ้ามี) · 4 |
-| แก้บั๊ก เพิ่มฟีเจอร์ | ครบหกขั้น |
-| แทนของเดิม รีแฟกเตอร์ | ครบหกขั้น และขั้นที่ 5 คือส่วนที่หนักที่สุด |
+| Typo fix, docs fix | 2 (build/lint only, if any) · 4 |
+| Bug fix, new feature | all six |
+| Replacing old code, refactoring | all six; step 5 is the heaviest |
 
-ขั้นที่ 4 (อ่าน diff ของตัวเอง) ไม่มีงานไหนข้ามได้
-
----
-
-## เมื่อการตรวจไม่ผ่าน
-
-รายงานสภาพจริง: อะไรผ่าน อะไรตก ลองอะไรไปแล้ว และติดตรงไหน
-งานที่ส่งพร้อมคำว่า "ยังไม่ผ่านข้อนี้ เพราะ…" มีค่ากว่างานที่ส่งพร้อมคำว่า "เสร็จแล้ว" แล้วพังในมือคนรับ
-ห้ามทำให้ด่านผ่านด้วยทางลัดในบัญชีข้างบน
+Step 4 (review your own diff) applies to every task.
 
 ---
 
-## ผลลัพธ์ที่ต้องส่ง
+## When a check fails
 
-บล็อกนี้ไปอยู่ในช่อง "พิสูจน์ยังไง" และ "ยังไม่ได้ทำ" ของรายงานปิดงานใน `principal-engineer`
+Report the real state: what passed, what failed, what you tried, and where you are stuck. Work sent
+with "this check does not pass yet, because…" is worth more than work sent with "done" that breaks
+in the receiver's hands. Do not make a check pass with a shortcut from the list above.
+
+---
+
+## Output
+
+This block goes into the "Proof" and "Not done" lines of the close-out report in
+`principal-engineer`.
 
 ```
-ระดับหลักฐาน:  USED | RAN | TESTED | BUILT | READ
-คำสั่งที่รัน:    <คำสั่ง> → exit <เลข> · ผ่าน/ตก/ข้าม <ก่อน> → <หลัง>
-เทสแดงได้:     <จุดที่ลองทำให้ผิด> → <เทสที่แดง>   หรือ   ไม่ได้ลอง เพราะ <เหตุผล>
-ครบตามโจทย์:   <กี่ข้อจากกี่ข้อ> · ที่ไม่ได้ทำหรือทำต่าง: <รายการ>
-ลบของเก่า:     <ไฟล์/สัญลักษณ์ที่ลบ>   หรือ   ไม่มีของถูกแทน   หรือ   ค้างใน CONSOLIDATIONS.yaml
-ไฟล์ค้าง:      git status สะอาด นอกจากของส่งมอบ
-ทางลัดที่ใช้:    ไม่มี   หรือ   <รายการ + ตำแหน่งของ nohell-debt>
-ไม่ได้ตรวจ:     <สิ่งที่ตรวจไม่ได้ + เพราะอะไร>
+Evidence level: USED | RAN | TESTED | BUILT | READ
+Commands run:   <command> → exit <n> · passed/failed/skipped <before> → <after>
+Tests can fail: <where you broke the code> → <test that went red>   or   not tried, because <reason>
+Request covered: <n of m items> · not done or done differently: <list>
+Old code removed: <files/symbols deleted>   or   nothing replaced   or   pending in CONSOLIDATIONS.yaml
+Stray files:    git status clean apart from deliverables
+Shortcuts used: none   or   <list + location of each nohell-debt>
+Not checked:    <what could not be checked + why>
 ```
 
 ---
 
-## เกี่ยวข้องกับอะไรบ้าง
+## Related
 
-| เรื่อง | ไปดูที่ |
+| Topic | Go to |
 |---|---|
-| เทสแดงแล้วไม่รู้ว่าควรแก้โค้ดหรือแก้เทส | `test-integrity` |
-| ของเก่าลบในรอบนี้ไม่ได้ | วงจร C ใน `nohell` |
-| ไม่แน่ใจว่าของเก่ายังมีใครใช้ | `archaeology` (บัญชีผู้เรียก) |
-| รูปแบบรายงานปิดงานทั้งฉบับ | `principal-engineer` |
-| หน้าจอ · เอกสาร | `ui-composition` · `document-craft` |
+| A red test and you do not know whether to fix the code or the test | `test-integrity` |
+| Old code cannot be deleted this round | cycle C in `nohell` |
+| Not sure whether anyone still uses the old code | `archaeology` (caller inventory) |
+| The full close-out report template | `principal-engineer` |
+| Screens · documents | `ui-composition` · `document-craft` |

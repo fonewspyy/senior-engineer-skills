@@ -1,165 +1,254 @@
 ---
 name: architecture
 description: >
-  วิธีตัดสินว่าโค้ดก้อนใหม่ควรอยู่ตรงไหนและคุยกับใครได้ — อ่านแผนที่ของโครงเดิม
-  แบ่งก้อนตามเหตุผลที่จะเปลี่ยน วางตามทิศ dependency เขียนสัญญาที่รอยต่อก่อนเขียนข้างใน
-  และให้เครื่องเฝ้าขอบเขตแทนความจำ
-  ใช้เมื่อจะเพิ่มโมดูล service โฟลเดอร์ หรือชั้นใหม่ ย้ายโค้ดข้ามชั้น วางโครงโปรเจกต์
-  หรือเมื่อไม่แน่ใจว่าโค้ดนี้ควรอยู่ไฟล์ไหน
+  How to decide where a new piece of code belongs and what it may talk to: read the map of the
+  existing structure, split by reason to change, place code along the dependency direction, write
+  the contract at each seam before the inside, keep every module of one kind in one shape built
+  from one scaffold, and let a machine guard the boundaries instead of memory. Load it when adding
+  a module, service, folder or layer, moving code across layers, laying out a project, bringing an
+  inconsistent repo back to one module shape, or when unsure which file some code belongs in.
 license: MIT
 ---
 
-# architecture — ตัดสินว่าอยู่ตรงไหน ก่อนเขียนว่าทำอะไร
+# architecture — decide where it goes before you write what it does
 
-agent วางโค้ดไว้ตรงที่มันยืนอยู่ คือไฟล์ที่เปิดค้างไว้ ผ่านไปสิบ session ไฟล์นั้นรู้ทุกเรื่องของระบบ (`ARCH-01`)
-กฎธุรกิจไปอยู่ในหน้าจอ (`ARCH-07`) และมีฟังก์ชันเดียวกันสามที่เพราะแต่ละรอบหาของเดิมไม่เจอ (`AI-03`)
+See principal-engineer § Overrides.
 
-ตำแหน่งของโค้ดเป็นการตัดสินใจที่แก้ทีหลังแพงกว่าเนื้อโค้ดเอง ไฟล์นี้จึงให้ตัดสินตำแหน่งก่อน
+An agent puts code where it is standing: the file it has open. Ten sessions later that file knows
+everything about the system (`ARCH-01`), business rules have moved into the screen (`ARCH-07`), and
+the same function exists in three places because each round could not find the earlier one
+(`AI-03`).
 
-`kickoff` ใช้ตอนเริ่มจากศูนย์และเลือกโครงใหญ่ ไฟล์นี้ใช้ทุกครั้งหลังจากนั้น เมื่อต้องเติมของลงในโครงที่มีอยู่
+Where code lives is a decision that costs more to change later than the code itself. This skill
+decides placement first.
 
----
-
-## กฎเหล็ก: ตามโครงที่มีอยู่ก่อน
-
-โครงเดิมที่ทำเหมือนกันทั้ง repo ดีกว่าโครงที่ดีกว่าแต่มีสองแบบปนกัน (`ARCH-09`)
-ถ้าเห็นว่าโครงเดิมควรเปลี่ยน นั่นเป็นงานแยกที่ต้องมี ADR และคนอนุมัติ ห้ามให้เกิดเป็นผลพลอยได้ของฟีเจอร์
-ระหว่างนั้นให้ทำตามแบบเดิมไปก่อน แล้วจดข้อเสนอลง ledger
+`kickoff` is for starting from nothing and choosing the overall shape. This skill is for every time
+after that, when something has to be added to a structure that already exists.
 
 ---
 
-## ขั้นตอน — เจ็ดขั้น
+## Default rule: follow the existing structure
 
-### 1. อ่านแผนที่ของเดิม
+One structure applied consistently across the repo beats a better structure mixed with the old one
+(`ARCH-09`). If the existing structure should change, that is separate work with an ADR and a human
+approval, not a side effect of a feature. Until then, follow the existing pattern and record the
+proposal in the ledger.
 
-ก่อนสร้างไฟล์แรก หาคำตอบสี่ข้อนี้จาก repo จริง
+---
 
-1. โฟลเดอร์ชั้นบนสุดแบ่งตามอะไร (ตามฟีเจอร์ ตามชั้นเทคนิค หรือปนกัน)
-2. เลือกฟีเจอร์เดิมที่คล้ายงานนี้ที่สุดหนึ่งตัว ไล่จากทางเข้า (route, handler, หน้าจอ) ไปจนถึงฐานข้อมูล ผ่านไฟล์อะไรบ้าง
-3. แต่ละชั้นเรียกชั้นไหนได้ และชั้นไหนไม่เคยถูกเรียกข้าม
-4. มี `AGENTS.md` `docs/adr/` หรือกฎ lint ที่ประกาศขอบเขตไว้แล้วไหม
+## Process — seven steps
 
-จดผลเป็นห้าบรรทัดลง Impact Map ถ้าสี่ข้อนี้ตอบไม่ได้ ให้ทำ `archaeology` ก่อน
+### 1. Read the map of what exists
 
-### 2. แบ่งก้อนตามเหตุผลที่จะเปลี่ยน
+Before creating the first file, answer these four questions from the real repo:
 
-ถามกับของที่จะสร้าง: **ใครจะมาขอแก้ก้อนนี้ และเพราะเรื่องอะไร**
+1. What do the top-level folders split by (feature, technical layer, or a mix)?
+2. Pick the one existing feature most like this work. Trace it from the entry point (route,
+   handler, screen) to the database. Which files does it pass through?
+3. Which layer may call which, and which layer is never called across?
+4. Is there an `AGENTS.md`, `docs/adr/` or lint rule that already declares the boundaries?
 
-- สองคำตอบ = สองก้อน ฝ่ายบัญชีขอแก้สูตรภาษี กับฝ่ายคลังขอแก้ลำดับหยิบของ ไม่ควรต้องแก้ไฟล์เดียวกัน
-- แบ่งตามสิ่งที่ธุรกิจทำ (รับของ เบิกของ ออกใบกำกับ) ก่อนแบ่งตามชนิดไฟล์ (controllers, services, utils)
-- ตั้งชื่อก้อนไม่ได้โดยไม่มีคำว่า "และ" หรือ "ทั่วไป" แปลว่ายังแบ่งไม่ถูก (`CODE-09`)
+Write the result as five lines in the Impact Map. If you cannot answer the four questions, run
+`archaeology` first.
 
-### 3. วางตามทิศ dependency
+### 2. Split by reason to change
 
-ของแต่ละชนิดมีที่ของมัน และรู้จักได้เฉพาะของที่อยู่ลึกกว่า
+Ask of the thing you are about to build: **who will ask to change this, and about what?**
 
-| ของ | อยู่ชั้น | ห้ามรู้จัก |
+- Two answers mean two pieces. Accounting asking to change a tax formula and the warehouse asking
+  to change a picking order should not have to edit the same file.
+- Split by what the business does (receive goods, issue goods, invoice) before splitting by file
+  type (controllers, services, utils).
+- If you cannot name the piece without "and" or "common", the split is wrong (`CODE-09`).
+
+### 3. Place along the dependency direction
+
+Each kind of code has its place, and may know only what sits deeper.
+
+| Code | Layer | Must not know |
 |---|---|---|
-| กฎธุรกิจ สูตร การตัดสินว่าทำได้หรือไม่ได้ | โดเมน | HTTP · หน้าจอ · ORM · ชื่อตาราง · เวลาปัจจุบันของเครื่อง |
-| ลำดับขั้นของ use case หนึ่งเรื่อง ขอบเขต transaction | แอปพลิเคชัน | รูปร่างของ request/response · รายละเอียดของ SQL |
-| ฐานข้อมูล API ภายนอก ไฟล์ คิว นาฬิกา | โครงสร้างพื้นฐาน หลัง adapter | กฎธุรกิจ |
-| รับ input แปลงรูป แสดงผล | ขอบนอก (controller, หน้าจอ, CLI, job) | กฎธุรกิจ · SQL |
+| Business rules, formulas, deciding whether something is allowed | Domain | HTTP / UI / ORM / table names / the machine's current time |
+| The steps of one use case, the transaction boundary | Application | Request/response shape / SQL details |
+| Database, external APIs, files, queues, clock | Infrastructure, behind an adapter | Business rules |
+| Taking input, converting shape, rendering | Edge (controller, screen, CLI, job) | Business rules / SQL |
 
-ทิศเดียว: ขอบนอก → แอปพลิเคชัน → โดเมน และโครงสร้างพื้นฐานเสียบเข้ามาที่ขอบ (`ARCH-02`, `ARCH-10`)
+One direction: edge → application → domain, with infrastructure plugged in at the edge (`ARCH-02`,
+`ARCH-10`).
 
-คำถามตรวจ: **ถ้าลบหน้าจอและฐานข้อมูลทิ้ง กฎข้อนี้ยังรันในเทสได้ไหม** ถ้าไม่ได้ กฎอยู่ผิดชั้น
+Check: **if you deleted the UI and the database, could this rule still run in a test?** If not, it
+is in the wrong layer.
 
-ร้านที่ตรรกะอยู่ใน stored procedure ใช้หลักเดียวกัน: SP ที่ถือกฎมีเจ้าของเดียว ตัวอื่นเรียกมัน ไม่คัดลอกเงื่อนไข (`ARCH-08`, `SQL-01`)
+Shops whose logic lives in stored procedures apply the same principle: the SP that holds a rule has
+one owner; others call it and do not copy its conditions (`ARCH-08`, `SQL-01`).
 
-### 4. เขียนสัญญาที่รอยต่อก่อนเขียนข้างใน
+### 4. Write the contract at the seam before the inside
 
-ทุกจุดที่ก้อนหนึ่งเรียกอีกก้อน เขียนห้าอย่างนี้ก่อนลงมือ
+At every point where one piece calls another, write these five things before you start:
 
 ```
-รับอะไร          ชนิดและเงื่อนไขของ input · ตรวจที่ขอบนี้เลย               (กฎแกนข้อ 3)
-คืนอะไร          ชนิดของผลลัพธ์ · กรณีไม่พบคืนอะไร
-ปฏิเสธอย่างไร     ข้อปฏิเสธทางธุรกิจ แยกจาก error ของระบบ                  (business-rules §6)
-เรียกซ้ำได้ไหม    ผลของการเรียกสองครั้งด้วย input เดิม                      (กฎแกนข้อ 5)
-ใครเป็นเจ้าของข้อมูล ก้อนไหนเขียนตารางนี้ได้ ก้อนอื่นอ่านผ่านทางไหน          (ARCH-04)
+Accepts            input types and conditions / validated at this seam      (core rule 3)
+Returns            result type / what "not found" returns
+Rejects how        business rejections, separate from system errors         (business-rules §6)
+Safe to repeat?    effect of calling twice with the same input              (core rule 5)
+Who owns the data  which piece may write this table, how others read it     (ARCH-04)
 ```
 
-สัญญาที่เขียนก่อนทำให้ทดสอบแต่ละฝั่งแยกกันได้ และทำให้เห็นตั้งแต่ต้นว่ารอยต่อนี้ต้องคุยกันถี่เกินไปหรือไม่ (`ARCH-05`)
+A contract written first lets each side be tested alone, and shows early whether the seam needs
+too much back-and-forth (`ARCH-05`).
 
-### 5. ตรวจกับดักก่อนเขียน
+### 5. Check the traps before writing
 
-| ถ้าคำตอบคือ "ใช่" | แปลว่า | ID |
+| If the answer is "yes" | It means | ID |
 |---|---|---|
-| เพิ่มฟีเจอร์ถัดไปต้องแก้ไฟล์กลางตัวเดิมอีก | ไฟล์นั้นกำลังกลายเป็น God module | `ARCH-01` |
-| สองก้อนต้อง import กันและกัน | ขอบเขตผิด มีก้อนที่สามซ่อนอยู่ | `ARCH-06` |
-| จะสร้าง interface ที่มี implementation เดียว | ยังไม่ถึงเวลา รอผู้ใช้ตัวที่สอง | `CODE-15` |
-| จะแยก service ที่ต้อง deploy พร้อมตัวเดิมเสมอ | ได้ต้นทุนของระบบกระจายโดยไม่ได้ประโยชน์ | `ARCH-03` `ARCH-11` |
-| จะเขียนตารางของก้อนอื่นตรง ๆ | ข้ามเจ้าของข้อมูล | `ARCH-04` |
-| ทางที่ง่ายสุดคือเพิ่ม flag ให้ของใหญ่ที่มีอยู่ | กำลังรวมสิ่งที่ความหมายต่างกัน | `SSOT-03` |
-| จะเรียก SDK ของผู้ให้บริการจากหลายไฟล์ | เปลี่ยนเจ้าต้องแก้ทุกไฟล์ | `ARCH-17` |
-| ผลข้างเคียงจะเกิดใน trigger หรือ hook ที่มองไม่เห็นจากโค้ดที่เรียก | คนถัดไปจะไม่รู้ว่ามี | `ARCH-14` |
+| The next feature will need another edit to the same central file | That file is becoming a God module | `ARCH-01` |
+| Two pieces need to import each other | The boundary is wrong; a third piece is hiding | `ARCH-06` |
+| You are about to create an interface with one implementation | Too early; wait for the second user | `CODE-15` |
+| You are about to split out a service that always deploys with the original | Distributed-system cost with no benefit | `ARCH-03` `ARCH-11` |
+| You are about to write another piece's table directly | Bypasses the data owner | `ARCH-04` |
+| The easiest path is adding a flag to a big existing thing | Merging things that mean different things | `SSOT-03` |
+| You are about to call a vendor SDK from several files | Switching vendor means editing every file | `ARCH-17` |
+| A side effect will happen in a trigger or hook invisible from the calling code | The next person will not know it exists | `ARCH-14` |
 
-### 6. ให้เครื่องเฝ้าขอบเขต
+### 6. Let a machine guard the boundaries
 
-กฎทิศ dependency ที่อยู่ใน ADR อย่างเดียว จะถูกละเมิดโดย agent รอบถัดไปที่ไม่ได้อ่าน ADR นั้น
-ขอบเขตที่ตั้งใจให้อยู่ถาวรต้องมีตัวตรวจใน CI (`LEG-15`, `TEAM-15`)
+A dependency rule that lives only in an ADR will be broken by the next agent session that did not
+read the ADR. Any boundary meant to last needs a check in CI (`LEG-15`, `TEAM-15`).
 
-| stack | เครื่องมือที่ตรวจทิศ import ได้ |
+| Stack | Tools that check import direction |
 |---|---|
-| TS/JS | `dependency-cruiser` · กฎ `no-restricted-imports` ของ ESLint |
-| .NET | `NetArchTest` · แยก project แล้วคุมด้วย project reference |
+| TS/JS | `dependency-cruiser` / ESLint `no-restricted-imports` |
+| .NET | `NetArchTest` / separate projects controlled by project references |
 | Java/Kotlin | `ArchUnit` |
 | Python | `import-linter` |
 
-ตั้งอย่างน้อยสามตัว: ชั้นในห้าม import ชั้นนอก · ห้ามวงกลม · ขนาดไฟล์สูงสุด แล้วใช้แบบ ratchet คือห้ามแย่ลงกว่าวันนี้
+Set at least three rules: inner layers do not import outer ones / no cycles / maximum file size.
+Run them as a ratchet: never worse than today.
 
-### 7. บันทึกสิ่งที่ย้อนยาก
+### 7. Record what is hard to reverse
 
-การตัดสินใจที่กลับลำแล้วต้องแก้หลายไฟล์ เขียน ADR หนึ่งหน้าใน `docs/adr/`: ตัดสินอะไร ทางที่ตัดทิ้ง เหตุผล และเงื่อนไขที่จะกลับมาทบทวน (`LEG-08`)
-รวมถึงกรณีที่ตัดสินใจ *ไม่* แยก หรือ *ไม่* รวม เพื่อไม่ให้อีกหกเดือนมีคนทำซ้ำด้วยเหตุผลที่เคยปฏิเสธไปแล้ว (`SSOT-14`)
+For a decision that would take many file edits to undo, write a one-page ADR in `docs/adr/`: what
+was decided, the options rejected, why, and the conditions for revisiting it (`LEG-08`). Include
+decisions *not* to split or *not* to merge, so that six months later nobody redoes it for a reason
+that was already rejected (`SSOT-14`).
 
 ---
 
-## ขนาดของการออกแบบ ต้องพอดีกับขนาดของงาน
+## One shape for the whole project
 
-| งาน | ทำขั้นไหน |
+Steps 1–7 decide where one piece goes. This section keeps every piece of the same kind looking the
+same, so a person or agent who has read one module can work in any other without reading a map
+first. `repo-blueprint` points here for this process.
+
+### What "one shape" means
+
+For each **kind** of module the project has (a backend feature module, a UI page, a worker job, a
+CLI command, a stored-procedure family), fix four things:
+
+| Axis | Fixed as | Example |
+|---|---|---|
+| Layout | The same files and folders, in the same places | `<name>.routes.ts`, `<name>.service.ts`, `<name>.repository.ts`, `__tests__/` |
+| Names | One naming pattern for files, exports and public entry points | `createInvoice`, never `addInvoice` in one module and `invoiceCreate` in the next |
+| Layers | The same layers in the same direction (step 3), no module skipping one | routes → service → repository; no route reaching SQL |
+| Seams | The same contract form at the module's public edge (step 4) | one error shape, one pagination shape, one way to read the caller's identity |
+
+A module kind with two shapes is two conventions, and every new module copies whichever the agent
+happened to open (`ARCH-09`, `SSOT-01`). Differences that are real (a module with no database, a
+read-only module) are declared as a named variant of the kind, not improvised.
+
+### The process
+
+1. **Name the kinds.** List the module kinds the project has. Usually two to five. If you cannot
+   say which kind a folder is, that folder is the first divergence.
+2. **Write the shape down once.** One short file per kind (for example `docs/context/module-shape.md`
+   or an ADR) with the layout tree, the naming pattern, the allowed layer calls and the named
+   variants. `ARCHITECTURE.md` links to it; nothing else restates it.
+3. **Build one scaffold.** A generator (`npm run module:new <name>`, `plop`, `hygen`, `dotnet new`,
+   `cookiecutter`, a small script in `scripts/`) that emits a new module in that shape, with a
+   passing placeholder test. New modules come from the scaffold by default, not from copying a
+   neighbour, because a copied neighbour carries its drift with it.
+4. **Add a machine check.** A test or script in CI that walks every module of each kind and fails
+   when one diverges: a required file missing, a file name off-pattern, a forbidden import between
+   layers (reuse the step 6 tooling), a public entry point that does not follow the naming rule.
+   Run the scaffold's output through the same check in CI, so the generator and the rule cannot
+   drift apart.
+5. **Record the exceptions.** A module that must differ is listed by name, with its reason, in the
+   check's allowlist. The list may shrink, never grow without review.
+
+### Migrating a repo that already has several shapes
+
+Do this as its own work, never mixed into a feature (`LEG-06`), and keep the system working after
+every step.
+
+1. **Inventory.** For each kind, list every module and which shape it follows. Count the shapes.
+2. **Pick the target.** Usually the shape most modules already have, or the one that best follows
+   step 3. Record the choice in an ADR with the rejected shapes and why.
+3. **Write the check in report mode.** It prints every divergent module and fails nothing yet.
+   Commit its output as the baseline list.
+4. **Turn it into a ratchet.** CI fails on any *new* divergence and on any module that leaves the
+   baseline and comes back. The baseline may shrink, never grow.
+5. **Point new work at the scaffold.** From this commit on, every new module is generated.
+6. **Convert one module per change.** Move files, rename, fix layer calls, with behaviour unchanged
+   and the existing tests green before and after. Shrink the baseline in the same commit. Start
+   with the modules that change most often; they pay back first.
+7. **Close.** When the baseline is empty, the check becomes a hard guard at zero, and any variant
+   left is a named, documented exception.
+
+Stop at any step if the cost outweighs the benefit; a ratchet at step 4 already prevents the
+problem from growing. A repo taken over from someone else goes through `takeover` first.
+
+---
+
+## Scale the design to the task
+
+| Task | Steps |
 |---|---|
-| เติมฟังก์ชันในไฟล์ที่มีอยู่ ตามแบบของเพื่อนบ้าน | 1 · 3 |
-| เพิ่มไฟล์หรือ use case ใหม่ในโครงเดิม | 1 · 2 · 3 · 4 |
-| เพิ่มโมดูล service หรือชั้นใหม่ · ย้ายของข้ามชั้น | ครบเจ็ดขั้น |
+| Adding a function to an existing file, following its neighbours | 1 / 3 |
+| Adding a file or use case inside the existing structure | 1 / 2 / 3 / 4 |
+| Adding a module, service or layer / moving code across layers | All seven, plus the one-shape check |
 
-ออกแบบเกินงานก็เป็นความผิดเท่ากับไม่ออกแบบ งานที่ใช้ครั้งเดียวไม่ต้องมีสี่ชั้น (`AI-04`) ใช้ `ponytail` ตัดก่อนเสมอ
+Over-designing is as much a mistake as not designing. One-off code does not need four layers
+(`AI-04`). Cut with `ponytail` first.
 
 ---
 
-## ตรวจด้วยคุณสมบัติย่อยของ Maintainability
+## Check with the maintainability sub-characteristics
 
-ISO/IEC 25010 แตกความดูแลได้เป็นห้าคุณสมบัติย่อย ใช้เป็นคำถามปิดท้ายการออกแบบ
+ISO/IEC 25010 splits maintainability into five sub-characteristics. Use them as the closing
+questions of a design.
 
-| คุณสมบัติย่อย | คำถาม |
+| Sub-characteristic | Question |
 |---|---|
-| Modularity | แก้ก้อนนี้แล้วก้อนอื่นต้องแก้ตามกี่ก้อน |
-| Reusability | ก้อนนี้ใช้จากทางเข้าอื่นได้ไหม (job, API, หน้าจอ) โดยไม่ลากของที่ไม่เกี่ยวมาด้วย |
-| Analysability | คนที่ไม่เคยเห็น หาจุดที่ต้องแก้เจอจากชื่อโฟลเดอร์และชื่อไฟล์ได้ไหม |
-| Modifiability | กฎธุรกิจข้อหนึ่งเปลี่ยน ต้องแก้กี่ที่ (คำตอบที่ถูกคือที่เดียว) |
-| Testability | ทดสอบกฎได้โดยไม่ต้องยกฐานข้อมูลและหน้าจอขึ้นมาไหม (`ARCH-16`) |
+| Modularity | If this piece changes, how many other pieces must change with it? |
+| Reusability | Can it be used from another entry point (job, API, screen) without dragging unrelated code along? |
+| Analysability | Can someone who has never seen it find the place to change from folder and file names alone? |
+| Modifiability | When one business rule changes, how many places change? (The right answer is one.) |
+| Testability | Can the rule be tested without starting the database and the UI? (`ARCH-16`) |
 
 ---
 
-## ผลลัพธ์ที่ต้องส่ง
+## Deliverables
 
-1. **แผนที่ห้าบรรทัด** ของโครงเดิม (ขั้นที่ 1) ใน Impact Map
-2. **ตำแหน่งของแต่ละก้อนใหม่** พร้อมชั้นที่มันอยู่ และไฟล์เพื่อนบ้านที่ใช้เป็นแบบ
-3. **สัญญาของรอยต่อใหม่** ห้าบรรทัดต่อรอยต่อ (ขั้นที่ 4)
-4. **ตัวตรวจใน CI** ที่เพิ่มหรือที่ครอบอยู่แล้ว สำหรับขอบเขตใหม่
-5. **ADR** เมื่อมีการตัดสินใจที่ย้อนยาก
+1. **A five-line map** of the existing structure (step 1) in the Impact Map.
+2. **The location of each new piece**, with its layer and the neighbouring file used as the model
+   (or the scaffold that generated it).
+3. **The contract of each new seam**, five lines per seam (step 4).
+4. **The CI checks** added, or already covering the new boundary and the module shape.
+5. **An ADR** when a decision is hard to reverse.
 
 ---
 
-## เกี่ยวข้องกับอะไรบ้าง
+## Related
 
-| เรื่อง | ไปดูที่ |
+| Topic | Go to |
 |---|---|
-| ยังไม่มีโครงเลย เริ่มจากศูนย์ | `kickoff` เฟส 2-3 |
-| รูปทรงของระบบทั้งตัว และจะเพิ่มชั้นหรือ service ไหม | `system-design` |
-| โครงของตารางใหม่ | `data-modeling` |
-| repo ที่รับต่อมาและโครงยังเละ | `takeover` |
-| ไม่รู้ว่าของเดิมต่อกันอย่างไร | `archaeology` |
-| แยกหน้าจอเป็นชิ้นส่วน | `ui-composition` |
-| ชื่อของก้อน ไฟล์ และคำศัพท์ | `conventions` |
-| กฎข้อนี้ใครเป็นเจ้าของ | `business-rules` |
-| ข้อห้ามด้านโครงสร้างทั้งหมด | หมวด `ARCH` `CODE` `API` ใน `nohell/HELL-CATALOG.md` |
+| No structure yet, starting from nothing | `kickoff` phases 2-3 |
+| The shape of the whole system; whether to add a layer or service | `system-design` |
+| The cost of operations a user waits on | `performance` |
+| The structure of new tables | `data-modeling` |
+| Folder layout, AGENTS.md and docs around the code | `repo-blueprint` |
+| An inherited repo whose structure is a mess | `takeover` |
+| Not knowing how the existing parts connect | `archaeology` |
+| Splitting a screen into components | `ui-composition` |
+| Names of pieces, files and terms | `conventions` |
+| Who owns this rule | `business-rules` |
+| All structural anti-patterns | categories `ARCH` `CODE` `API` in `nohell/HELL-CATALOG.md` |

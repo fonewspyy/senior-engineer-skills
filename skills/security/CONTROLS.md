@@ -1,291 +1,359 @@
-# security — ค่าที่ต้องตั้งรายเรื่อง
+# security — values to set, by area
 
-เปิดไฟล์นี้เมื่อกำลังลงมือทำเรื่องใดเรื่องหนึ่ง ลำดับของงานทั้งหมดอยู่ที่ [`SKILL.md`](SKILL.md)
-ทุกหัวข้อบอกชื่อหน้าต้นทางที่ใช้ตรวจเมื่อ 2026-12-08 ลิงก์อยู่ใน [`docs/industry-practices.md`](../../docs/industry-practices.md)
-หัวข้อ session คำขอปลอมข้ามเว็บ login MFA และ OAuth เทียบคำต่อคำกับไฟล์ Markdown ต้นฉบับของ OWASP Cheat Sheet Series แล้ว
-ค่าเหล่านี้เปลี่ยนตามเวลา ก่อนใช้กับระบบระดับ ค ให้เปิดหน้าต้นทางอีกครั้ง
+Open this file when you are implementing a specific area. The order of the whole job is in
+[`SKILL.md`](SKILL.md). Every section names the source page checked on 2026-12-08; links are in
+[`docs/industry-practices.md`](../../docs/industry-practices.md). The sections on sessions,
+cross-site request forgery, login, MFA and OAuth were compared word for word with the Markdown
+source of the OWASP Cheat Sheet Series. These values change over time; open the source page again
+before applying them to a level-C system.
 
-ใช้ของ framework ก่อนเขียนเองทุกหัวข้อ ตารางนี้มีไว้ตรวจว่าของที่ใช้ตั้งค่าครบ
+In every section, use the framework's own mechanism before writing your own. These tables are for
+checking that what you use is fully configured.
 
 ---
 
-## รหัสผ่าน
+## Passwords
 
-ที่มา: NIST SP 800-63B-4 และ OWASP Authentication กับ Password Storage Cheat Sheet
-SP 800-63B-4 เป็นฉบับสมบูรณ์ เผยแพร่ ก.ค. 2025 และใช้แทน SP 800-63B ฉบับก่อนหน้า
+Sources: NIST SP 800-63B-4 and the OWASP Authentication and Password Storage Cheat Sheets.
+SP 800-63B-4 is final, published July 2025, and supersedes the previous SP 800-63B.
 
-| เรื่อง | ค่า |
+| Topic | Value |
 |---|---|
-| ความยาวขั้นต่ำ | 15 ตัวอักษรเมื่อรหัสผ่านเป็นปัจจัยเดียว และ 8 ตัวอักษรเมื่อใช้คู่กับ MFA |
-| ความยาวสูงสุด | รับได้อย่างน้อย 64 ตัวอักษร ไม่ตัดทิ้งเงียบ ๆ รับทุกตัวอักษรรวม Unicode และช่องว่าง |
-| กฎผสมตัวอักษร | ไม่บังคับ |
-| การบังคับเปลี่ยนตามรอบ | ไม่บังคับ บังคับเปลี่ยนเมื่อมีหลักฐานว่าหลุด |
-| รายการต้องห้าม | เทียบกับรายการรหัสผ่านที่พบบ่อยและที่เคยหลุด |
-| การเก็บ | Argon2id เป็นตัวเลือกแรก ค่าขั้นต่ำคือหน่วยความจำ 19 MiB วนซ้ำ 2 รอบ ขนาน 1 |
-| ทางเลือกของการเก็บ | scrypt (N=2^17, r=8, p=1) · bcrypt สำหรับระบบเดิมเท่านั้น work factor ตั้งแต่ 10 และรับ input ได้ 72 ไบต์ · PBKDF2-HMAC-SHA-256 จำนวน 600,000 รอบเมื่อต้องทำตาม FIPS |
-| salt และ pepper | salt ไม่ซ้ำต่อรหัสผ่าน pepper ถ้าใช้ให้เก็บแยกในที่เก็บความลับ |
-| สิ่งที่ห้าม | hash เร็วอย่าง SHA-256 เดี่ยว ๆ และการเข้ารหัสที่ถอดกลับได้ (`SEC-04`) |
+| minimum length | 15 characters when the password is the only factor; 8 characters when used with MFA |
+| maximum length | accept at least 64 characters, never truncate silently, accept every character including Unicode and spaces |
+| composition rules | not required |
+| periodic forced change | not required; force a change when there is evidence of compromise |
+| blocklist | check against lists of common and previously breached passwords |
+| storage | Argon2id first choice; minimum 19 MiB memory, 2 iterations, parallelism 1 |
+| storage alternatives | scrypt (N=2^17, r=8, p=1) · bcrypt for legacy systems only, work factor 10 or more, input limited to 72 bytes · PBKDF2-HMAC-SHA-256 at 600,000 iterations when FIPS compliance is required |
+| salt and pepper | a unique salt per password; a pepper, if used, stored separately in the secret store |
+| never use | a fast hash such as plain SHA-256, or reversible encryption (`SEC-04`) |
 
-## การยืนยันตัวตนหลายปัจจัย
+## Multi-factor authentication
 
-ที่มา: OWASP Multifactor Authentication Cheat Sheet และ NIST SP 800-63B-4
+Sources: OWASP Multifactor Authentication Cheat Sheet and NIST SP 800-63B-4.
 
-- บังคับกับผู้ดูแลและบัญชีสิทธิ์สูง และกับการกระทำที่อ่อนไหว: เปลี่ยนรหัสผ่าน เปลี่ยนอีเมล ปิด MFA และยกสิทธิ์
-- ทุกทางเข้าต้องผ่าน MFA รวม API และแอปมือถือ ทางเข้าที่ไม่ผ่านคือทางที่ผู้โจมตีเลือก
-- รหัสผ่านไม่กัน phishing NIST กำหนดให้ระดับ AAL2 มีตัวเลือกที่กัน phishing และระดับ AAL3 ต้องใช้
-- SMS และโทรศัพท์ถูกจัดเป็นปัจจัยแบบ restricted หน้าต้นทางให้เหตุผลว่าถูกดักผ่าน SS7 ถูกสลับ SIM และถูกย้ายเบอร์ได้ คำถามกันลืมไม่นับเป็นปัจจัย
-- อีเมลเป็นปัจจัยที่หน้าต้นทางระบุว่ายังถกเถียงกันว่านับเป็น MFA ไหม เพราะความปลอดภัยทั้งหมดไปอยู่ที่บัญชีอีเมล
-- passkey ให้ MFA ที่กัน phishing ได้เมื่อมีการยืนยันผู้ใช้ (PIN หรือชีวมิติ) การแตะเพื่อยืนยันว่าอยู่ตรงนั้นอย่างเดียวไม่นับเป็นปัจจัยที่สอง
-- รหัส TOTP ถูกระบุว่ายังโดน phishing ได้แม้อายุสั้น
-- ตำแหน่งและ IP เป็นสัญญาณความเสี่ยง ไม่นับเป็นปัจจัย
-- รหัสใช้ครั้งเดียว: อายุสั้น ใช้ได้ครั้งเดียว จำกัดจำนวนครั้งที่ลอง ไม่เขียนลง log
-- การเปลี่ยนปัจจัย: ยืนยันซ้ำด้วยปัจจัยที่ลงทะเบียนไว้ ไม่อาศัย session ที่เปิดอยู่อย่างเดียว และแจ้งผู้ใช้ทางช่องทางอื่นทุกครั้งที่ปัจจัยเปลี่ยน
-- การกู้ปัจจัยที่หาย: หน้าต้นทางเสนอรหัสกู้คืนใช้ครั้งเดียวที่ออกตอนตั้งค่าเป็นทางหนึ่ง และเรียกรายการนี้ว่าข้อเสนอ ทีมต้องเลือกทางกู้เองและถือว่ามันเป็นทางเข้าอีกทางหนึ่ง
+- Require it for admins and high-privilege accounts, and for sensitive actions: changing password,
+  changing email, disabling MFA and elevating privilege.
+- Every entry point goes through MFA, including APIs and mobile apps. The entry point without it is
+  the one attackers pick.
+- Passwords do not resist phishing. NIST requires AAL2 to offer a phishing-resistant option and AAL3
+  to use one.
+- SMS and phone are classed as restricted factors. The source cites interception via SS7, SIM swaps
+  and number porting. Security questions do not count as a factor.
+- Email is a factor the source describes as debated as MFA, because all of its security rests on
+  the email account.
+- Passkeys give phishing-resistant MFA when user verification (PIN or biometric) is performed. A
+  presence tap alone does not count as a second factor.
+- TOTP codes are noted as still phishable despite their short lifetime.
+- Location and IP are risk signals, not factors.
+- One-time codes: short-lived, single-use, limited attempts, never logged.
+- Changing factors: re-verify with an enrolled factor, not just the open session, and notify the
+  user through another channel every time a factor changes.
+- Recovering a lost factor: the source suggests single-use recovery codes issued at setup as one
+  option, and calls this list suggestions. The team must choose its recovery path and treat it as
+  another way in.
 
-## login และการกู้บัญชี
+## Login and account recovery
 
-ที่มา: OWASP Authentication และ Forgot Password Cheat Sheet
+Sources: OWASP Authentication and Forgot Password Cheat Sheets.
 
-- ข้อความเดียวกันทุกกรณี ทั้ง login การสมัคร และการขอรีเซ็ต เวลาตอบใกล้กัน ไม่มีทางออกเร็วเมื่อไม่พบบัญชี (`SEC-13`)
-- ตัวนับจำนวนครั้งที่ล้มเหลวผูกกับบัญชี ไม่ผูกกับ IP ต้นทาง
-- หน้าต้นทางไม่กำหนดจำนวนครั้งหรือระยะล็อกเป็นข้อบังคับ ตัวเลขที่ปรากฏเป็นตัวอย่าง ทีมตั้งสามค่าเอง: จำนวนครั้งที่ยอม ช่วงเวลาที่นับ และระยะล็อก แล้วจดไว้
-- บัญชีที่ถูกล็อกยังใช้ทางลืมรหัสผ่านได้ เพื่อไม่ให้การล็อกกลายเป็นวิธีทำให้เจ้าของบัญชีเข้าไม่ได้
-- ยืนยันตัวตนซ้ำก่อนเปลี่ยนรหัสผ่าน เปลี่ยนอีเมล และก่อนธุรกรรมที่อ่อนไหว แล้วออก session ใหม่
-- token รีเซ็ต: มาจากตัวสุ่มสำหรับงานเข้ารหัส ผูกกับผู้ใช้คนเดียว ใช้ได้ครั้งเดียว และหมดอายุ
-- ลิงก์รีเซ็ตสร้างจากชื่อโดเมนใน config ไม่สร้างจาก header `Host` ของคำขอ
-- คำขอรีเซ็ตไม่เปลี่ยนสถานะของบัญชีจนกว่าจะมี token ที่ถูกต้อง
-- หลังรีเซ็ต: ไม่ login ให้อัตโนมัติ แจ้งเจ้าของบัญชีทางอีเมลโดยไม่มีรหัสผ่านในข้อความ และถามว่าจะปิด session อื่นทั้งหมดไหม
+- The same message in every case, for login, sign-up and reset requests, with similar response
+  times and no fast exit when the account does not exist (`SEC-13`).
+- Count failed attempts per account, not per source IP.
+- The source sets no mandatory attempt count or lockout period; the figures shown are examples. The
+  team sets three values itself — attempts allowed, counting window, lockout period — and records
+  them.
+- A locked account can still use forgot-password, so lockout does not become a way to keep the owner
+  out.
+- Re-authenticate before changing password, changing email and before sensitive transactions, then
+  issue a new session.
+- Reset tokens: from a cryptographic random generator, bound to one user, single-use, and expiring.
+- Build reset links from the domain in config, never from the request's `Host` header.
+- A reset request changes no account state until a valid token is presented.
+- After reset: do not log in automatically, notify the account owner by email without the password
+  in the message, and ask whether to end all other sessions.
 
-## session และ cookie
+## Sessions and cookies
 
-ที่มา: OWASP Session Management Cheat Sheet
+Source: OWASP Session Management Cheat Sheet.
 
-| เรื่อง | ค่า |
+| Topic | Value |
 |---|---|
-| ธงของ cookie | `Secure` และ `HttpOnly` ต้องมี `SameSite=Strict` เป็นตัวเลือกแรก ใช้ `Lax` ได้ และห้ามใช้ `None` โดยไม่มี `Secure` |
-| ชื่อ cookie | ขึ้นต้นด้วย `__Host-` ตามที่หน้าต้นทางแนะนำสำหรับรหัส session ซึ่งบังคับให้มี `Secure` ไม่มี `Domain` และ `Path=/` |
-| รหัส session | สุ่มอย่างน้อย 64 บิตจากตัวสุ่มสำหรับงานเข้ารหัส |
-| ออกรหัสใหม่ | ทุกครั้งที่ระดับสิทธิ์เปลี่ยน โดย login เป็นกรณีที่พบบ่อยที่สุด |
-| หมดอายุเมื่อไม่ใช้งาน | 2 ถึง 5 นาทีสำหรับงานมูลค่าสูง 15 ถึง 30 นาทีสำหรับงานความเสี่ยงต่ำ |
-| อายุรวม | มีเพดานเสมอ ค่าขึ้นกับว่าผู้ใช้ใช้งานต่อเนื่องนานแค่ไหน ตัวอย่างในหน้าต้นทางคือ 4 ถึง 8 ชั่วโมงสำหรับงานที่ใช้ทั้งวันทำงาน |
-| การบังคับ | ฝั่ง server เป็นผู้ตัดสินว่า session หมดอายุ และ logout ต้องทำให้ session ใช้ไม่ได้ที่ฝั่ง server |
+| cookie flags | `Secure` and `HttpOnly` required. `SameSite=Strict` first choice; `Lax` acceptable; never `None` without `Secure` |
+| cookie name | prefix with `__Host-`, as the source recommends for session IDs; this forces `Secure`, no `Domain`, and `Path=/` |
+| session ID | at least 64 bits of randomness from a cryptographic random generator |
+| reissue ID | every time the privilege level changes; login is the most common case |
+| idle timeout | 2 to 5 minutes for high-value work; 15 to 30 minutes for low-risk work |
+| absolute lifetime | always capped; the value depends on how long users work continuously. The source's example is 4 to 8 hours for work used all day |
+| enforcement | the server decides when a session expires, and logout invalidates the session server-side |
 
-## token แบบ JWT
+## JWT tokens
 
-ที่มา: OWASP REST Security Cheat Sheet
+Source: OWASP REST Security Cheat Sheet.
 
-- ตรวจลายเซ็นทุกครั้ง ไม่รับ `alg` เป็น `none` ฝั่งตรวจใช้อัลกอริทึมที่ตั้งไว้เอง ไม่เลือกตาม header ของ token (`SEC-09`)
-- ตรวจ `iss` `aud` และ `exp` ทุกครั้ง token มีวันหมดอายุเสมอ (`SEC-08`)
-- เมื่อ logout ให้จดรหัสของ token ไว้ในรายการปฏิเสธจนกว่าจะหมดอายุ
-- ไม่ส่งรหัสผ่าน token หรือ API key ใน URL
+- Verify the signature every time. Reject `alg` of `none`. The verifier uses its own configured
+  algorithm, never one chosen by the token header (`SEC-09`).
+- Check `iss`, `aud` and `exp` every time. Tokens always expire (`SEC-08`).
+- On logout, put the token's ID on a denylist until it expires.
+- Never send passwords, tokens or API keys in a URL.
 
-## OAuth 2.0 และ OpenID Connect
+## OAuth 2.0 and OpenID Connect
 
-ที่มา: OWASP OAuth 2.0 Protocol Cheat Sheet ซึ่งสรุปจาก RFC 9700
+Source: OWASP OAuth 2.0 Protocol Cheat Sheet, which summarises RFC 9700.
 
-ใช้ไลบรารีที่มีคนดูแลหรือผู้ให้บริการตัวตนก่อนเขียนเอง รายการนี้มีไว้ตรวจว่าค่าที่ตั้งครบ
+Use a maintained library or an identity provider before writing your own. This list is for checking
+that the settings are complete.
 
-- ทุกชนิดของ client รวมแอปหน้าเดียวและแอปมือถือ ใช้ Authorization Code คู่กับ PKCE
-- ไม่ใช้ Implicit Grant หน้าต้นทางระบุว่าถูกเลิกใช้ตาม RFC 9700 และถูกตัดออกจาก OAuth 2.1 เพราะ token ไปอยู่ใน URL
-- ไม่ใช้ Resource Owner Password Credentials Grant เพราะ client ได้เห็นรหัสผ่านของผู้ใช้
-- client และ authorization server ไม่มี URL ที่ส่งเบราว์เซอร์ต่อไปยังปลายทางที่รับจาก query (open redirector)
-- การกันคำขอปลอมในขั้นขอสิทธิ์: PKCE หรือ `nonce` ของ OpenID Connect ถ้าไม่มีทั้งสองอย่าง ใช้ token ครั้งเดียวในพารามิเตอร์ `state` ที่ผูกกับเบราว์เซอร์ของผู้ใช้
-- access token มีสิทธิ์เท่าที่งานต้องใช้ ระบุผู้รับ (audience) โดยควรเป็น resource server ตัวเดียว และ resource server ตรวจทุกคำขอว่า token ออกมาเพื่อตัวเองและเพื่อการกระทำนั้น
-- refresh token ผูกกับผู้ถือด้วย DPoP หรือ mTLS หรือใช้การหมุน คือออกตัวใหม่และยกเลิกตัวเก่าทันที เพื่อให้จับการใช้ซ้ำได้
-- redirect URI ไม่ใช้ `http` ยกเว้นแอป native ที่วนกลับเข้าเครื่องตัวเอง
+- Every client type, including single-page apps and mobile apps, uses Authorization Code with PKCE.
+- Do not use the Implicit Grant. The source states it is deprecated by RFC 9700 and removed from
+  OAuth 2.1 because the token ends up in the URL.
+- Do not use the Resource Owner Password Credentials Grant, because the client sees the user's
+  password.
+- Neither client nor authorization server has a URL that forwards the browser to a destination taken
+  from the query (open redirector).
+- CSRF protection in the authorization step: PKCE or OpenID Connect's `nonce`. If neither, use a
+  one-time token in the `state` parameter bound to the user's browser.
+- Access tokens carry only the permissions the job needs and name an audience, preferably a single
+  resource server; the resource server checks on every request that the token was issued for it and
+  for that action.
+- Refresh tokens are sender-constrained with DPoP or mTLS, or rotated — a new one issued and the old
+  one revoked immediately — so reuse can be detected.
+- Redirect URIs do not use `http`, except native apps looping back to the same device.
 
-## สิทธิ์
+## Authorization
 
-ที่มา: OWASP Authorization Cheat Sheet และ OWASP API Security Top 10 ฉบับ 2023
+Sources: OWASP Authorization Cheat Sheet and OWASP API Security Top 10 2023.
 
-- ปฏิเสธเป็นค่าตั้งต้น ตรวจทุกคำขอที่ฝั่ง server รวมไฟล์และทรัพยากรคงที่ (`SEC-05`)
-- ตรวจความเป็นเจ้าของของวัตถุทุกครั้งที่รับรหัสวัตถุจากคำขอ รหัสที่เดายากไม่แทนการตรวจ (`SEC-06`)
-- แยกฟังก์ชันของผู้ดูแลออกจากของผู้ใช้ให้ชัด และตรวจสิทธิ์รายฟังก์ชัน (`SEC-07`, `SEC-21`)
-- ฟิลด์ที่ผู้ใช้แก้ได้อยู่ในรายการอนุญาต ไม่ผูกทั้งวัตถุจากคำขอ และคำตอบส่งเฉพาะฟิลด์ที่ผู้ใช้คนนั้นควรเห็น
-- เมื่อการตรวจสิทธิ์ล้มเหลวหรือเกิดข้อผิดพลาด ให้จบด้วยการปฏิเสธ และเขียน log
-- เขียนเทสของตรรกะสิทธิ์ ทั้งกรณีที่ต้องผ่านและกรณีที่ต้องถูกปฏิเสธ
+- Default deny; check every request server-side, including files and static resources (`SEC-05`).
+- Check object ownership every time an object ID comes from the request. Hard-to-guess IDs do not
+  replace the check (`SEC-06`).
+- Separate admin functions clearly from user functions, and check permission per function
+  (`SEC-07`, `SEC-21`).
+- Fields users may edit are on an allow-list; never bind the whole object from the request. Responses
+  return only the fields that user should see.
+- When a permission check fails or errors, end with a denial and write a log entry.
+- Write tests for the authorization logic, both cases that must pass and cases that must be denied.
 
-## รายการตรวจของ API
+## API checklist
 
-ที่มา: OWASP API Security Top 10 ฉบับ 2023 เรียงตามลำดับของต้นทาง
+Source: OWASP API Security Top 10 2023, in the source's order.
 
-| ข้อ | คำถาม |
+| Item | Question |
 |---|---|
-| Broken Object Level Authorization | endpoint ที่รับรหัสวัตถุ ตรวจว่าผู้เรียกเป็นเจ้าของไหม |
-| Broken Authentication | token ถูกปลอมหรือถูกขโมยแล้วใช้ต่อได้ไหม |
-| Broken Object Property Level Authorization | มีฟิลด์ไหนที่ผู้ใช้เห็นหรือแก้ได้ทั้งที่ไม่ควร |
-| Unrestricted Resource Consumption | คำขอเดียวกินทรัพยากรหรือเงินได้ไม่จำกัดไหม |
-| Broken Function Level Authorization | ผู้ใช้ธรรมดาเรียกฟังก์ชันของผู้ดูแลได้ไหม |
-| Unrestricted Access to Sensitive Business Flows | ขั้นตอนทางธุรกิจถูกเรียกอัตโนมัติจนเสียหายได้ไหม เช่นกดจองทั้งหมด |
-| Server Side Request Forgery | API ไปดึงของจากที่อยู่ที่ผู้ใช้กำหนดไหม |
-| Security Misconfiguration | ค่าของ API และระบบรอบข้างตั้งปลอดภัยไหม |
-| Improper Inventory Management | มีรุ่นเก่า endpoint ทดลอง หรือ endpoint ที่ไม่มีเอกสารเปิดอยู่ไหม |
-| Unsafe Consumption of APIs | เชื่อข้อมูลจาก API ของผู้อื่นมากกว่าข้อมูลจากผู้ใช้ไหม |
+| Broken Object Level Authorization | Does each endpoint that takes an object ID check that the caller owns it? |
+| Broken Authentication | Can a forged or stolen token keep working? |
+| Broken Object Property Level Authorization | Is there a field users can see or edit when they should not? |
+| Unrestricted Resource Consumption | Can one request consume unlimited resources or money? |
+| Broken Function Level Authorization | Can an ordinary user call admin functions? |
+| Unrestricted Access to Sensitive Business Flows | Can a business flow be automated to cause harm, e.g. booking everything? |
+| Server Side Request Forgery | Does the API fetch from an address the user supplies? |
+| Security Misconfiguration | Are the API and surrounding systems configured safely? |
+| Improper Inventory Management | Are old versions, experimental or undocumented endpoints still open? |
+| Unsafe Consumption of APIs | Do you trust data from other parties' APIs more than data from users? |
 
-คำตอบของ API: `401` เมื่อไม่มีหรือใช้สิทธิ์ที่ไม่ถูกต้อง `403` เมื่อสิทธิ์ถูกต้องแต่ไม่มีสิทธิ์เข้าถึง `405` เมื่อ method ไม่อยู่ในรายการ
-`413` เมื่อคำขอใหญ่เกิน `415` เมื่อชนิดเนื้อหาไม่รองรับ และ `429` เมื่อเกินอัตรา ข้อความผิดพลาดไม่มี stack trace
+API responses: `401` when credentials are missing or invalid, `403` when credentials are valid but
+access is not allowed, `405` when the method is not on the list, `413` when the request is too large,
+`415` when the content type is not supported, and `429` when the rate is exceeded. Error messages
+carry no stack trace.
 
-## การตรวจ input
+## Input validation
 
-ที่มา: OWASP Input Validation Cheat Sheet
+Source: OWASP Input Validation Cheat Sheet.
 
-- ตรวจทั้งรูปและความหมาย กำหนดกฎรายฟิลด์: ตัวเลือกตายตัวใช้การเทียบตรง ตัวเลขและวันที่มีช่วง ข้อความมีความยาวสูงสุด array มีจำนวนสมาชิกสูงสุด
-- ใช้รายการอนุญาต ไม่พยายามจำรูปแบบของการโจมตี
-- จำกัดขนาดคำขอก่อนอ่านเข้าหน่วยความจำ และตั้งเพดานของ parser เช่นความลึกของการซ้อน
-- ไม่ผ่านให้ปฏิเสธทั้งคำขอ ไม่ทำงานต่อด้วยข้อมูลที่ตรวจไปครึ่งเดียว
-- regex ต้องจับทั้งค่า จำกัดความยาวก่อนจับ และถือว่าการหมดเวลาคือไม่ผ่าน
-- รับเฉพาะชื่อ host ที่ตั้งไว้ ค่าที่มีอักขระขึ้นบรรทัดใหม่หรือ NUL ให้ปฏิเสธ ไม่ตัดออกแล้วใช้ต่อ
-- ข้อมูลจากบริการภายในและคิวก็ตรวจที่ขอบของความไว้ใจเช่นกัน
+- Validate both shape and meaning, with rules per field: fixed choices use exact match, numbers and
+  dates have ranges, strings have a maximum length, arrays have a maximum element count.
+- Use allow-lists; do not try to recognise attack patterns.
+- Limit request size before reading into memory, and set parser ceilings such as nesting depth.
+- On failure reject the whole request; do not continue with half-validated data.
+- Regexes must match the whole value, limit length before matching, and treat a timeout as a
+  failure.
+- Accept only configured host names. Reject values containing newline or NUL characters rather than
+  stripping them and carrying on.
+- Data from internal services and queues is also validated at the trust boundary.
 
-## การแสดงข้อมูลบนหน้าเว็บ
+## Rendering data in web pages
 
-ที่มา: OWASP Cross Site Scripting Prevention Cheat Sheet
+Source: OWASP Cross Site Scripting Prevention Cheat Sheet.
 
-- ใช้การ escape ตั้งต้นของ framework จุดที่ framework ไม่ครอบให้เข้ารหัสตามบริบท: เนื้อ HTML attribute JavaScript CSS และ URL ใช้ตัวเข้ารหัสคนละแบบ
-- ใส่เครื่องหมายคำพูดรอบค่า attribute ทุกครั้ง และไม่ใส่ข้อมูลที่ไม่เชื่อถือลงใน attribute ที่เป็น event handler
-- ใช้ `textContent` และ `setAttribute` กับชื่อ attribute ตายตัว ใช้ `innerHTML` เมื่อผ่านตัว sanitise แล้วเท่านั้น หน้าต้นทางแนะนำ DOMPurify
-- ลิงก์จากผู้ใช้รับเฉพาะ `http` และ `https`
-- ทางหนีของ framework เช่น `dangerouslySetInnerHTML` ของ React และ `bypassSecurityTrust` ของ Angular นำช่องโหว่กลับมา ให้ค้นหาชื่อเหล่านี้ตอนรีวิว
-- CSP เป็นชั้นเสริมที่วางทับการเข้ารหัส output และ WAF ใช้แทนการแก้โค้ดไม่ได้
+- Use the framework's default escaping. Where the framework does not cover it, encode by context:
+  HTML body, attribute, JavaScript, CSS and URL each need a different encoder.
+- Always quote attribute values, and never put untrusted data into event-handler attributes.
+- Use `textContent`, and `setAttribute` with fixed attribute names. Use `innerHTML` only after a
+  sanitiser; the source recommends DOMPurify.
+- Links from users accept only `http` and `https`.
+- Framework escape hatches such as React's `dangerouslySetInnerHTML` and Angular's
+  `bypassSecurityTrust` bring the vulnerability back; search for these names during review.
+- CSP is an extra layer on top of output encoding, and a WAF does not replace fixing the code.
 
-## คำขอปลอมข้ามเว็บ
+## Cross-site request forgery
 
-ที่มา: OWASP Cross-Site Request Forgery Prevention Cheat Sheet
+Source: OWASP Cross-Site Request Forgery Prevention Cheat Sheet.
 
-- ใช้ตัวกันของ framework ก่อน ถ้าไม่มี ให้ใส่ token ในทุกคำขอที่เปลี่ยนสถานะและตรวจที่ฝั่ง server
-- ไม่ใช้ GET เปลี่ยนสถานะ (`API-08`) ถ้าเลี่ยงไม่ได้ endpoint นั้นต้องมีตัวกันเหมือนคำขออื่น
-- แอปที่ไม่เก็บสถานะใช้ cookie คู่แบบมีลายเซ็น: HMAC ด้วยความลับฝั่ง server และผูกกับ session การเซ็นโดยไม่ผูก session กันได้น้อย
-  cookie คู่แบบไม่มีลายเซ็นถูกระบุว่าไม่แนะนำ เพราะผู้โจมตีที่เขียน cookie ได้จะข้ามได้
-- Fetch Metadata: ปฏิเสธ POST PUT PATCH และ DELETE เมื่อ header `Sec-Fetch-Site` เป็น `cross-site`
-  หน้าต้นทางกำหนดให้มีทางสำรองเป็นการตรวจ `Origin` หรือ `Referer` เมื่อเบราว์เซอร์ไม่ส่ง header ชุดนี้
-- header ที่กำหนดเอง: คำขอที่ไม่มี header นั้นถูกปฏิเสธ ทางนี้อาศัยการตรวจ preflight ของ CORS จึงพังเมื่อ CORS ตั้งหลวมหรือเมื่อ subdomain ถูกยึด
-  และคำขอจาก `<form>` ยังต้องมีตัวกันแบบอื่น
-- `SameSite` เป็นชั้นเสริม หน้าต้นทางระบุว่าใช้แทนตัวกัน CSRF ไม่ได้ในระบบส่วนใหญ่ ช่องที่เหลือคือ `Lax` กันเฉพาะ method ที่ไม่ปลอดภัย
-  ขอบเขตของมันคือโดเมนที่จดทะเบียน จึงรวม subdomain ทั้งหมด และ CSRF ที่เกิดจาก JavaScript ของหน้าเราเองไม่ถูกกัน ให้ใช้คู่กับ token
-- หน้า login: สร้าง session ชั่วคราวก่อน login พร้อม token ในฟอร์ม หลัง login สำเร็จให้ทิ้ง session นั้นแล้วสร้างใหม่
-- ช่องโหว่ XSS ทำให้ตัวกันทั้งหมดนี้ใช้ไม่ได้
+- Use the framework's protection first. If there is none, put a token in every state-changing request
+  and verify it server-side.
+- Do not change state with GET (`API-08`). If unavoidable, that endpoint needs the same protection
+  as any other request.
+- Stateless apps use signed double-submit cookies: an HMAC with a server-side secret, bound to the
+  session. Signing without session binding protects little. Unsigned double-submit cookies are
+  marked not recommended, because an attacker who can write cookies can bypass them.
+- Fetch Metadata: reject POST, PUT, PATCH and DELETE when the `Sec-Fetch-Site` header is
+  `cross-site`. The source requires a fallback check of `Origin` or `Referer` when the browser does
+  not send these headers.
+- Custom header: requests without that header are rejected. This relies on the CORS preflight, so it
+  breaks when CORS is loose or a subdomain is taken over, and requests from a `<form>` still need
+  another protection.
+- `SameSite` is an extra layer. The source states it does not replace CSRF protection in most
+  systems. Gaps remain: `Lax` only protects unsafe methods; its scope is the registered domain, so it
+  includes every subdomain; and CSRF from our own page's JavaScript is not stopped. Use it together
+  with a token.
+- Login page: create a temporary pre-login session with a token in the form. After a successful
+  login, discard that session and create a new one.
+- An XSS vulnerability defeats all of these protections.
 
-## คำขอขาออกที่ปลายทางมาจากผู้ใช้
+## Outbound requests whose target comes from a user
 
-ที่มา: OWASP Server Side Request Forgery Prevention Cheat Sheet
+Source: OWASP Server Side Request Forgery Prevention Cheat Sheet.
 
-| กรณี | ตัวกัน |
+| Case | Control |
 |---|---|
-| แอปเรียกได้เฉพาะปลายทางที่รู้จัก | รายการอนุญาตแบบเทียบตรงทั้งค่า ไม่เทียบบางส่วน ปิดการตาม redirect ตรวจที่อยู่หลังแปลงชื่อแล้ว และรับจากผู้ใช้แค่ชื่อหรือ IP แล้วประกอบ URL เอง |
-| แอปต้องเรียกปลายทางใดก็ได้ภายนอก | ปฏิเสธที่อยู่ภายใน loopback link-local และ metadata ของ cloud (เช่น `169.254.169.254`) รับเฉพาะ `http` และ `https` |
-| ชั้นเครือข่าย | กฎ firewall ที่ห้ามแอปเรียกเข้าเครือข่ายภายในที่ไม่เกี่ยว |
-| บน AWS | ใช้ IMDSv2 และปิด IMDSv1 |
+| the app may only call known destinations | exact full-value allow-list, not partial matching; disable following redirects; check the address after name resolution; accept only a name or IP from the user and build the URL yourself |
+| the app must call arbitrary external destinations | reject internal, loopback, link-local and cloud metadata addresses (e.g. `169.254.169.254`); accept only `http` and `https` |
+| network layer | firewall rules that stop the app calling unrelated internal networks |
+| on AWS | use IMDSv2 and disable IMDSv1 |
 
-หน้าต้นทางระบุว่ารายการปฏิเสธถูกเลี่ยงได้ง่าย ให้ใช้รายการอนุญาตเมื่อทำได้
+The source states denylists are easy to bypass; use allow-lists where you can.
 
-## ไฟล์ที่อัปโหลด
+## File uploads
 
-ที่มา: OWASP File Upload Cheat Sheet
+Source: OWASP File Upload Cheat Sheet.
 
-- รายการนามสกุลที่อนุญาตเท่าที่ธุรกิจต้องใช้ ตรวจหลังถอดรหัสชื่อไฟล์ ระวังนามสกุลซ้อนและอักขระ NUL (`SEC-11`)
-- ไม่เชื่อ header `Content-Type` ตรวจชนิดจริงของไฟล์ และไม่อาศัยลายเซ็นของไฟล์อย่างเดียว
-- ตั้งชื่อใหม่ฝั่ง server ด้วยค่าสุ่ม (`FILE-07`)
-- จำกัดขนาดไฟล์ และตรวจขนาดหลังแตกไฟล์บีบอัด
-- เก็บบน host อื่น ถ้าไม่ได้ให้เก็บนอก webroot และให้ดาวน์โหลดผ่านรหัสอ้างอิง
-- รูปภาพให้เข้ารหัสใหม่และลบ metadata ไฟล์เอกสารผ่านตัวสแกนเมื่อมี
-- เฉพาะผู้ใช้ที่ยืนยันตัวตนและมีสิทธิ์จึงอัปโหลดได้
+- Allow-list only the extensions the business needs. Check after decoding the file name; watch for
+  double extensions and NUL characters (`SEC-11`).
+- Do not trust the `Content-Type` header. Check the file's real type, and do not rely on the file
+  signature alone.
+- Rename server-side with a random value (`FILE-07`).
+- Limit file size, and check size after decompressing archives.
+- Store on a different host; if you cannot, store outside the webroot and serve downloads through a
+  reference ID.
+- Re-encode images and strip metadata. Pass documents through a scanner where available.
+- Only authenticated, authorised users may upload.
 
-## header ของคำตอบ
+## Response headers
 
-ที่มา: OWASP HTTP Headers Cheat Sheet
+Source: OWASP HTTP Headers Cheat Sheet.
 
-| header | ค่า |
+| Header | Value |
 |---|---|
-| `Strict-Transport-Security` | `max-age=63072000; includeSubDomains; preload` ใบรับรองที่หมดอายุจะทำให้ผู้ใช้เข้าไม่ได้ตลอดช่วงนี้ จึงต้องมีการเฝ้าวันหมดอายุก่อนเปิด |
+| `Strict-Transport-Security` | `max-age=63072000; includeSubDomains; preload`. An expired certificate locks users out for this whole period, so monitor expiry dates before enabling it |
 | `X-Content-Type-Options` | `nosniff` |
-| `X-Frame-Options` | `DENY` หรือใช้ `frame-ancestors` ของ CSP |
+| `X-Frame-Options` | `DENY`, or CSP's `frame-ancestors` |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` |
-| `Cache-Control` | `no-store` สำหรับคำตอบที่มีข้อมูลอ่อนไหว |
-| `Permissions-Policy` | ปิดความสามารถที่ไม่ใช้ เช่น `geolocation=(), camera=(), microphone=()` |
+| `Cache-Control` | `no-store` for responses containing sensitive data |
+| `Permissions-Policy` | disable unused features, e.g. `geolocation=(), camera=(), microphone=()` |
 | `Cross-Origin-Opener-Policy` | `same-origin` |
-| `Content-Security-Policy` | เขียนตามแอป สำหรับ API ที่ไม่ส่งหน้าเว็บใช้ `default-src 'none'; frame-ancestors 'none'` |
-| CORS | ไม่ใช้ `*` คู่กับ credential ระบุ origin แบบเทียบตรง และไม่อนุญาต `null` (`SEC-10`) |
-| ลบออก | `X-Powered-By` `X-AspNet-Version` และรายละเอียดรุ่นใน `Server` |
+| `Content-Security-Policy` | written per app; for APIs that serve no pages, `default-src 'none'; frame-ancestors 'none'` |
+| CORS | never `*` with credentials; exact-match origins; never allow `null` (`SEC-10`) |
+| remove | `X-Powered-By`, `X-AspNet-Version`, and version details in `Server` |
 
-## การเข้ารหัส
+## Cryptography
 
-ที่มา: OWASP Cryptographic Storage และ Transport Layer Security Cheat Sheet
+Sources: OWASP Cryptographic Storage and Transport Layer Security Cheat Sheets.
 
-| เรื่อง | ค่า |
+| Topic | Value |
 |---|---|
-| รุ่นของ TLS | 1.3 เป็นค่าตั้งต้น 1.2 เพื่อความเข้ากันได้ ปิด 1.0 1.1 และ SSL ทุกรุ่น |
-| การบีบอัดของ TLS | ปิด |
-| ใบรับรอง | กุญแจ RSA ตั้งแต่ 2048 บิตหรือ ECDSA ลายเซ็น SHA-256 ใบรับรองแบบ wildcard ใช้เท่าที่จำเป็นและไม่ใช้ร่วมกันข้ามระดับความไว้ใจ |
-| HTTP ธรรมดา | หน้าเว็บ redirect ด้วย 301 และเปิด HSTS ส่วน API ให้ล้ม |
-| การเข้ารหัสข้อมูล | AES กุญแจตั้งแต่ 128 บิต แนะนำ 256 บิต โหมด GCM หรือ CCM |
-| RSA | ตั้งแต่ 2048 บิต ใช้ OAEP |
-| ตัวสุ่ม | ตัวสุ่มสำหรับงานเข้ารหัสของภาษานั้น เช่น `secrets` ของ Python และ `crypto.randomBytes()` ของ Node |
-| กุญแจ | อยู่แยกจากข้อมูลในบริการจัดการกุญแจ กุญแจที่เข้ารหัสข้อมูลกับกุญแจที่เข้ารหัสกุญแจแยกกัน หมุนเมื่อสงสัยว่าหลุดและตามรอบ |
-| สิ่งที่ห้าม | คิดอัลกอริทึมเอง กุญแจในโค้ดหรือใน repo และโหมด ECB |
+| TLS version | 1.3 by default, 1.2 for compatibility; disable 1.0, 1.1 and every SSL version |
+| TLS compression | off |
+| certificates | RSA keys of 2048 bits or more, or ECDSA; SHA-256 signatures. Wildcard certificates only where necessary, never shared across trust levels |
+| plain HTTP | web pages redirect with 301 and enable HSTS; APIs fail |
+| data encryption | AES with keys of 128 bits or more, 256 recommended, GCM or CCM mode |
+| RSA | 2048 bits or more, with OAEP |
+| random generator | the language's cryptographic generator, e.g. Python's `secrets` and Node's `crypto.randomBytes()` |
+| keys | kept apart from the data in a key-management service; data-encryption keys and key-encryption keys are separate; rotate on suspected compromise and on a schedule |
+| never use | home-made algorithms, keys in code or in the repo, ECB mode |
 
-## ความลับ
+## Secrets
 
-ที่มา: OWASP Secrets Management Cheat Sheet เอกสารของ GitHub และ OWASP Cryptographic Storage Cheat Sheet
+Sources: OWASP Secrets Management Cheat Sheet, GitHub documentation, and the OWASP Cryptographic
+Storage Cheat Sheet.
 
-- เก็บในที่เก็บความลับกลางที่มีบันทึกการเข้าถึง แต่ละระบบเห็นเท่าที่ต้องใช้
-- OWASP แนะนำให้เลี่ยงการส่งความลับผ่านตัวแปรสภาพแวดล้อมเมื่อทำได้ เพราะหลุดผ่านหน้าวินิจฉัยและ process อื่นได้
-- pipeline ใช้ OIDC ขอสิทธิ์อายุสั้นแทนกุญแจถาวร
-- เปิด push protection ซึ่งกันการ push ที่มีความลับก่อนถึง repo การข้ามต้องระบุเหตุผลและสร้างการแจ้งเตือน
-- บัญชีของเครื่องและ API key ทุกตัวมีเจ้าของ จุดประสงค์ วันหมดอายุ วิธีหมุน และขั้นตอนเลิกใช้
-- เมื่อหลุด: เพิกถอน ออกใหม่ แล้วจึงลบ ดู [`INCIDENT.md`](INCIDENT.md)
+- Store in a central secret store with access logs; each system sees only what it needs.
+- OWASP recommends avoiding passing secrets through environment variables where possible, because
+  they leak through diagnostic pages and other processes.
+- Pipelines use OIDC to obtain short-lived permissions instead of permanent keys.
+- Enable push protection, which blocks pushes containing secrets before they reach the repo.
+  Bypassing requires a reason and creates an alert.
+- Every machine account and API key has an owner, a purpose, an expiry date, a rotation method and a
+  retirement procedure.
+- When leaked: revoke, reissue, then delete. See [`INCIDENT.md`](INCIDENT.md).
 
-## log ด้านความปลอดภัย
+## Security logs
 
-ที่มา: OWASP Logging Cheat Sheet
+Source: OWASP Logging Cheat Sheet.
 
-| ต้องเขียน | ห้ามเขียนตรง ๆ |
+| Log | Never log directly |
 |---|---|
-| การตรวจ input และ output ที่ไม่ผ่าน | รหัส session และ access token |
-| การยืนยันตัวตนทั้งสำเร็จและล้มเหลว | รหัสผ่าน |
-| การถูกปฏิเสธสิทธิ์ | connection string และกุญแจเข้ารหัส |
-| ความผิดปกติของ session | ข้อมูลบัตรและข้อมูลการชำระเงิน |
-| ข้อผิดพลาดของแอป การเริ่มและการหยุดระบบ | ข้อมูลส่วนบุคคลที่อ่อนไหว |
-| การใช้ฟังก์ชันความเสี่ยงสูงและงานของผู้ดูแล | |
+| input and output validation failures | session IDs and access tokens |
+| authentication successes and failures | passwords |
+| permission denials | connection strings and encryption keys |
+| session anomalies | card and payment data |
+| application errors, startup and shutdown | sensitive personal data |
+| use of high-risk functions and admin actions | |
 
-ข้อห้ามที่ตรงกันในแคตตาล็อกคือ `OBS-05` `OBS-11` `CFG-06` และ `SHIP-16`
+The matching catalog entries are `OBS-05`, `OBS-11`, `CFG-06` and `SHIP-16`.
 
-## dependency ของ npm
+## npm dependencies
 
-ที่มา: เอกสารของ npm ประกาศของ CISA เมื่อ 23 ก.ย. 2025 และบล็อกของ GitHub เมื่อ 22 ก.ย. 2025
+Sources: npm documentation, the CISA alert of 23 Sep 2025, and the GitHub blog of 22 Sep 2025.
 
-- `npm ci` ต้องมี lockfile ล้มเมื่อ lockfile ไม่ตรงกับ `package.json` ลบ `node_modules` ก่อนติดตั้ง และไม่เขียนทับ lockfile ใช้คำสั่งนี้ใน CI เสมอ
-- `ignore-scripts` เมื่อเป็น `true` npm จะไม่รันสคริปต์ที่ระบุใน `package.json` ส่วนคำสั่งที่เรียกสคริปต์ตามชื่ออย่าง `npm test` ยังรันสคริปต์เป้าหมาย แต่ไม่รันสคริปต์ก่อนและหลังของมัน
-- ผลที่ลองรันบน npm 11.7.0 เมื่อ 2026-12-08 ด้วย package ทดลองที่มี `postinstall`:
-  `npm install` และ `npm ci` รันสคริปต์ของ dependency และของโปรเจกต์ ·
-  `npm ci --ignore-scripts` และไฟล์ `.npmrc` ที่มี `ignore-scripts=true` ไม่รันทั้งสองอย่าง ·
-  `npm rebuild <ชื่อ> --ignore-scripts=false` รันสคริปต์ของ package ตัวที่ระบุ ใช้เปิดเป็นรายตัวหลังรีวิวแล้ว
-- ตั้ง `ignore-scripts=true` ใน `.npmrc` ของโปรเจกต์ ทั้ง CI และเครื่องนักพัฒนาจึงได้ค่าเดียวกันโดยไม่ต้องจำ flag
-- หนอน Shai-Hulud แพร่ผ่านสคริปต์หลังติดตั้ง การปิดสคริปต์ใน CI และบนเครื่องนักพัฒนาจึงตัดทางนี้ได้ แลกกับ package บางตัวที่ต้องเปิดให้เป็นรายตัว
-- ผู้ดูแล package ใช้ trusted publishing แทน token และบังคับ 2FA แบบ WebAuthn สำหรับการเผยแพร่
-- หลังเหตุที่เกี่ยวกับ registry: ไล่ lockfile รวม dependency ทางอ้อม ตรึงรุ่นที่ออกก่อนเหตุ และหมุนความลับของนักพัฒนาทุกคนที่ติดตั้งในช่วงนั้น
+- `npm ci` requires a lockfile, fails when the lockfile does not match `package.json`, removes
+  `node_modules` before installing, and never rewrites the lockfile. Always use it in CI.
+- With `ignore-scripts` set to `true`, npm does not run scripts declared in `package.json`. Commands
+  that run a script by name, such as `npm test`, still run the target script but not its pre- and
+  post-scripts.
+- Results of a trial run on npm 11.7.0 on 2026-12-08 with a test package that has a `postinstall`:
+  `npm install` and `npm ci` run both the dependency's and the project's scripts ·
+  `npm ci --ignore-scripts` and an `.npmrc` with `ignore-scripts=true` run neither ·
+  `npm rebuild <name> --ignore-scripts=false` runs the named package's scripts; use it to enable
+  packages one at a time after review.
+- Set `ignore-scripts=true` in the project's `.npmrc`, so CI and developer machines get the same
+  value without remembering a flag.
+- The Shai-Hulud worm spread through post-install scripts, so disabling scripts in CI and on
+  developer machines cuts that path, at the cost of enabling some packages individually.
+- Package maintainers use trusted publishing instead of tokens, and enforce WebAuthn 2FA for
+  publishing.
+- After a registry incident: walk the lockfile including transitive dependencies, pin versions
+  released before the incident, and rotate the secrets of every developer who installed during that
+  window.
 
-## dependency ของตัวจัดการอื่น
+## Other package managers
 
-ที่มา: เอกสารของ NuGet pnpm Yarn และ pip อ่านจากไฟล์ต้นฉบับใน repo ของแต่ละโครงการเมื่อ 2026-12-08
-หลักเดียวกับ npm: CI ติดตั้งตาม lockfile และล้มเมื่อ lockfile ไม่ตรง และทีมรู้ว่า package ไหนรันโค้ดตอนติดตั้ง
+Sources: NuGet, pnpm, Yarn and pip documentation, read from the source files in each project's repo
+on 2026-12-08. The same principle as npm: CI installs from the lockfile and fails when it does not
+match, and the team knows which packages run code at install time.
 
-| ตัวจัดการ | ติดตั้งตาม lockfile | โค้ดที่รันตอนติดตั้ง |
+| Manager | Install from lockfile | Code run at install time |
 |---|---|---|
-| NuGet (.NET) | ตั้ง `RestorePackagesWithLockFile` เป็น `true` ในไฟล์โปรเจกต์ จะได้ `packages.lock.json` แล้วให้ CI รัน `dotnet restore --locked-mode` ซึ่งล้มเมื่อรายการ dependency ของโปรเจกต์ถูกแก้หลังสร้าง lockfile | ยังไม่ได้ตรวจ |
-| pnpm | ใน CI การติดตั้งล้มเองเมื่อมี lockfile ที่ต้องอัปเดต นอก CI ใช้ `pnpm install --frozen-lockfile` | เอกสารรุ่นปัจจุบัน: `strictDepBuilds` ตั้งต้นเป็น `true` และ package ที่จะรันสคริปต์ต้องถูกอนุญาตใน `allowBuilds` · `minimumReleaseAge` ตั้งต้น 1440 นาที คือไม่ติดตั้งรุ่นที่เพิ่งเผยแพร่ไม่ถึงหนึ่งวัน · ชื่อการตั้งค่าเปลี่ยนในรุ่น 11 ให้เปิดเอกสารของรุ่นที่ใช้ |
-| Yarn (รุ่น 2 ขึ้นไป) | `yarn install --immutable` ล้มเมื่อ lockfile จะถูกแก้ และเปิดเองใน CI ส่วน `--frozen-lockfile` เป็นชื่อเก่าที่ถูกเลิกใช้ | การตั้งค่า `enableScripts` คุมว่า package รันสคริปต์ติดตั้งได้ไหม ค่าตั้งต้นต่างกันตามรุ่น ในซอร์สสายหลักที่อ่านเป็น `false` |
-| pip | โหมดตรวจ hash ด้วย `--require-hashes` ซึ่งบังคับทุก requirement ให้มี hash | `--only-binary :all:` ปิดการติดตั้งจาก source ซึ่งรันโค้ด build และ `--no-deps` กันการดึงของที่ไม่อยู่ในไฟล์ requirement |
+| NuGet (.NET) | set `RestorePackagesWithLockFile` to `true` in the project file to get `packages.lock.json`, then have CI run `dotnet restore --locked-mode`, which fails when the project's dependency list changed after the lockfile was created | not yet checked |
+| pnpm | in CI, install fails by itself when the lockfile needs updating; outside CI use `pnpm install --frozen-lockfile` | current docs: `strictDepBuilds` defaults to `true` and packages that run scripts must be allowed in `allowBuilds` · `minimumReleaseAge` defaults to 1440 minutes, i.e. versions published less than a day ago are not installed · setting names changed in version 11; open the docs for your version |
+| Yarn (2 and later) | `yarn install --immutable` fails when the lockfile would change, and is on by default in CI; `--frozen-lockfile` is the old, deprecated name | the `enableScripts` setting controls whether packages may run install scripts; the default differs by version, and is `false` in the main-branch source read |
+| pip | hash-checking mode with `--require-hashes`, which requires a hash for every requirement | `--only-binary :all:` disables installing from source, which runs build code, and `--no-deps` prevents pulling anything not in the requirements file |
 
-## repo และ GitHub Actions
+## Repo and GitHub Actions
 
-ที่มา: เอกสารของ GitHub เรื่อง protected branches และ secure use ของ Actions และ OWASP Top 10 CI/CD Security Risks
+Sources: GitHub documentation on protected branches and secure use of Actions, and the OWASP Top 10
+CI/CD Security Risks.
 
-- branch หลัก: บังคับรีวิว บังคับการตรวจอัตโนมัติให้ผ่าน ปิด force push และการลบ และเปิดตัวเลือกที่ไม่ให้ผู้ดูแลข้ามกฎ ซึ่งปิดอยู่ตามค่าตั้งต้น
-- ผู้อนุมัติต้องไม่ใช่คนที่ push ล่าสุด และการอนุมัติเก่าถูกยกเลิกเมื่อมี commit ใหม่
-- action ของผู้อื่นตรึงด้วย commit SHA เต็ม ไม่ใช้ชื่อ branch หรือ tag ที่ขยับได้
-- `GITHUB_TOKEN` ตั้งต้นเป็นอ่านอย่างเดียว แต่ละ job ขอสิทธิ์เพิ่มเท่าที่ใช้
-- ค่าจาก issue ชื่อ branch และข้อความ commit เข้าสคริปต์ผ่านตัวแปรสภาพแวดล้อม ไม่แทรกลงในบรรทัดคำสั่ง
-- เลี่ยง `pull_request_target` และ `workflow_run` กับโค้ดที่ไม่เชื่อถือ
-- repo สาธารณะแทบไม่ควรใช้ runner ที่ตั้งเอง
-- เปิดการแจ้งเตือนของ secret scanning และ pull request อัปเดตความปลอดภัยของ Dependabot
-- ตัวสแกนใหม่ให้เริ่มจากล้มเฉพาะข้อที่พบใหม่ แล้วไล่เก็บของเดิมตามกำหนด เพราะตัวสแกนที่แดงทุกรอบมักถูกทีมปิดทิ้ง
+- Main branch: require review, require automated checks to pass, disable force push and deletion,
+  and enable the option that stops admins bypassing the rules, which is off by default.
+- The approver must not be the last person who pushed, and old approvals are dismissed when new
+  commits arrive.
+- Third-party actions are pinned to a full commit SHA, never a branch or tag name that can move.
+- `GITHUB_TOKEN` defaults to read-only; each job requests only the extra permissions it uses.
+- Values from issues, branch names and commit messages reach scripts through environment variables,
+  never interpolated into the command line.
+- Avoid `pull_request_target` and `workflow_run` with untrusted code.
+- Public repos should almost never use self-hosted runners.
+- Enable secret-scanning alerts and Dependabot security update pull requests.
+- A new scanner starts by failing only on new findings, then the existing backlog is cleared on a
+  schedule, because a scanner that is red every run tends to get switched off by the team.

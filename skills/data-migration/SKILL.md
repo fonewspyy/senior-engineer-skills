@@ -1,134 +1,146 @@
 ---
 name: data-migration
 description: >
-  วิธีย้ายข้อมูลที่มีคนใช้อยู่ โดยไม่ต้องปิดระบบและถอยกลับได้ทุกขั้น —
-  expand-contract, dual-write, backfill เป็นก้อนที่ resume ได้, ตรวจ count/checksum,
-  shadow-read เทียบผลก่อนเชื่อ, cutover, ปิดทางเขียนเก่า และเกณฑ์ยกเลิกกลางทาง
-  ใช้เมื่อจะเปลี่ยน schema ของตารางที่มีข้อมูลจริง ย้ายข้อมูลข้ามตาราง/ฐาน
-  หรือรวมสองตารางที่เก็บเรื่องเดียวกัน
+  Move live data with no downtime, every step reversible: expand-contract, dual-write, resumable
+  backfill, count/checksum and shadow-read checks, cutover, closing the old write path, abort
+  criteria. Load when changing the schema of a table with real data, moving data between
+  tables/databases, or merging two tables storing the same thing.
 license: MIT
 ---
 
-# data-migration — ย้ายข้อมูลโดยที่ทุกขั้นถอยกลับได้
+# data-migration — move data so every step can be reversed
 
-โค้ดถอยได้ด้วย `git revert` **ข้อมูลถอยไม่ได้** ทุกขั้นในไฟล์นี้จึงออกแบบให้ *ระบบเก่ายังทำงานได้*
-ตลอดทาง ไม่ใช่ให้ *migration สำเร็จเร็ว*
+See principal-engineer § Overrides.
 
-`archaeology` ตอบว่า "ตอนนี้จริง ๆ มันเป็นยังไง" — ไฟล์นี้ตอบว่า "จะเปลี่ยนมันโดยไม่พังยังไง"
+Code rolls back with `git revert`. **Data does not.** Every step in this file is designed so that *the
+old system keeps working* the whole way, not so that *the migration finishes fast*.
 
----
-
-## กฎเหล็ก: ห้ามมีขั้นตอนที่ระบบเก่าใช้งานไม่ได้
-
-ถ้าแผนมีช่วงเวลาที่ "โค้ดเก่ารันไม่ได้แล้ว แต่โค้ดใหม่ยังไม่ขึ้น" นั่นคือ downtime ที่ซ่อนอยู่
-และเป็นจุดที่ rollback แพงที่สุด — `SHIP-07` (เปลี่ยน schema กับโค้ดคนละรอบ) เกิดตรงนี้
-
-**เกณฑ์ตรวจ:** หยุดที่ขั้นไหนก็ได้แล้วระบบยังเดินอยู่ ถ้าตอบไม่ได้ แผนยังไม่พร้อม
+`archaeology` answers "how is it really today?". This file answers "how do I change it without
+breaking it?".
 
 ---
 
-## ขั้นตอน — หกขั้น หยุดได้ทุกขั้น
+## Core rule: no step where the old system stops working
 
-### 1. Expand — เพิ่มของใหม่ ห้ามลบของเก่า
+If the plan has a window where "the old code no longer runs but the new code is not up yet", that is
+hidden downtime and the most expensive place to roll back. `SHIP-07` (schema and code changed in
+separate releases) happens here.
 
-เพิ่มคอลัมน์/ตาราง/index ใหม่ **nullable หรือมี default** เท่านั้น โค้ดเก่าที่ไม่รู้จักของใหม่
-ต้องยังเขียนได้เหมือนเดิม
+**Check:** you can stop at any step and the system still runs. If you cannot say that, the plan is not
+ready.
 
-- `ALTER TABLE ... ADD` ที่ไม่มี default บนตารางใหญ่ล็อกตารางทั้งใบ — บน SQL Server ให้เพิ่ม
-  แบบ nullable ก่อนแล้ว backfill ทีหลัง ส่วน index ให้สร้างด้วย `ONLINE = ON`
-- บน MySQL ตารางใหญ่ใช้ `pt-online-schema-change` (trigger + shadow table, **`--resume` ได้**)
-  หรือ `gh-ost` (อ่าน binlog ไม่ใช้ trigger เบากว่าตอนโหลดสูง แต่ **ตายแล้วเริ่มใหม่หมด**
-  และ **ไม่รองรับ foreign key**) เลือกตามว่ามี FK ไหมและยอมเริ่มใหม่ได้ไหม
-- ทุกสคริปต์ต้อง **รันซ้ำได้** (`SHIP-05`) — ครอบด้วย `IF COL_LENGTH(...) IS NULL` หรือเทียบเท่า
-  เพราะ migration ที่รันครึ่งทางแล้วค้าง จะต้องถูกรันซ้ำแน่นอน
+---
 
-### 2. Dual-write — เขียนสองที่ อ่านที่เก่า
+## The six steps — each one a safe stopping point
 
-โค้ดใหม่เขียนทั้งของเก่าและของใหม่ **แต่ยังอ่านของเก่า** ช่วงนี้คือช่วงที่ถอยได้ถูกที่สุด:
-ปิด flag แล้วกลับไปสภาพเดิมทันที
+### 1. Expand — add the new, do not remove the old
 
-⚠️ **นี่คือขั้นที่อันตรายที่สุด ไม่ใช่ขั้น cutover** เพราะมีข้อมูลจริงสองที่พร้อมกัน
-ตรงกับ `SSOT-01` สถานะ C2 — ต้องมีบรรทัดใน `CONSOLIDATIONS.yaml` พร้อมเจ้าของและวันลบ
+Add new columns/tables/indexes **nullable or with a default** only. Old code that does not know about
+them must still write as before.
 
-- เขียนสองที่ใน transaction เดียว ถ้าแยก transaction ต้องตอบได้ว่าถ้าอันที่สองล้ม จะเกิดอะไร
-- ห้าม "เขียนของใหม่แบบ best-effort แล้วกลืน error" — นั่นทำให้ของใหม่ขาดหายแบบเงียบ
-  แล้วขั้นที่ 3 จะรายงานว่าตรงกันทั้งที่ไม่ตรง
+- `ALTER TABLE ... ADD` without a default on a large table locks the whole table. On SQL Server, add
+  the column nullable first and backfill later; build indexes with `ONLINE = ON`.
+- On MySQL, for large tables use `pt-online-schema-change` (trigger + shadow table, **supports
+  `--resume`**) or `gh-ost` (reads the binlog instead of using triggers, lighter under high load, but
+  **restarts from scratch if it dies** and **does not support foreign keys**). Choose by whether
+  there are FKs and whether a restart is acceptable.
+- Every script must be **re-runnable** (`SHIP-05`). Wrap it in `IF COL_LENGTH(...) IS NULL` or
+  equivalent, because a migration that stalls halfway will certainly be run again.
 
-### 3. Backfill — เป็นก้อน มีจุด resume มีเพดานผลกระทบ
+### 2. Dual-write — write both, read the old
 
-- **แบ่งก้อนตามคีย์ ไม่ใช่ตาม `OFFSET`** — `OFFSET` บนตารางใหญ่สแกนซ้ำทุกรอบ
-- เก็บ "ทำถึงไหนแล้ว" ลงตาราง ไม่ใช่ในตัวแปรของสคริปต์ — งานที่รัน 6 ชั่วโมงจะถูกฆ่ากลางทาง
-- แต่ละก้อนต้อง **idempotent** (`TXN-06`) รันทับก้อนเดิมแล้วผลต้องเหมือนเดิม
-- มีเพดาน: หยุดเองเมื่อ lock wait หรือ replication lag เกินค่าที่ตั้งไว้ — backfill ที่ทำให้
-  ระบบหลักช้า จะถูกสั่งหยุดกลางทางโดยคนที่ไม่รู้ว่ามันหยุดที่ไหน
+New code writes both the old and the new **but still reads the old**. This is the cheapest point to
+roll back: turn the flag off and you are back where you started.
 
-### 4. Shadow-read — เทียบผลก่อนเชื่อ ไม่ใช่เชื่อแล้วค่อยเทียบ
+⚠️ **This is the most dangerous step, not cutover**, because real data lives in two places at once.
+It matches `SSOT-01` at status C2: there must be a line in `CONSOLIDATIONS.yaml` with an owner and a
+deletion date.
 
-อ่านทั้งสองทางในคำขอเดียวกัน **คืนค่าของเก่าให้ผู้ใช้** แล้วบันทึกว่าต่างกันกี่ครั้ง ต่างที่ไหน
+- Write both in one transaction. If they are separate transactions, you must be able to say what
+  happens when the second one fails.
+- Do not "write the new one best-effort and swallow errors". The new copy then silently loses rows,
+  and step 3 reports a match that is not there.
 
-ตรวจสามชั้น เพราะแต่ละชั้นจับของที่ชั้นอื่นมองไม่เห็น
+### 3. Backfill — in chunks, resumable, with an impact ceiling
 
-| ชั้น | จับอะไรได้ | จับอะไรไม่ได้ |
+- **Chunk by key, not by `OFFSET`.** `OFFSET` on a large table rescans on every pass.
+- Store "how far we got" in a table, not in a script variable. A six-hour job will be killed partway.
+- Each chunk is **idempotent** (`TXN-06`): re-running a chunk gives the same result.
+- Set a ceiling: stop automatically when lock waits or replication lag exceed a set value. A backfill
+  that slows the main system will be stopped halfway by someone who does not know where it stopped.
+
+### 4. Shadow read — compare before you trust, not after
+
+Read both paths in the same request, **return the old value to the user**, and log how often and where
+they differ.
+
+Check at three levels, because each catches what the others miss:
+
+| Level | Catches | Misses |
 |---|---|---|
-| `COUNT(*)` เท่ากัน | แถวหาย/เกิน | ค่าในแถวผิด |
-| checksum ต่อคอลัมน์ | ค่าเพี้ยน ชนิดข้อมูลเปลี่ยน | แถวที่ *ควรมี* แต่ไม่มีทั้งสองฝั่ง |
-| เทียบผลของคิวรีที่ผู้ใช้ใช้จริง | ความต่างที่เกิดจาก join/filter ไม่ใช่จากข้อมูล | กรณีที่ไม่มีใครยิงในช่วงเทียบ |
+| Equal `COUNT(*)` | Missing/extra rows | Wrong values in a row |
+| Per-column checksum | Altered values, changed data types | Rows that *should* exist but are missing on both sides |
+| Comparing results of queries users really run | Differences from joins/filters, not data | Cases nobody hit during the comparison |
 
-- เทียบบน **ปริมาณและช่วงข้อมูลของ production** ไม่ใช่บน dev (`MEAS-03`) — dev พันแถว
-  prod ยี่สิบล้าน แล้วสรุปว่าตรงกัน คือยังไม่ได้เทียบ
-- ต่างกัน 0.1% ไม่ใช่ "ผ่าน" ต้องอธิบายได้ทุกเคสว่าต่างเพราะอะไร ไม่งั้นคือยังไม่รู้สาเหตุ
+- Compare at **production volume and data range**, not on dev (`MEAS-03`). A thousand rows on dev
+  against twenty million in production, concluded as "matching", has not been compared.
+- A 0.1% difference is not a pass. You must explain every differing case; otherwise the cause is
+  still unknown.
 
-### 5. Cutover — สลับทางอ่าน ทีละส่วน ไม่ใช่ทั้งระบบ
+### 5. Cutover — switch reads part by part, not the whole system
 
-- สลับด้วย flag ที่ **ปิดกลับได้ในนาทีเดียว** ไม่ใช่ด้วยการ deploy
-- สลับทีละกลุ่มผู้ใช้/ทีละหน้าจอ แล้วดูตัวเลขก่อนขยาย
-- ต้องตอบได้ก่อนสลับว่า **ถ้าปิด flag กลับ ข้อมูลที่เขียนไปช่วงนั้นยังอยู่ไหม** —
-  ถ้า dual-write ในขั้นที่ 2 ยังทำงาน คำตอบคือ "อยู่" ถ้าปิดไปแล้ว คำตอบคือ "หาย"
+- Switch with a flag that **can be turned back within a minute**, not with a deploy.
+- Switch one user group or one screen at a time, and check the numbers before widening.
+- Before switching, answer: **if the flag is turned back, is the data written in that window still
+  there?** If step 2's dual-write is still running, yes. If it has been turned off, no.
 
-### 6. Contract — ปิดทางเขียนเก่า แล้วลบ
+### 6. Contract — close the old write path, then delete
 
-ตามลำดับนี้เท่านั้น: หยุด dual-write → เฝ้าดูว่าไม่มีใครอ่านของเก่าแล้วจริง → ตัดสิทธิ์เขียน
-ของเก่า → **แล้วค่อยลบ**
+In this order: stop dual-write → watch until nothing really reads the old copy → revoke write access to
+the old copy → **then delete**.
 
-- ตัวส่งมอบของงานนี้คือ **ของเก่าหายไป** ไม่ใช่ของใหม่โผล่มา (`SSOT-01`)
-- ถ้าลบตารางเก่าไม่ได้เพราะยังมีคนอ่าน แปลว่าขั้นที่ 5 ยังไม่จบ ไม่ใช่ว่าขั้นที่ 6 ทำไม่ได้
-- **รวม logic แล้วแต่ข้อมูลยังอยู่สองที่ = ยังไม่จบ** (`SSOT-13`) — เป็นกรณีที่คนคิดว่าจบแล้ว
-  บ่อยที่สุด และเป็นที่มาของ `DATA-12` (ข้อมูลหลักเรื่องเดียวกันอยู่หลายที่)
+- The deliverable of this work is **the old copy gone**, not the new one present (`SSOT-01`).
+- If the old table cannot be deleted because something still reads it, step 5 is not finished; it
+  does not mean step 6 is impossible.
+- **Logic consolidated but data still in two places is not finished** (`SSOT-13`). This is the case
+  people most often think is done, and it is where `DATA-12` (the same master data in several places)
+  comes from.
 
 ---
 
-## เกณฑ์ยกเลิกกลางทาง — เขียนก่อนเริ่ม ไม่ใช่ตอนเจอปัญหา
+## Abort criteria — written before you start, not when trouble hits
 
-ต้องตกลงไว้ล่วงหน้าว่าเจออะไรถึงจะ **ถอย** ไม่ใช่ **ดันต่อ**
+Agree in advance what makes you **roll back** rather than **push on**.
 
-| เจอ | ทำ |
+| If you see | Do |
 |---|---|
-| shadow-read ต่างกันโดยอธิบายไม่ได้ | ถอยไปขั้นที่ 4 ห้าม cutover |
-| backfill ทำให้ระบบหลักช้าเกินเพดาน | หยุด แล้วลดขนาดก้อน ไม่ใช่ปิดการเฝ้า |
-| เลยวันลบที่เขียนใน `CONSOLIDATIONS.yaml` | เลือกอย่างใดอย่างหนึ่ง — ลบให้จบ หรือยกเลิกแล้วลบของใหม่ทิ้ง **ห้ามปล่อยค้าง** |
-| ไม่มีใครตอบได้ว่าคอลัมน์เก่าคอลัมน์ใหม่ต่างกันตรงไหน | หยุด กลับไปทำ `archaeology` ก่อน |
+| Shadow-read differences you cannot explain | Go back to step 4; do not cut over |
+| Backfill slows the main system past the ceiling | Stop and shrink the chunks; do not turn off the monitoring |
+| The deletion date in `CONSOLIDATIONS.yaml` has passed | Choose one: finish the deletion, or abandon and delete the new copy. **Do not leave it hanging** |
+| Nobody can say how the old and new columns differ | Stop and do `archaeology` first |
 
-การถอยที่แพงที่สุดคือการถอยหลังลบของเก่าแล้ว — จึงเป็นเหตุผลที่ขั้นที่ 6 อยู่ท้ายสุด
-และมี `SHIP-06` (migration ที่ไม่มีทางกลับ) เฝ้าอยู่
-
----
-
-## ผลลัพธ์ที่ต้องส่ง
-
-1. **แผนหกขั้น** ระบุว่าแต่ละขั้นหยุดได้และหยุดแล้วระบบยังเดิน
-2. **บรรทัดใน `CONSOLIDATIONS.yaml`** ตั้งแต่เข้าขั้นที่ 2 — ระบุของเก่า ของใหม่ เจ้าของ วันลบ
-3. **ตัวเลข shadow-read** count/checksum/คิวรีจริง บนปริมาณ production พร้อมคำอธิบายทุกความต่าง
-4. **สคริปต์ที่รันซ้ำได้** ทั้ง forward และ rollback แยกไฟล์
-5. **บัญชีผู้เรียกของเก่า** ที่นับได้ว่าเหลือศูนย์ก่อนลบ (`SSOT-04`)
+The most expensive rollback is one after the old copy has been deleted. That is why step 6 comes last,
+with `SHIP-06` (a migration with no way back) guarding it.
 
 ---
 
-## เกี่ยวข้องกับอะไรบ้าง
+## Deliverables
 
-| เรื่อง | ไปดูที่ |
+1. **A six-step plan** showing each step can be a stopping point with the system still running.
+2. **A line in `CONSOLIDATIONS.yaml`** from step 2 onwards: old copy, new copy, owner, deletion date.
+3. **Shadow-read numbers**: count/checksum/real queries at production volume, with an explanation for
+   every difference.
+4. **Re-runnable scripts**, forward and rollback, in separate files.
+5. **A caller inventory of the old copy**, counted down to zero before deletion (`SSOT-04`).
+
+---
+
+## Related
+
+| Topic | See |
 |---|---|
-| ยังไม่รู้ว่าของเดิมทำงานยังไง | `archaeology` |
-| นิยามของฟิลด์/สถานะที่จะย้าย | `business-rules` |
-| ออกแบบตารางปลายทางที่ยังไม่มี | `data-modeling` |
-| ตารางไหนเป็นตัวจริง มีสำเนาที่ไหน | `LEG-16` ค้นด้วยรูปร่างไม่ใช่ชื่อ |
-| งานรวมของเก่ากับของใหม่ | วงจร C ใน `nohell` — ขั้นที่ 2 ของไฟล์นี้ = C2 |
+| Not yet sure how the existing system behaves | `archaeology` |
+| Definitions of the fields/statuses being moved | `business-rules` |
+| Designing a target table that does not exist yet | `data-modeling` |
+| Which table is the real one and where copies are | `LEG-16` — search by shape, not name |
+| Consolidating old and new | the C cycle in `nohell` — step 2 of this file = C2 |

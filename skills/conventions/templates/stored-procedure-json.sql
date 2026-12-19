@@ -1,78 +1,78 @@
 /* =============================================================================
-   เทมเพลตมาตรฐาน: stored procedure ที่รับ payload เป็น JSON (@iJson)
-   ใช้เมื่อผู้เรียกส่ง JSON อยู่แล้ว หรือ payload มีรายการลูก/โครงซ้อน
-   ถ้าฟิลด์คงที่และไม่มีรายการลูก ให้ใช้ stored-procedure.sql (พารามิเตอร์แยก) แทน
+   Standard template: a stored procedure that takes a JSON payload (@iJson)
+   Use it when the caller already sends JSON, or the payload has child rows / nested structure.
+   If the fields are fixed and there are no child rows, use stored-procedure.sql (separate parameters) instead.
 
-   JSON ทำให้ "สัญญา" หายไปจากลายเซ็นของ SP
-   ทุกบล็อกในไฟล์นี้มีไว้เอาสัญญานั้นกลับคืนมา ห้ามตัดออกเพราะเห็นว่ายาว
+   JSON removes the "contract" from the SP's signature.
+   Every block in this file exists to bring that contract back. Do not cut one because it looks long.
    ============================================================================= */
 
 CREATE OR ALTER PROCEDURE Inventory_CreateGoodsReceipt
-    -- nohell-allow: SQL-31 — สัญญาของ payload ประกาศไว้ในบล็อก "สัญญา" ด้านล่าง
-    -- และบังคับจริงด้วยการปฏิเสธคีย์ที่ไม่รู้จัก ไม่ได้ปล่อยให้เป็น nvarchar(max) ลอยๆ
+    -- nohell-allow: SQL-31 — the payload contract is declared in the "contract" block below
+    -- and actually enforced by rejecting unknown keys; it is not left as a loose nvarchar(max)
     @iJson     nvarchar(max),
     @ActionBy  nvarchar(50)
 AS
 /* -----------------------------------------------------------------------------
-   ทำอะไร   : สร้างใบรับเข้าพร้อมรายการสินค้า
-   กฎธุรกิจ : BR-014 ใช้อัตราภาษี ณ วันที่เอกสาร · ยืนยันโดยหัวหน้าคลัง 2026-08-20
+   Does         : creates a goods receipt with its line items
+   Business rule: BR-014 use the tax rate in effect on the document date · confirmed by warehouse lead 2026-08-20
 
-   รูปแบบ @iJson ที่รับ  ← นี่คือสัญญา ถ้าแก้ที่นี่ไม่ตรงกับโค้ดข้างล่าง ถือว่าบั๊ก
+   Accepted @iJson shape  ← this is the contract; if it disagrees with the code below, that is a bug
    {
-     "requestId":   "uuid",        // บังคับ  ใช้กันการส่งซ้ำ
-     "docDate":     "2026-08-22",  // บังคับ  รูปแบบ ISO เท่านั้น
-     "warehouseId": 3,             // บังคับ
-     "remark":      "ข้อความ",      // ไม่บังคับ  ยาวไม่เกิน 200
-     "items": [                    // บังคับ  อย่างน้อย 1 รายการ
+     "requestId":   "uuid",        // required  used to block duplicate submissions
+     "docDate":     "2026-08-22",  // required  ISO format only
+     "warehouseId": 3,             // required
+     "remark":      "text",        // optional  at most 200 characters
+     "items": [                    // required  at least 1 item
        { "productId": 101, "quantity": 12.5 }
      ]
    }
-   ** ชื่อคีย์เป็น case-sensitive เสมอ ไม่ขึ้นกับ collation ของฐานข้อมูล **
-   "warehouseID" จะไม่ match "$.warehouseId" และจะกลายเป็น NULL เงียบ ๆ
+   ** key names are always case-sensitive, regardless of the database collation **
+   "warehouseID" will not match "$.warehouseId" and silently becomes NULL
 
-   คืนอะไร  : result set 1 ชุด — (DocNo nvarchar(20), DocId bigint, Duplicated bit)
-   ปฏิเสธเมื่อ:
-              50000 payload ไม่ใช่ JSON ที่ถูกต้อง
-              50001 มีคีย์ที่ไม่รู้จักใน payload
-              50002 ฟิลด์บังคับขาดหายหรือเป็น null
-              50003 ไม่พบคลังที่ระบุ
-              50004 จำนวนต้องมากกว่าศูนย์
-              50005 ไม่พบอัตราภาษีที่มีผล ณ วันที่ของเอกสาร
-   ผลข้างเคียง: เขียน GoodsReceipt, GoodsReceiptItem, Outbox
-   รันซ้ำได้ : ได้ — ส่ง requestId เดิมจะคืนเอกสารเดิม ไม่สร้างซ้ำ
+   Returns      : 1 result set — (DocNo nvarchar(20), DocId bigint, Duplicated bit)
+   Rejects when :
+                  50000 payload is not valid JSON
+                  50001 payload contains an unknown key
+                  50002 a required field is missing or null
+                  50003 warehouse not found
+                  50004 quantity must be greater than zero
+                  50005 no tax rate in effect on the document date
+   Side effects : writes GoodsReceipt, GoodsReceiptItem, Outbox
+   Re-runnable  : yes — the same requestId returns the existing document instead of creating another
 ----------------------------------------------------------------------------- */
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
     ---------------------------------------------------------------------------
-    -- 1. payload เป็น JSON จริงไหม
+    -- 1. Is the payload really JSON?
     ---------------------------------------------------------------------------
     IF @iJson IS NULL OR ISJSON(@iJson) <> 1
-        THROW 50000, N'payload ไม่ใช่ JSON ที่ถูกต้อง', 1;
+        THROW 50000, N'Payload is not valid JSON', 1;
 
     ---------------------------------------------------------------------------
-    -- 2. ปฏิเสธคีย์ที่ไม่รู้จัก  ← บล็อกที่สำคัญที่สุดในไฟล์นี้
-    --    ถ้าไม่มีบล็อกนี้ ผู้เรียกพิมพ์ "warehouseID" ผิดตัวเดียว
-    --    ค่าจะกลายเป็น NULL แล้วระบบทำงานต่อเหมือนไม่มีอะไรเกิดขึ้น
-    --    พารามิเตอร์แยกได้ความปลอดภัยข้อนี้ฟรีจาก engine แต่ JSON ไม่ได้
+    -- 2. Reject unknown keys  ← the most important block in this file
+    --    without it, a caller who mistypes one key as "warehouseID"
+    --    gets a NULL value and the system carries on as if nothing happened
+    --    separate parameters get this safety from the engine for free; JSON does not
     ---------------------------------------------------------------------------
     DECLARE @UnknownKey nvarchar(200) =
     (
-        -- nohell-allow: SQL-30 — ตรงนี้ต้องไม่มี WITH เพราะกำลังไล่ดูว่ามีคีย์อะไรบ้าง
-        --                 ถ้าใส่ WITH จะเห็นเฉพาะคีย์ที่ประกาศ แล้วคีย์แปลกปลอมจะรอดไปเงียบๆ
+        -- nohell-allow: SQL-30 — no WITH here on purpose, because we are listing which keys exist
+        --                 with WITH you would see only the declared keys, and stray keys would slip through silently
         SELECT TOP (1) [key]
         FROM   OPENJSON(@iJson)
         WHERE  [key] NOT IN ('requestId','docDate','warehouseId','remark','items')
     );
     IF @UnknownKey IS NOT NULL
-        THROW 50001, N'พบคีย์ที่ไม่รู้จักใน payload', 1;   -- ใส่ชื่อคีย์ใน log ไม่ใช่ใน error ที่ส่งกลับ
+        THROW 50001, N'Payload contains an unknown key', 1;   -- put the key name in the log, not in the returned error
 
     ---------------------------------------------------------------------------
-    -- 3. แกะส่วนหัว
-    --    WITH บังคับ และชนิดต้องตรงกับคอลัมน์ปลายทางเป๊ะ
-    --    ถ้าเขียน OPENJSON เปล่า ๆ ทุกค่าจะเป็น nvarchar(4000)
-    --    แล้วเกิด implicit conversion ตอน join → index scan ทั้งตาราง (SQL-11)
+    -- 3. Unpack the header
+    --    WITH is required, and types must match the target columns exactly
+    --    a bare OPENJSON makes every value nvarchar(4000)
+    --    which causes implicit conversion on join → full index scan (SQL-11)
     ---------------------------------------------------------------------------
     DECLARE @RequestId   uniqueidentifier,
             @DocDate     date,
@@ -92,18 +92,18 @@ BEGIN
          ) AS h;
 
     ---------------------------------------------------------------------------
-    -- 4. ตรวจฟิลด์บังคับ — ตรวจให้ครบทีเดียว ไม่ใช่ตรวจทีละอันแล้วโยน
+    -- 4. Check required fields — all at once, not one at a time with a throw each
     ---------------------------------------------------------------------------
     IF @RequestId IS NULL OR @DocDate IS NULL OR @WarehouseId IS NULL
-        THROW 50002, N'ฟิลด์บังคับขาดหายหรือรูปแบบไม่ถูกต้อง', 1;
+        THROW 50002, N'A required field is missing or malformed', 1;
 
     IF @ActionBy IS NULL OR LTRIM(RTRIM(@ActionBy)) = ''
-        THROW 50002, N'ต้องระบุผู้ทำรายการ', 1;
+        THROW 50002, N'ActionBy is required', 1;
 
     ---------------------------------------------------------------------------
-    -- 5. แกะรายการลูกลง #temp ไม่ใช่ใช้ OPENJSON ตรงใน INSERT
-    --    เหตุผล: optimizer เดาจำนวนแถวของ OPENJSON แบบตายตัว
-    --    ชุดใหญ่จะได้แผนที่ผิด ส่วน #temp มีสถิติจริงและใส่ index ได้ (SQL-18)
+    -- 5. Unpack child rows into #temp, rather than using OPENJSON directly in the INSERT
+    --    reason: the optimizer uses a fixed row estimate for OPENJSON
+    --    large sets get the wrong plan, while #temp has real statistics and can be indexed (SQL-18)
     ---------------------------------------------------------------------------
     CREATE TABLE #Item
     (
@@ -121,22 +121,22 @@ BEGIN
            ) AS i;
 
     IF NOT EXISTS (SELECT 1 FROM #Item)
-        THROW 50002, N'ต้องมีรายการสินค้าอย่างน้อยหนึ่งรายการ', 1;
+        THROW 50002, N'At least one item is required', 1;
 
     IF EXISTS (SELECT 1 FROM #Item WHERE Quantity IS NULL OR Quantity <= 0)
-        THROW 50004, N'จำนวนต้องมากกว่าศูนย์', 1;
+        THROW 50004, N'Quantity must be greater than zero', 1;
 
     IF EXISTS (SELECT 1 FROM #Item i
                WHERE NOT EXISTS (SELECT 1 FROM dbo.Product p
                                  WHERE p.ProductId = i.ProductId))
-        THROW 50002, N'พบรหัสสินค้าที่ไม่มีในระบบ', 1;
+        THROW 50002, N'Unknown product id', 1;
 
     IF NOT EXISTS (SELECT 1 FROM dbo.Warehouse WHERE WarehouseId = @WarehouseId)
-        THROW 50003, N'ไม่พบคลังที่ระบุ', 1;
+        THROW 50003, N'Warehouse not found', 1;
 
     ---------------------------------------------------------------------------
-    -- 6. กันส่งซ้ำ — ตรวจก่อนเข้า transaction เพื่อตอบเร็วเมื่อเป็นการส่งซ้ำ
-    --    แต่ตัวกันจริงคือ unique constraint ข้างล่าง ไม่ใช่การตรวจตรงนี้ (TXN-06)
+    -- 6. Block duplicate submissions — checked before the transaction to answer fast on a resend
+    --    but the real guard is the unique constraint below, not this check (TXN-06)
     ---------------------------------------------------------------------------
     DECLARE @DocId bigint, @DocNo nvarchar(20);
 
@@ -151,7 +151,7 @@ BEGIN
     END
 
     ---------------------------------------------------------------------------
-    -- 7. อัตราภาษี ณ วันที่เอกสาร ไม่ใช่วันนี้ (TIME-15)
+    -- 7. Tax rate in effect on the document date, not today (TIME-15)
     ---------------------------------------------------------------------------
     DECLARE @TaxRate decimal(9,4) =
     (
@@ -160,10 +160,10 @@ BEGIN
         ORDER BY ValidFrom DESC
     );
     IF @TaxRate IS NULL
-        THROW 50005, N'ไม่พบอัตราภาษีที่มีผล ณ วันที่ของเอกสาร', 1;
+        THROW 50005, N'No tax rate in effect on the document date', 1;
 
     ---------------------------------------------------------------------------
-    -- 8. เขียนข้อมูล
+    -- 8. The writes
     ---------------------------------------------------------------------------
     BEGIN TRY
         BEGIN TRANSACTION;
@@ -192,7 +192,7 @@ BEGIN
     BEGIN CATCH
         IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
 
-        -- ชนกันที่ unique constraint แปลว่ามีคนส่งพร้อมกัน คืนของเดิมไม่ใช่ error
+        -- a unique-constraint collision means a concurrent resend; return the existing document, not an error
         IF ERROR_NUMBER() IN (2601, 2627)
         BEGIN
             SELECT @DocId = DocId, @DocNo = DocNo
@@ -213,24 +213,24 @@ END
 GO
 
 /* -----------------------------------------------------------------------------
-   กฎเหล็กของ SP ที่รับ JSON
+   Core rules for SPs that take JSON
 
-   1. ห้ามมีฟิลด์ใน JSON ที่เปลี่ยนพฤติกรรมของ SP
-      "action":"create|update|cancel" คือ @ActionType ที่ย้ายไปซ่อนใน payload
-      ที่นั่นไม่มี linter ไหนมองเห็น และมันคือ God SP ที่กำลังงอกใหม่ (SQL-29)
+   1. No field in the JSON that changes the SP's behaviour.
+      "action":"create|update|cancel" is @ActionType moved into the payload,
+      where no linter can see it; it is a God SP growing back (SQL-29)
 
-   2. OPENJSON ต้องมี WITH เสมอ และชนิดต้องตรงกับคอลัมน์ปลายทาง (SQL-30)
+   2. OPENJSON always has WITH, with types matching the target columns (SQL-30)
 
-   3. รูปแบบ JSON ต้องเขียนไว้ที่หัวไฟล์ และต้องตรงกับโค้ด — สัญญาไม่ได้อยู่ใน
-      ลายเซ็นของ SP อีกต่อไป มันอยู่ในคอมเมนต์นี้ที่เดียว (SQL-31)
+   3. The JSON shape is written at the top of the file and matches the code — the contract
+      no longer lives in the SP's signature; it lives only in this comment (SQL-31)
 
-   4. ต้องปฏิเสธคีย์ที่ไม่รู้จัก ไม่ใช่เมินเฉย
+   4. Reject unknown keys; do not ignore them
 
-   5. เพิ่มฟิลด์ใหม่ได้แบบไม่ทำผู้เรียกเดิมพัง — แต่ต้องเพิ่มชื่อลง allowlist
-      ในบล็อกที่ 2 ด้วย ไม่งั้นผู้เรียกใหม่จะโดนปฏิเสธ
+   5. New fields can be added without breaking existing callers — but add the name to the
+      allowlist in block 2 too, or new callers will be rejected
 
-   6. ห้ามประกอบ JSON path จากค่าที่ผู้ใช้ส่งมา
+   6. Never build a JSON path from a value the user sent
 
-   7. เก็บ @iJson ดิบไว้ใน log/audit เมื่อเกิด error เพราะเป็นหลักฐานเดียว
-      ที่บอกว่าผู้เรียกส่งอะไรมาจริง (mask ข้อมูลอ่อนไหวก่อน)
+   7. Keep the raw @iJson in the log/audit on error, because it is the only evidence
+      of what the caller really sent (mask sensitive data first)
 ----------------------------------------------------------------------------- */

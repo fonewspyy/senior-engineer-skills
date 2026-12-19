@@ -1,205 +1,238 @@
 ---
 name: conventions
 description: >
-  รูปแบบที่ตกลงกันไว้ — การตั้งชื่อ คำศัพท์ธุรกิจ โครง stored procedure มาตรฐาน
-  การตั้งชื่อตัวแปร และข้อความ commit
-  ใช้ทุกครั้งที่จะสร้างของใหม่ ไม่ว่าจะเป็น SP ตาราง ไฟล์ ฟังก์ชัน หรือ endpoint
-  เก็บเฉพาะสิ่งที่เครื่องบังคับแทนไม่ได้ ส่วนที่เครื่องทำได้อยู่ใน linter ไม่ใช่ที่นี่
+  Agreed patterns: naming, a business glossary, the standard stored procedure shape, variable names
+  and commit messages. Load whenever you create a new SP, table, file, function or endpoint. Holds
+  only what a machine cannot enforce; the rest belongs in the linter.
 license: MIT
 ---
 
-# conventions — รูปแบบที่ต้องเหมือนกัน
+# conventions — patterns that must stay consistent
 
-## กฎข้อแรก: แยกให้ออกว่าอะไรเป็นงานของเครื่อง
+See principal-engineer § Overrides.
 
-รูปแบบแบ่งเป็นสองกอง และปนกันไม่ได้
+## First rule: separate what is the machine's job
 
-| กองของเครื่อง — **ห้ามอยู่ในไฟล์นี้** | กองที่ต้องเขียนไว้ — อยู่ในไฟล์นี้ |
+Conventions fall into two piles that must not mix.
+
+| The machine's pile — **does not belong in this file** | The written pile — lives in this file |
 |---|---|
-| เว้นวรรค tab ความยาวบรรทัด | ชื่อสื่อความหมายว่าอะไร |
-| ตำแหน่งวงเล็บ เครื่องหมายคำพูด | คำไหนแปลว่าอะไรในธุรกิจนี้ |
-| ลำดับ import การเรียง key | โครงของ SP ที่ต้องมีทุกตัว |
-| ตัวพิมพ์ใหญ่ของคีย์เวิร์ด SQL | หน่วยและสกุลเงินในชื่อ |
-| จุดหลังบรรทัด เซมิโคลอน | ขอบเขตของคำ (Order ของใคร) |
+| Spaces, tabs, line length | What a name means |
+| Brace placement, quote style | What each word means in this business |
+| Import order, key sorting | The shape every SP must have |
+| Case of SQL keywords | Units and currency in names |
+| Trailing commas, semicolons | The scope of a word (whose Order?) |
 
-ถ้าเรื่องไหน formatter/linter บังคับได้ **ให้ไปตั้งค่าที่นั่น ห้ามเอามาเขียนเป็นกฎให้คนหรือ agent จำ** — กฎที่ต้องอาศัยความจำคือกฎที่จะถูกละเมิด และการเอามาใส่ในไฟล์นี้แค่กิน context โดยไม่ได้อะไร (ดู CODE-17, TEAM-07, X3)
+If a formatter or linter can enforce it, **configure it there instead of writing it as a rule for
+people or agents to remember.** A rule that depends on memory is a rule that will be broken, and
+putting it in this file only eats context for no gain (see CODE-17, TEAM-07, X3).
 
 ---
 
-## 1. คำศัพท์ธุรกิจ — สำคัญที่สุดในไฟล์นี้
+## 1. Business vocabulary — the most important part of this file
 
-ระบบนี้พูดสองภาษา คนคุยกันเป็นไทย โค้ดเขียนเป็นอังกฤษ **จุดแปลคือจุดที่ของซ้ำเกิด** เพราะคนสามคน (หรือ agent สาม session) แปลคำเดียวกันได้สามแบบ แล้วกลายเป็นสามตาราง
+Most systems speak at least two languages: the business's words and the code's words. Often the team
+also talks in one natural language and writes code in another (for example, a team that speaks Thai
+and writes code in English). **Every translation point is where duplicates are born**, because three
+people (or three agent sessions) translate the same word three ways, and it becomes three tables.
 
-เก็บไว้ที่ `docs/glossary.md` และให้เป็นแหล่งเดียว:
+Keep one glossary at `docs/glossary.md` as the single source. Build it with this pattern:
 
 ```
-| คำที่ใช้พูด | ชื่อในโค้ด | หมายถึงอะไรแน่ ๆ | ห้ามใช้คำพวกนี้แทน |
+| Spoken term | Name in code | Exactly what it means | Do not use instead |
 |---|---|---|---|
-| ใบรับเข้า | GoodsReceipt | เอกสารยืนยันว่าของเข้าคลังจริงแล้ว | Receive, GR, InboundDoc, RcvDoc |
-| ใบเบิก | IssueRequest | คำขอเบิก ยังไม่ได้ตัดสต็อก | Withdraw, Pick, Request |
-| ตัดสต็อก | StockDeduction | การลดจำนวนคงเหลือจริง | Cut, Minus, Reduce |
+| goods receipt | GoodsReceipt | Document confirming goods have physically entered the warehouse | Receive, GR, InboundDoc, RcvDoc |
+| issue request | IssueRequest | A request to issue stock; stock not yet deducted | Withdraw, Pick, Request |
+| stock deduction | StockDeduction | The actual reduction of on-hand quantity | Cut, Minus, Reduce |
 ```
 
-**กฎ**
-- หนึ่งความหมาย = หนึ่งคำ ตลอดทั้งระบบ ตั้งแต่ชื่อตาราง ชื่อ SP ชื่อ field ใน API ยันข้อความบนหน้าจอ
-- คำเดียวกันที่หมายคนละอย่างในคนละบริบท **ต้องตั้งชื่อให้ต่างกัน** — `SalesOrder` กับ `PurchaseOrder` ห้ามเรียกทั้งคู่ว่า `Order` (ARCH-12)
-- เจอคำใหม่ระหว่างทำงาน ให้เติมลง glossary ในคอมมิตเดียวกัน ไม่ใช่ทำทีหลัง
-- **ก่อนตั้งชื่ออะไรใหม่ ต้องเปิด glossary ก่อนเสมอ** ถ้าคำนั้นมีอยู่แล้วให้ใช้ของเดิม
-- ห้ามใช้ตัวย่อที่ไม่ได้อยู่ใน glossary แม้จะดูชัดเจนแค่ไหน
+- "Spoken term" is the word people use in meetings, in the language they use. In a bilingual team it
+  holds the local-language word; add a column for each language people really use.
+- "Do not use instead" lists the synonyms you have seen or expect, so they can be searched for.
+
+**Rules**
+- One meaning = one word across the whole system: table names, SP names, API fields and on-screen
+  text.
+- The same word meaning different things in different contexts **gets different names**.
+  `SalesOrder` and `PurchaseOrder` are not both called `Order` (ARCH-12).
+- When you meet a new term during work, add it to the glossary in the same commit, not later.
+- **Before naming anything new, open the glossary first.** If the term exists, use it.
+- By default, do not use abbreviations that are not in the glossary, however obvious they seem.
 
 ---
 
 ## 2. SQL Server
 
-### การตั้งชื่อ
+### Naming
 
-| สิ่งของ | รูปแบบ | ตัวอย่าง | ห้าม |
+| Object | Pattern | Example | Avoid |
 |---|---|---|---|
-| ตาราง | เอกพจน์ PascalCase ตามคำใน glossary | `GoodsReceipt`, `GoodsReceiptItem` | `tbl_gr`, `GRs`, `GoodsReceipts` |
-| คอลัมน์ | PascalCase สื่อความหมายเต็ม | `ReceivedQuantity` | `Qty1`, `Field3`, `Flag` |
-| คีย์นอก | `<ชื่อตารางที่ชี้ไป>Id` | `WarehouseId` | `WH`, `RefId`, `Code2` |
-| stored procedure | `<โดเมน>_<กริยา><กรรม>` | `Inventory_CreateGoodsReceipt` | `sp_Save`, `usp_Data1`, `..._New_Final` |
-| SP อ่านข้อมูล | ขึ้นต้นด้วย `Get`/`List`/`Search` | `Inventory_ListPendingReceipt` | ชื่อที่ไม่บอกว่าอ่านหรือเขียน |
-| ดัชนี | `IX_<ตาราง>_<คอลัมน์>` | `IX_GoodsReceipt_DocDate` | ชื่อที่ generate มาแบบสุ่ม |
-| unique | `UQ_<ตาราง>_<คอลัมน์>` | `UQ_GoodsReceipt_DocNo` | |
-| คีย์นอก (constraint) | `FK_<ตารางลูก>_<ตารางแม่>` | `FK_GoodsReceiptItem_GoodsReceipt` | |
+| Table | Singular PascalCase, from the glossary | `GoodsReceipt`, `GoodsReceiptItem` | `tbl_gr`, `GRs`, `GoodsReceipts` |
+| Column | PascalCase, full meaning | `ReceivedQuantity` | `Qty1`, `Field3`, `Flag` |
+| Foreign key column | `<referenced table>Id` | `WarehouseId` | `WH`, `RefId`, `Code2` |
+| Stored procedure | `<Domain>_<Verb><Object>` | `Inventory_CreateGoodsReceipt` | `sp_Save`, `usp_Data1`, `..._New_Final` |
+| Read SP | Starts with `Get`/`List`/`Search` | `Inventory_ListPendingReceipt` | Names that do not say read or write |
+| Index | `IX_<table>_<column>` | `IX_GoodsReceipt_DocDate` | Randomly generated names |
+| Unique | `UQ_<table>_<column>` | `UQ_GoodsReceipt_DocNo` | |
+| Foreign key constraint | `FK_<child table>_<parent table>` | `FK_GoodsReceiptItem_GoodsReceipt` | |
 
-**ชื่อ SP ต้องบอกว่าอ่านหรือเขียน** — คนที่อ่านชื่อแล้วเดาไม่ออกว่ามันแก้ข้อมูลไหม จะไม่กล้าเรียกมัน หรือแย่กว่านั้นคือกล้าเกินไป
+**An SP name says whether it reads or writes.** Someone who cannot tell from the name whether it
+changes data will not dare call it, or worse, will call it too freely.
 
-**ห้ามขึ้นต้นด้วย `sp_`** เด็ดขาด (SQL-27)
+**Never prefix with `sp_`** (SQL-27).
 
-### พารามิเตอร์
+### Parameters
 
-- ชื่อตรงกับคอลัมน์ที่มันไปลง: `@WarehouseId` ไม่ใช่ `@p1`, `@w`
-- **ชนิดต้องตรงกับคอลัมน์เป๊ะ** รวมความยาวและ `n` นำหน้า — ไม่งั้นเกิด implicit conversion แล้ว index หาย (SQL-11)
-- พารามิเตอร์ที่บอกว่าใครทำ ต้องมีทุก SP ที่เขียนข้อมูล: `@ActionBy`
-- **ห้ามมีพารามิเตอร์ที่เปลี่ยนความหมายของทั้ง SP** เช่น `@Mode`, `@ActionType` — ถ้ารู้สึกว่าต้องมี แปลว่าควรแยกเป็นคนละ SP (SQL-01, SSOT-03)
+- Names match the column they go into: `@WarehouseId`, not `@p1`, `@w`.
+- **Types match the column exactly**, including length and the `n` prefix. Otherwise implicit
+  conversion kills the index (SQL-11).
+- Every SP that writes data has a parameter for who did it: `@ActionBy`.
+- **No parameter that changes the meaning of the whole SP**, such as `@Mode` or `@ActionType`. If you
+  feel you need one, it should be separate SPs (SQL-01, SSOT-03).
 
-### ตัวแปรและตารางชั่วคราว
+### Variables and temporary tables
 
-| ใช้ | เมื่อ | ชื่อ |
+| Use | When | Name |
 |---|---|---|
-| `@ตัวแปร` | ค่าเดี่ยว | `@TotalAmount` ไม่ใช่ `@t`, `@x` |
-| `@ตารางตัวแปร` | แถวน้อยมาก และรู้จำนวนแน่ | `@SelectedItem` |
-| `#ตารางชั่วคราว` | ชุดใหญ่ ต้องการสถิติและ index | `#PendingItem` |
+| `@variable` | A single value | `@TotalAmount`, not `@t`, `@x` |
+| `@table variable` | Very few rows, count known | `@SelectedItem` |
+| `#temp table` | Large sets needing statistics and indexes | `#PendingItem` |
 
-เลือกผิดระหว่างสองอันหลังทำให้แผน query พังโดยไม่มีใครรู้ (SQL-18) — ถ้าเลือกอันที่ไม่ตรงกับกฎนี้ ต้องเขียนเหตุผลไว้ตรงนั้น
+Picking wrongly between the last two silently ruins the query plan (SQL-18). If you choose against
+this rule, write the reason right there.
 
-### สถานะ
+### Status
 
-- เก็บเป็นรหัสที่อ่านออก ไม่ใช่ตัวเลขลอย: `'PENDING'`, `'CONFIRMED'` ไม่ใช่ `1`, `2`, `99`
-- มีตาราง lookup เป็นเจ้าของค่า และฝั่งแอปต้อง generate ค่าคงที่จากที่นั่น (DATA-23)
-- หนึ่งคอลัมน์เก็บหนึ่งมิติ อย่าปนสถานะกับเหตุผลกับประเภท (DATA-14)
+- Store readable codes, not bare numbers: `'PENDING'`, `'CONFIRMED'`, not `1`, `2`, `99`.
+- A lookup table owns the values, and the application generates its constants from there (DATA-23).
+- One column holds one dimension. Do not mix status, reason and type (DATA-14).
 
-### รับพารามิเตอร์แบบไหน: `@ParamName` แยกตัว vs `@iJson` vs TVP
+### How to accept parameters: separate `@ParamName` vs `@iJson` vs TVP
 
-คำถามจริงไม่ใช่ "อันไหนดีกว่า" แต่คือ **สัญญาของ SP นี้อยู่ที่ไหน**
+The real question is not "which is better" but **where this SP's contract lives**.
 
-พารามิเตอร์แยกตัวทำให้ลายเซ็นของ SP *คือ* สัญญา — engine ตรวจชนิดให้ฟรี ผู้เรียกส่งชื่อผิดคือ error ทันที และ `sys.parameters` บอกได้ว่ารับอะไรบ้างโดยไม่ต้องเปิดโค้ด
-JSON ทำให้สัญญานั้น**หายไป** เหลืออยู่แค่ในคอมเมนต์ ซึ่งไม่มีอะไรบังคับให้ตรงกับโค้ด
+Separate parameters make the SP's signature *the* contract: the engine checks types for free, a caller
+passing a wrong name gets an immediate error, and `sys.parameters` tells you what it accepts without
+opening the code. JSON makes that contract **disappear**, leaving it only in comments that nothing
+forces to match the code.
 
-| ใช้ | เมื่อ | ระวัง |
+| Use | When | Watch out |
 |---|---|---|
-| `@ParamName` แยกตัว | ฟิลด์คงที่ ไม่เกินราวสิบตัว ไม่มีรายการลูก | เพิ่มฟิลด์ = เปลี่ยนลายเซ็น = ผู้เรียกเดิมต้องแก้ |
-| TVP (table-valued parameter) | มีรายการลูก และผู้เรียกเป็น backend ที่ส่ง TVP ได้ | ต้องประกาศ table type และแก้ยากกว่า |
-| `@iJson` | payload มาจาก API/Flutter เป็น JSON อยู่แล้ว หรือโครงซ้อน หรือ optional เยอะ | สัญญาหาย ต้องเอากลับคืนด้วยมือ ดูเทมเพลต |
+| Separate `@ParamName` | Fixed fields, about ten or fewer, no child rows | Adding a field = changing the signature = existing callers must change |
+| TVP (table-valued parameter) | Child rows, and the caller is a backend that can send a TVP | Requires a declared table type; harder to change |
+| `@iJson` | The payload already arrives as JSON from an API or mobile app, or is nested, or has many optionals | The contract is lost and must be restored by hand; see the template |
 
-**เกณฑ์ตัดสินง่าย ๆ:** ถ้าเลือก JSON เพราะ *ผู้เรียกส่ง JSON อยู่แล้ว* คือเหตุผลที่ดี ถ้าเลือกเพราะ *ขี้เกียจประกาศพารามิเตอร์* หรือ *เผื่อว่าจะเพิ่มฟิลด์ทีหลัง* คือเหตุผลที่แย่ และจะกลายเป็นหนี้ภายในสามเดือน
+**Simple test:** choosing JSON because *the caller already sends JSON* is a good reason. Choosing it
+because *declaring parameters is tedious* or *in case fields get added later* is a bad reason and
+becomes debt within three months.
 
-**สามข้อที่ห้ามลืมถ้าใช้ JSON**
+**Three things not to forget with JSON**
 
-1. **ห้ามมีฟิลด์ที่เปลี่ยนพฤติกรรมของ SP** — `"action": "create|cancel"` คือ `@ActionType` ที่ย้ายไปซ่อนใน payload ที่ที่ไม่มี linter มองเห็น นี่คือ God SP ที่งอกใหม่ (SQL-29, SSOT-03)
-2. **`OPENJSON` ต้องมี `WITH` เสมอ** ชนิดตรงกับคอลัมน์ปลายทางเป๊ะ ไม่งั้นทุกค่าเป็น `nvarchar(4000)` แล้ว join ทีเกิด implicit conversion → index scan (SQL-30, SQL-11)
-3. **ต้องปฏิเสธคีย์ที่ไม่รู้จัก** เพราะคีย์เป็น case-sensitive เสมอ ผู้เรียกพิมพ์ `warehouseID` แทน `warehouseId` แล้วค่าจะเป็น NULL เงียบ ๆ พารามิเตอร์แยกตัวได้การป้องกันข้อนี้ฟรี JSON ไม่ได้
+1. **No field that changes the SP's behaviour.** `"action": "create|cancel"` is `@ActionType` moved
+   into the payload, where no linter can see it. It is a God SP growing back (SQL-29, SSOT-03).
+2. **`OPENJSON` always has `WITH`**, with types matching the target columns exactly. Otherwise every
+   value is `nvarchar(4000)` and every join triggers implicit conversion → index scan (SQL-30, SQL-11).
+3. **Reject unknown keys**, because keys are always case-sensitive. A caller types `warehouseID`
+   instead of `warehouseId` and the value is silently NULL. Separate parameters protect against this
+   for free; JSON does not.
 
-ดูของจริงที่ `templates/stored-procedure-json.sql`
+See the working example in `templates/stored-procedure-json.sql`.
 
-### โครง SP มาตรฐาน
+### Standard SP shape
 
-ทุก SP ที่เขียนข้อมูลต้องมีโครงตาม `templates/stored-procedure.sql` (พารามิเตอร์แยกตัว) หรือ `templates/stored-procedure-json.sql` (รับ JSON) — ไม่ใช่ข้อแนะนำ
+By default, every SP that writes data follows `templates/stored-procedure.sql` (separate parameters) or
+`templates/stored-procedure-json.sql` (JSON input). This is the house standard, not a loose suggestion.
 
-สิ่งที่ขาดไม่ได้: บล็อกอธิบายสัญญาที่หัวไฟล์ · `SET NOCOUNT ON` · `SET XACT_ABORT ON` · ตรวจ input ก่อนเริ่ม transaction · `TRY/CATCH` ที่ rollback แล้ว `THROW` ต่อ · result set ที่ประกาศไว้ชัดว่ามีกี่ชุดหน้าตายังไง · ไม่มี `PRINT` ไม่มี `SELECT *` ไม่มีโค้ด debug
+Required: a contract block at the top of the file · `SET NOCOUNT ON` · `SET XACT_ABORT ON` · input
+validation before the transaction starts · `TRY/CATCH` that rolls back then `THROW`s · result sets
+declared explicitly (how many and what shape) · no `PRINT`, no `SELECT *`, no debug code.
 
 ---
 
-## 3. โค้ดฝั่งแอป
+## 3. Application code
 
-### ไฟล์และโฟลเดอร์
+### Files and folders
 
-จัดตาม **โดเมน** ไม่ใช่ตามชนิดทางเทคนิค
+Organise by **domain**, not by technical type.
 
 ```
 ✓ inventory/goods-receipt/{route,service,schema,test}
-✗ controllers/ services/ types/ utils/     ← แก้ฟีเจอร์เดียวต้องเปิดสี่โฟลเดอร์
+✗ controllers/ services/ types/ utils/     ← one feature change means opening four folders
 ```
 
-### การตั้งชื่อที่มีผลจริง
+### Naming rules that matter
 
-| กฎ | ทำไม | ตัวอย่าง |
+| Rule | Why | Example |
 |---|---|---|
-| ใส่หน่วยและสกุลเงินในชื่อ | ที่มาของบั๊กเงินและน้ำหนักเกือบทั้งหมด | `amountTHB`, `weightKg`, `durationMs` ไม่ใช่ `amount`, `weight` |
-| `Id` ต่อท้าย = ตัว id ไม่ใช่ตัว object | กันการส่งผิดชนิดที่ compiler จับไม่ได้ถ้าเป็น string ทั้งคู่ | `warehouseId` vs `warehouse` |
-| boolean ขึ้นต้น `is`/`has`/`can` | อ่านแล้วรู้ทันทีว่าเป็นคำถามใช่/ไม่ | `isConfirmed`, `canCancel` |
-| ชื่อฟังก์ชันต้องบอกผลข้างเคียงทั้งหมด | ชื่อที่โกหกคือบั๊กที่รอเกิด | `getUser` ห้ามเขียน log หรือแก้สถานะ (CODE-08) |
-| ชื่อบอกขอบเขต ไม่ใช่แค่ชนิด | คำเดียวกันคนละบริบทคือที่มาของ SSOT พัง | `SalesOrderRow` ไม่ใช่ `Row` |
-| ห้าม `data`, `info`, `temp`, `handle`, `manager`, `helper` | ไม่มีคำไหนบอกอะไรเลย | ตั้งชื่อตามสิ่งที่มันเป็นจริง |
-| ชื่อต้องอยู่ใน glossary | ป้องกันคำพ้องที่กลายเป็นของซ้ำ | ดูข้อ 1 |
+| Put units and currency in the name | The source of nearly all money and weight bugs | `amountUSD`, `weightKg`, `durationMs`, not `amount`, `weight` |
+| `Id` suffix = the id, not the object | Prevents passing the wrong kind when both are strings and the compiler cannot tell | `warehouseId` vs `warehouse` |
+| Booleans start with `is`/`has`/`can` | Reads immediately as a yes/no question | `isConfirmed`, `canCancel` |
+| Function names state every side effect | A lying name is a bug waiting to happen | `getUser` must not write logs or change state (CODE-08) |
+| Names state scope, not just type | The same word in different contexts is where SSOT breaks | `SalesOrderRow`, not `Row` |
+| Avoid `data`, `info`, `temp`, `handle`, `manager`, `helper` | None of them says anything | Name it for what it really is |
+| Names come from the glossary | Prevents synonyms that become duplicates | See section 1 |
 
-**ความยาวของชื่อควรแปรตามขอบเขตของมัน** ตัวแปรที่มีชีวิตสามบรรทัดใช้ชื่อสั้นได้ ตัวที่ export ออกไปทั้งระบบต้องยาวและชัด
+**Name length should scale with scope.** A variable that lives three lines can be short; one exported
+across the system should be long and clear.
 
-### ชื่อที่ข้ามขอบของระบบ
+### Names that cross the system boundary
 
-ชื่อพวกนี้มีคนนอกโค้ดเห็นและผูกกับมัน เปลี่ยนทีหลังแพงกว่าชื่อตัวแปรหลายเท่า จึงต้องตกลงก่อนสร้างตัวแรก
+People outside the code see these names and depend on them. Changing them later costs many times more
+than renaming a variable, so agree on them before creating the first one.
 
-| สิ่งของ | รูปแบบ | ตัวอย่าง | ห้าม |
+| Object | Pattern | Example | Avoid |
 |---|---|---|---|
-| ฐานข้อมูลที่ไม่ใช่ SQL Server | ใช้ธรรมเนียมตัวพิมพ์ของฐานนั้นแบบเดียวทั้งฐาน คำยังมาจาก glossary | PostgreSQL: `goods_receipt`, `received_quantity` | ปนสองธรรมเนียมในฐานเดียว |
-| เส้นทางของ API | คำนามพหูพจน์ตาม glossary ตัวพิมพ์เล็กคั่นด้วยขีด การกระทำที่ไม่ใช่การอ่านเขียนธรรมดาเป็นคำกริยาต่อท้าย | `/goods-receipts/{id}` · `/goods-receipts/{id}/confirm` | `/getData`, `/gr2`, ชื่อตารางตรง ๆ (`API-18`) |
-| ฟิลด์ใน API | ธรรมเนียมเดียวทั้ง API และชื่อเดียวกับคำใน glossary | `receivedQuantity` ทุก endpoint | ที่หนึ่ง `qty` อีกที่ `quantity` (`API-13`) |
-| รหัสข้อผิดพลาด | ตัวพิมพ์ใหญ่ บอกสิ่งที่ผิด คงที่ตลอดอายุ API | `STOCK_INSUFFICIENT` | ข้อความไทยเป็นตัวแยกแยะ (`API-05`) |
-| event และหัวข้อของคิว | `<โดเมน>.<เอนทิตี>.<สิ่งที่เกิดแล้ว>` ใช้กาลอดีต | `inventory.goods-receipt.confirmed` | ชื่อเป็นคำสั่ง (`confirm-receipt`) หรือชื่อของผู้รับ |
-| คีย์ของ config และตัวแปรสภาพแวดล้อม | ตัวพิมพ์ใหญ่ มีคำนำหน้าของระบบ บอกหน่วย | `WMS_DB_TIMEOUT_SECONDS` | `TIMEOUT`, `URL2` |
-| ไฟล์ migration | เลขลำดับหรือเวลา ตามด้วยสิ่งที่ทำ | `20261208_1030_add_goods_receipt_item` | `fix.sql`, `update2.sql` |
-| เทส | บอกสถานการณ์และผลที่คาด เป็นประโยค | `ยืนยันซ้ำ_ถูกปฏิเสธ_ไม่สร้างเอกสารใหม่` | `test1`, `testConfirm` |
-| branch | `<ชนิด>/<เรื่อง>` ชนิดเดียวกับของ commit | `feat/partial-receipt` | ชื่อคน วันที่ล้วน |
+| Databases other than SQL Server | One case convention for the whole database, the one native to it; words still from the glossary | PostgreSQL: `goods_receipt`, `received_quantity` | Two conventions in one database |
+| API paths | Plural nouns from the glossary, lowercase with hyphens; actions beyond plain read/write as a trailing verb | `/goods-receipts/{id}` · `/goods-receipts/{id}/confirm` | `/getData`, `/gr2`, raw table names (`API-18`) |
+| API fields | One convention for the whole API, same word as the glossary | `receivedQuantity` on every endpoint | `qty` in one place, `quantity` in another (`API-13`) |
+| Error codes | Upper case, naming what is wrong, stable for the API's lifetime | `STOCK_INSUFFICIENT` | Localized message text as the discriminator (`API-05`) |
+| Events and queue topics | `<domain>.<entity>.<what happened>`, past tense | `inventory.goods-receipt.confirmed` | Imperative names (`confirm-receipt`) or the consumer's name |
+| Config keys and environment variables | Upper case, system prefix, unit stated | `WMS_DB_TIMEOUT_SECONDS` | `TIMEOUT`, `URL2` |
+| Migration files | Sequence number or timestamp, then what it does | `20261208_1030_add_goods_receipt_item` | `fix.sql`, `update2.sql` |
+| Tests | Scenario and expected result, as a sentence | `confirm_twice_is_rejected_and_creates_no_new_document` | `test1`, `testConfirm` |
+| Branches | `<type>/<topic>`, same types as commits | `feat/partial-receipt` | Personal names, bare dates |
 
-- ชื่อที่ออกนอกระบบแล้ว (เส้นทาง ฟิลด์ รหัสข้อผิดพลาด ชื่อ event) เปลี่ยนไม่ได้โดยไม่มีช่วงอยู่ร่วม (`API-02`)
-- ตัวย่อใช้ได้เฉพาะที่อยู่ใน glossary เหมือนทุกที่ในไฟล์นี้
+- Names that have left the system (paths, fields, error codes, event names) cannot change without a
+  coexistence period (`API-02`).
+- Abbreviations only from the glossary, as everywhere in this file.
 
-### ชนิดข้อมูล
+### Types
 
-- ค่าที่มีความหมายทางธุรกิจต้องมี type ของตัวเอง ไม่ปล่อยเป็น `string` ลอย ๆ (CODE-26)
-- schema ที่ขอบเป็นแหล่งความจริงของ type — ประกาศครั้งเดียวแล้ว derive ทั้งสองฝั่ง อย่าเขียน interface ซ้ำมือ
-- `any` ต้องมีคอมเมนต์เหตุผล ไม่งั้น linter บล็อก (CODE-20)
+- Values with business meaning get their own type, not a bare `string` (CODE-26).
+- The schema at the boundary is the source of truth for types. Declare it once and derive both sides;
+  do not hand-copy interfaces.
+- `any` needs a comment with the reason, otherwise the linter blocks it (CODE-20).
 
-### ข้อความถึงผู้ใช้
+### Messages to users
 
-- อยู่ในไฟล์แปลเสมอ แม้ตอนนี้จะมีภาษาเดียว (TIME-12)
-- คู่กับรหัสคงที่ที่ฝั่ง client แยกแยะได้ ไม่ใช่ให้ไป match ข้อความไทย (API-05)
-
----
-
-## 4. คอมมิตและ PR
-
-รูปแบบ: `<ชนิด>(<ขอบเขต>): <ทำอะไร>` — `feat(receipt): รองรับรับเข้าบางส่วน`
-
-**สิ่งที่สำคัญกว่ารูปแบบ**
-- คอมมิตที่เปลี่ยนโครงสร้าง กับคอมมิตที่เปลี่ยนพฤติกรรม **ต้องแยกกัน** (LEG-06) — ปนกันแล้วหาสาเหตุไม่เจอตอนพัง
-- คอมมิตที่แก้บั๊กแล้วมีไฟล์เทสถูกแตะด้วย ต้องอธิบายในข้อความว่าทำไม (F2, AI-13)
-- ข้อความบอก **ทำไม** ไม่ใช่ **อะไร** — diff บอกอะไรอยู่แล้ว
-- คอมมิตที่ปิดวง C ต้องอ้าง id จาก `CONSOLIDATIONS.yaml`
+- Always in translation files, even if there is only one language today (TIME-12).
+- Paired with a stable code the client can branch on, never by matching message text (API-05).
 
 ---
 
-## 5. สิ่งที่ต้องตั้งค่าให้เครื่องทำ ไม่ใช่จำเอง
+## 4. Commits and PRs
 
-ตั้งครั้งเดียวแล้วเลิกคิดถึงมันตลอดไป:
+Format: `<type>(<scope>): <what>` — `feat(receipt): support partial receipt`
 
-- formatter ที่รันตอน save และตอน commit hook
-- linter ที่บล็อก `any`, `console.log`, catch ว่าง, `as any`
-- ตัวจัดรูปแบบ T-SQL ที่ตกลงรูปแบบเดียวทั้ง repo
-- ตัวตรวจว่าชื่อ SP ตรงรูปแบบ (regex เดียวใน CI)
-- ตัวตรวจว่าไฟล์ migration ตั้งชื่อและเรียงถูก
-- `.editorconfig` เพื่อให้ทุกเครื่องมือเห็นตรงกัน
+**What matters more than the format**
+- Commits that change structure and commits that change behaviour **are separate** (LEG-06). Mixed,
+  you cannot find the cause when something breaks.
+- A bug-fix commit that also touches test files explains why in the message (F2, AI-13).
+- The message says **why**, not **what**. The diff already says what.
+- A commit that closes a C cycle cites the id from `CONSOLIDATIONS.yaml`.
 
-**ถ้ายังต้องรีวิวเรื่องพวกนี้ด้วยตา แปลว่ายังตั้งค่าไม่เสร็จ** — และเวลารีวิวที่หมดไปกับเรื่องพวกนี้คือเวลาที่ไม่ได้ใช้ดู logic
+---
+
+## 5. Configure the machine to do it; do not rely on memory
+
+Set it up once and stop thinking about it:
+
+- a formatter that runs on save and in a commit hook
+- a linter that blocks `any`, `console.log`, empty catch, `as any`
+- a T-SQL formatter with one agreed style for the whole repo
+- a check that SP names match the pattern (one regex in CI)
+- a check that migration files are named and ordered correctly
+- `.editorconfig` so every tool sees the same settings
+
+**If you still review these by eye, the setup is not finished.** Review time spent on them is time not
+spent on logic.
