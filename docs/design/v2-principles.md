@@ -131,3 +131,61 @@ the same number of such lines, all pinned to the newest `## [x.y.z]` heading in 
 
 `scripts/validate-catalog.sh` check 10 reads `always loaded, ~N–Mk` in `skills/nohell/SKILL.md`
 and compares it with the file size at 4 bytes per token.
+
+## 7. v2.1.0 brief — solo and team, search first, grilling
+
+Everything in §1–§6 still holds. v2.1.0 adds three things.
+
+### 7.1 Solo or team
+
+The same quality bar in both; what changes is coordination.
+
+- **Detecting the mode.** The user's word wins ("my team", "I work alone"). Otherwise infer from the repo:
+  `CODEOWNERS`, more than one human committer in the last 90 days, a PR template, branch protection,
+  open PRs from others → team. One committer and none of those → solo. When signals conflict, assume
+  team for anything shared (main branch, production, other people's code) and solo for the rest.
+- **Solo.** Future-you is the teammate. Write decisions down only when they are hard to reverse (ADR)
+  and leave a short handoff note for the next session. Self-review with `proof`; for risky changes add
+  a fresh-context second review (a subagent that sees only the diff). CI is the second pair of eyes.
+  Before an irreversible action, re-read it once with a pause. No PR ceremony unless the user wants it.
+- **Team.** Size changes for review (one concern per PR). Write for the reviewer. Owners decide in their
+  area (`CODEOWNERS`); shared conventions beat personal taste. Do not reformat or refactor someone
+  else's code in passing. Before starting, check open PRs, issues and branches so you do not duplicate
+  work, and claim the work where the team does. Handoffs are written for someone who has none of your
+  context.
+- The canonical text lives in `skills/principal-engineer/SKILL.md` under `## Solo or team`. Other
+  skills write `See principal-engineer § Solo or team.` once and then state only what differs **for
+  that skill** (a short table or two bullets), never the general policy again.
+- Both modes stay overridable (§2).
+
+### 7.2 Search first
+
+Before writing something new, adding a dependency, or designing a solution, search — cheapest first —
+and stop when the answer is found. The process lives in a new skill `skills/search-first/`. The order:
+this repo by name and by shape → the project's own docs, ADRs, glossary, issues, PRs and history (was
+it tried or decided?) → what is already installed (standard library, current dependencies) → the
+official docs **for the exact version in use** (read the lockfile; never trust memory of an API) →
+open source and package registries, judged on licence, maintenance, security advisories, size and fit
+→ existing agent skills (`npx skills find`, skills.sh). Facts are the agent's job to look up, not the
+user's. Searching is time-boxed and leaves a one-line record of what was searched. `archaeology`
+stays the deep dig into one rule; `search-first` is the broad, shallow pass that comes before it.
+`principal-engineer`'s lanes start with the matching amount of search (trivial: none; fast lane: a
+grep; full: `search-first`).
+
+### 7.3 Grilling and the domain model (vendored)
+
+`grill-with-docs`, `grilling` and `domain-modeling` are vendored from
+[mattpocock/skills](https://github.com/mattpocock/skills) (MIT). `grill-with-docs` only calls the other
+two, so all three ship together. They are not edited, except that `grill-with-docs` drops the
+`disable-model-invocation` field, which is outside the Agent Skills spec (recorded in its
+`UPSTREAM.md`). One owner per fact: the domain glossary (`GLOSSARY.md`, no implementation details) and
+the ADR format and "when to write one" belong to `domain-modeling`; our skills point there instead of
+keeping their own copy, and keep only what is theirs (e.g. `conventions` maps glossary terms to code
+identifiers without redefining the terms).
+
+### 7.4 New: code review
+
+A new process skill `skills/code-review/`: reviewing someone else's change, preparing your own change
+for review, and receiving review — in team mode; and the solo equivalent (a fresh-context second
+review). `proof` keeps checking your own work; `code-review` owns reviewing others' work and the PR
+itself. Neither restates the other.
