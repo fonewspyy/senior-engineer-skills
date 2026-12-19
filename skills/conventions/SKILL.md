@@ -1,9 +1,10 @@
 ---
 name: conventions
 description: >
-  Agreed patterns: naming, a business glossary, the standard stored procedure shape, variable names
-  and commit messages. Load whenever you create a new SP, table, file, function or endpoint. Holds
-  only what a machine cannot enforce; the rest belongs in the linter.
+  Agreed patterns: naming rules, the naming map from glossary terms to code identifiers, the
+  standard stored procedure shape, variable names and commit messages. Load whenever you create a new
+  SP, table, file, function or endpoint, or give a business term its name in code. Holds only what a
+  machine cannot enforce; the rest belongs in the linter.
 license: MIT
 ---
 
@@ -17,11 +18,14 @@ Conventions fall into two piles that must not mix.
 
 | The machine's pile — **does not belong in this file** | The written pile — lives in this file |
 |---|---|
-| Spaces, tabs, line length | What a name means |
-| Brace placement, quote style | What each word means in this business |
+| Spaces, tabs, line length | What a name must say (read or write, unit, role) |
+| Brace placement, quote style | Which code name each business term gets |
 | Import order, key sorting | The shape every SP must have |
 | Case of SQL keywords | Units and currency in names |
-| Trailing commas, semicolons | The scope of a word (whose Order?) |
+| Trailing commas, semicolons | Scope in a name (`SalesOrder`, not `Order`) |
+
+What a business term *means* is not in either pile: it lives in `GLOSSARY.md`, owned by
+`domain-modeling`.
 
 If a formatter or linter can enforce it, **configure it there instead of writing it as a rule for
 people or agents to remember.** A rule that depends on memory is a rule that will be broken, and
@@ -29,35 +33,50 @@ putting it in this file only eats context for no gain (see CODE-17, TEAM-07, X3)
 
 ---
 
-## 1. Business vocabulary — the most important part of this file
+## 1. From business term to code name — the most important part of this file
 
 Most systems speak at least two languages: the business's words and the code's words. Often the team
 also talks in one natural language and writes code in another (for example, a team that speaks Thai
 and writes code in English). **Every translation point is where duplicates are born**, because three
 people (or three agent sessions) translate the same word three ways, and it becomes three tables.
 
-Keep one glossary at `docs/glossary.md` as the single source. Build it with this pattern:
+Two files, two owners:
+
+| File | Holds | Owner |
+|---|---|---|
+| `GLOSSARY.md` | What each term means, and the spoken synonyms to avoid (`_Avoid_`) | `domain-modeling` (format in its `GLOSSARY-FORMAT.md`) |
+| `NAMING.md`, next to each `GLOSSARY.md` | How each term is spelled in code | this skill |
+
+The naming map is its own file, keyed by the glossary's term names, because `GLOSSARY.md` must stay
+free of implementation details and a meaning must be written in exactly one place. This file never
+defines a term. Build the map with this pattern:
 
 ```
-| Spoken term | Name in code | Exactly what it means | Do not use instead |
-|---|---|---|---|
-| goods receipt | GoodsReceipt | Document confirming goods have physically entered the warehouse | Receive, GR, InboundDoc, RcvDoc |
-| issue request | IssueRequest | A request to issue stock; stock not yet deducted | Withdraw, Pick, Request |
-| stock deduction | StockDeduction | The actual reduction of on-hand quantity | Cut, Minus, Reduce |
+| Term (as in GLOSSARY.md) | Table | Type | API path · field | Event prefix | Rejected in code |
+|---|---|---|---|---|---|
+| Goods Receipt | GoodsReceipt | GoodsReceipt | /goods-receipts · goodsReceipt | inventory.goods-receipt | GR, InboundDoc, RcvDoc |
+| Issue Request | IssueRequest | IssueRequest | /issue-requests · issueRequest | inventory.issue-request | PickReq, WithdrawDoc |
+| Stock Deduction | StockDeduction | StockDeduction | (internal, no API) | inventory.stock-deduction | StockCut, QtyMinus |
 ```
 
-- "Spoken term" is the word people use in meetings, in the language they use. In a bilingual team it
-  holds the local-language word; add a column for each language people really use.
-- "Do not use instead" lists the synonyms you have seen or expect, so they can be searched for.
+- "Term" is spelled exactly as the glossary spells it. When the business speaks a different
+  language from the code, the glossary is written in the business's language and this map is the
+  one place the translation happens.
+- Keep only the columns for surfaces the project really has (SP family, screen route, queue topic).
+- "Rejected in code" lists identifiers and abbreviations seen or expected in code, so they can be
+  searched for. Spoken synonyms go under the term's `_Avoid_` in the glossary, not here.
 
 **Rules**
-- One meaning = one word across the whole system: table names, SP names, API fields and on-screen
-  text.
-- The same word meaning different things in different contexts **gets different names**.
-  `SalesOrder` and `PurchaseOrder` are not both called `Order` (ARCH-12).
-- When you meet a new term during work, add it to the glossary in the same commit, not later.
-- **Before naming anything new, open the glossary first.** If the term exists, use it.
-- By default, do not use abbreviations that are not in the glossary, however obvious they seem.
+- One term = one spelling per surface across the whole system: table, SP, type, API field and
+  event all come from the term's row. On-screen text uses the glossary term itself.
+- Two glossary terms get two names, even when people shorten both to the same word: `SalesOrder`
+  and `PurchaseOrder` are not both called `Order` (ARCH-12). Splitting one word into two terms
+  happens in `GLOSSARY.md`, through `domain-modeling`; this file then names each.
+- **Before naming anything new, open `GLOSSARY.md`, then `NAMING.md`.** Term and row exist → use
+  the spelling. Term exists, row missing → add the row. Term missing → resolve it with
+  `domain-modeling` first, then add the row. Either way, in the same commit as the code that uses
+  it, not later.
+- By default, do not use abbreviations that are not in `NAMING.md`, however obvious they seem.
 
 ---
 
@@ -67,7 +86,7 @@ Keep one glossary at `docs/glossary.md` as the single source. Build it with this
 
 | Object | Pattern | Example | Avoid |
 |---|---|---|---|
-| Table | Singular PascalCase, from the glossary | `GoodsReceipt`, `GoodsReceiptItem` | `tbl_gr`, `GRs`, `GoodsReceipts` |
+| Table | Singular PascalCase, the term's row in `NAMING.md` | `GoodsReceipt`, `GoodsReceiptItem` | `tbl_gr`, `GRs`, `GoodsReceipts` |
 | Column | PascalCase, full meaning | `ReceivedQuantity` | `Qty1`, `Field3`, `Flag` |
 | Foreign key column | `<referenced table>Id` | `WarehouseId` | `WH`, `RefId`, `Code2` |
 | Stored procedure | `<Domain>_<Verb><Object>` | `Inventory_CreateGoodsReceipt` | `sp_Save`, `usp_Data1`, `..._New_Final` |
@@ -170,7 +189,7 @@ Organise by **domain**, not by technical type.
 | Function names state every side effect | A lying name is a bug waiting to happen | `getUser` must not write logs or change state (CODE-08) |
 | Names state scope, not just type | The same word in different contexts is where SSOT breaks | `SalesOrderRow`, not `Row` |
 | Avoid `data`, `info`, `temp`, `handle`, `manager`, `helper` | None of them says anything | Name it for what it really is |
-| Names come from the glossary | Prevents synonyms that become duplicates | See section 1 |
+| Names come from `NAMING.md` | Prevents synonyms that become duplicates | See section 1 |
 
 **Name length should scale with scope.** A variable that lives three lines can be short; one exported
 across the system should be long and clear.
@@ -182,9 +201,9 @@ than renaming a variable, so agree on them before creating the first one.
 
 | Object | Pattern | Example | Avoid |
 |---|---|---|---|
-| Databases other than SQL Server | One case convention for the whole database, the one native to it; words still from the glossary | PostgreSQL: `goods_receipt`, `received_quantity` | Two conventions in one database |
-| API paths | Plural nouns from the glossary, lowercase with hyphens; actions beyond plain read/write as a trailing verb | `/goods-receipts/{id}` · `/goods-receipts/{id}/confirm` | `/getData`, `/gr2`, raw table names (`API-18`) |
-| API fields | One convention for the whole API, same word as the glossary | `receivedQuantity` on every endpoint | `qty` in one place, `quantity` in another (`API-13`) |
+| Databases other than SQL Server | One case convention for the whole database, the one native to it; words still from `NAMING.md` | PostgreSQL: `goods_receipt`, `received_quantity` | Two conventions in one database |
+| API paths | Plural nouns from `NAMING.md`, lowercase with hyphens; actions beyond plain read/write as a trailing verb | `/goods-receipts/{id}` · `/goods-receipts/{id}/confirm` | `/getData`, `/gr2`, raw table names (`API-18`) |
+| API fields | One convention for the whole API, same word as `NAMING.md` | `receivedQuantity` on every endpoint | `qty` in one place, `quantity` in another (`API-13`) |
 | Error codes | Upper case, naming what is wrong, stable for the API's lifetime | `STOCK_INSUFFICIENT` | Localized message text as the discriminator (`API-05`) |
 | Events and queue topics | `<domain>.<entity>.<what happened>`, past tense | `inventory.goods-receipt.confirmed` | Imperative names (`confirm-receipt`) or the consumer's name |
 | Config keys and environment variables | Upper case, system prefix, unit stated | `WMS_DB_TIMEOUT_SECONDS` | `TIMEOUT`, `URL2` |
@@ -194,7 +213,7 @@ than renaming a variable, so agree on them before creating the first one.
 
 - Names that have left the system (paths, fields, error codes, event names) cannot change without a
   coexistence period (`API-02`).
-- Abbreviations only from the glossary, as everywhere in this file.
+- Abbreviations only from `NAMING.md`, as everywhere in this file.
 
 ### Types
 

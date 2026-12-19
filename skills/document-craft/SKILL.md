@@ -198,7 +198,7 @@ Check on every image:
 ### 10. Proofread like a proofreader
 
 - Read every fixed word on the template: spelling, punctuation, titles, organisation name, tax ID.
-- The same term is used the same way throughout and matches `docs/glossary.md` (`conventions`).
+- The same term is used the same way throughout and matches `GLOSSARY.md` (`domain-modeling`).
 - Add up the totals by hand for one copy and compare with what the document shows.
 - Lay it beside the existing document from step 2. Every item the old one has, the new one has, or
   there is an explanation why not.

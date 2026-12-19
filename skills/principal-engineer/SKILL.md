@@ -2,17 +2,17 @@
 name: principal-engineer
 description: >
   Steers engineering work before the first edit. A router, not a catalog: picks the lane
-  (trivial, fast lane, full Impact Map), names the lenses needed, and asks when business behaviour
-  is unclear, with a draft marking its assumptions. Holds the Overrides policy. Load for any
+  (trivial, fast lane, full Impact Map) and how much to search, names the lenses, and asks
+  when business behaviour is unclear. Holds the Overrides and Solo-or-team policies. Load for any
   behaviour change.
 license: MIT
 ---
 
 # principal-engineer — finish the thinking before the first line
 
-A system with one maintainer keeps its memory **in files, not in a team**. Everything this skill
-asks you to write is not big-company ceremony. It is a note to yourself three months from now, and
-to the next agent, which starts with no context at all.
+Project memory lives **in files, not in heads**. Everything this skill asks you to write is a note
+to the next reader: you in three months, a teammate, or the next agent, which starts with no
+context at all.
 
 Skipping a step here does not make the work "a little slower". It makes the change **incomplete**,
 and chasing the missing parts later costs several times more.
@@ -21,8 +21,8 @@ and chasing the missing parts later costs several times more.
 
 ## Overrides
 
-This is the canonical policy. Every other skill in this pack points here instead of restating it.
-The skills set **defaults**. The person in charge decides.
+The canonical policy; other skills point here instead of restating it. The skills set
+**defaults**. The person in charge decides.
 
 ### Explicit instructions win
 
@@ -44,9 +44,8 @@ why in the report.
 
 ### Ceremony scales with the task
 
-A typo, a doc fix or a one-line change with no behaviour change needs no Impact Map, no Ask Gate and
-no report template. The full process is for work that changes behaviour, touches data, or is hard to
-reverse. See [Pick the lane](#pick-the-lane).
+A trivial change needs no Impact Map, no Ask Gate and no report template. The full process is for
+work that changes behaviour, touches data, or is hard to reverse ([Pick the lane](#pick-the-lane)).
 
 ### Hard stops
 
@@ -56,20 +55,47 @@ user can override.
 
 ---
 
+## Solo or team
+
+The quality bar is the same; what changes is coordination. This is the canonical text; other skills
+point here and add only what differs for them. Both modes are defaults: the user can name the mode
+or waive any row ([Overrides](#overrides)).
+
+**Detect the mode once per session.** The user's word wins ("my team", "I work alone"). Otherwise
+read the repo: a `CODEOWNERS` file, more than one human committer in the last 90 days
+(`git shortlog -sne --since=90.days`, bots excluded), a PR template, branch protection, or open PRs
+from others (`gh pr list`) → **team**. One committer and none of those → **solo**. When signals
+conflict, act as team for anything shared (the main branch, production, other people's code) and
+solo for the rest. In the full lane, name the mode next to the lane in your first line.
+
+| | Solo — future-you is the teammate | Team |
+|---|---|---|
+| Review | Self-review with `proof`; for a risky change add a fresh-context second review (a subagent that sees only the diff, per `peer-review`). CI is the second pair of eyes | One concern per PR, sized and written for the reviewer (`peer-review`) |
+| Decisions | Yours. Record only the hard-to-reverse ones (ADR, per `domain-modeling`) | The area's owner decides (`CODEOWNERS`); shared conventions beat personal taste |
+| Before starting | — | Check open PRs, issues and branches for the same work; claim it where the team does |
+| Others' code | — | Do not reformat or refactor it in passing |
+| Irreversible action | Re-read it once, with a pause, before running it | — |
+| Handoff | A short note for the next session | Written for someone with none of your context |
+| PR ceremony | None unless the user wants it | The team's |
+
+`—` means nothing beyond the rest of this skill.
+
+---
+
 ## Pick the lane
 
 Decide the lane before anything else. Say which lane you picked in the first line of your answer.
+Each lane starts with its own amount of search; stop as soon as the answer is found.
 
-| Lane | When | What you do |
-|---|---|---|
-| **Trivial** | Typo, comment, docs, formatting, a rename inside one file, a one-line change that alters no behaviour | Do it. Read your own diff (`proof` step 4). Nothing else. |
-| **Fast lane** | Behaviour changes, but every question in the table below is "no" | Three-line mini map in the commit message, then work. |
-| **Full** | Any fast-lane answer is "yes" or "not sure" | Full Impact Map before editing. |
+| Lane | When | Search first | What you do |
+|---|---|---|---|
+| **Trivial** | Typo, comment, docs, formatting, a rename inside one file, a one-line change that alters no behaviour | None | Do it. Read your own diff (`proof` step 4). Nothing else. |
+| **Fast lane** | Behaviour changes, but every question in the table below is "no" | A quick grep for an existing implementation (AI-01) | Three-line mini map in the commit message, then work. |
+| **Full** | Any fast-lane answer is "yes" or "not sure" | `search-first`; in team mode also open PRs, issues and branches, for duplicate work | Full Impact Map before editing. |
 
 ### Fast lane — the default for small work
 
-If you can answer "no" to every question here, you do not need an Impact Map file; use the
-three-line mini map instead. One "yes" or "not sure" puts the task in the full lane.
+One "yes" or "not sure" here puts the task in the full lane.
 
 | # | Question | Check |
 |---|---|---|
@@ -88,7 +114,7 @@ is charged — counts as "yes" for question 1.
 **The mini map** goes in the commit message, because chat disappears and git history stays:
 
     WHAT:    <what changes, one sentence a user would understand>
-    CALLERS: <what you searched for, which callers you found>
+    CALLERS: <what you searched for (existing implementation, callers), what you found>
     TEST:    <the command you ran that shows it works>
 
 **First line of the answer** names the lane, e.g. `Fast lane: "no" to all eight`. The owner can
@@ -99,16 +125,15 @@ code outside the module you planned to touch. Stop editing, say in the first lin
 moved you out, and do the full Impact Map before continuing.
 
 The fast lane skips only the Impact Map file. ponytail, the nohell core rules, the `proof` checks and
-the one-concern-per-PR rule still apply. The close-out report keeps its full shape; write "none" on
-lines with nothing to say instead of deleting them.
+the one-concern-per-PR rule still apply. The close-out report keeps its full shape except the
+full-lane `Searched:` line; write "none" on lines with nothing to say instead of deleting them.
 
 ---
 
 ## Impact Map — the default before any behaviour change
 
 In the full lane, answer these 13 fields before editing anything that changes behaviour. If you
-cannot answer one, by default **it is not time to write code yet — investigate first.** (The user can
-waive this; see [Overrides](#overrides).)
+cannot answer one, by default **it is not time to write code yet — investigate first.**
 
 | # | Field | Question | If you cannot answer |
 |---|---|---|---|
@@ -202,6 +227,7 @@ prefixes in `nohell/HELL-CATALOG.md`.
 
 | Task | Lens order |
 |---|---|
+| Build something new · add a dependency | **search-first** (cheapest source first, stop when found, one-line record) → ponytail → AI-17 (a new dependency needs approval) |
 | Add/change a feature that **writes data** | Impact Map → business-rules → ponytail → nohell core → API → CODE → TXN → DATA → SSOT → OBS → TEST |
 | Build or change a **screen / component** | **ui-composition** (survey what exists → page layout → piece contracts → state table → look at it for real) → FE → ARCH-21 → business-rules (if the screen calculates or decides anything) |
 | Change a **read-only** screen/report | ponytail → FE → PERF → TIME (if dates/money) → ARCH-21 (buttons use the same rule as the command) |
@@ -213,6 +239,7 @@ prefixes in `nohell/HELL-CATALOG.md`.
 | Add a new module · unsure where code belongs · split something that grew too big | **architecture** (follow the existing structure first → dependency direction → contracts at the edges → ADR) → ARCH → SSOT → ponytail |
 | **Keep the project one shape**: a new module of an existing kind · modules of the same kind drifting apart in layout, names or layers · adding a scaffold or a check that new modules match | **repo-blueprint** (one scaffold per module kind, a machine check that a new module matches) → **architecture** (layers and dependency direction inside the module) → conventions → ARCH |
 | Write or change tests · red test · red CI | **test-integrity** (wrong test or wrong code, decided from the requirement) → TEST → business-rules (which rule the expected value comes from) |
+| Review a PR · prepare yours for review | **peer-review** → proof (your own change) → the categories the diff touches |
 | Integrate an external system (SAP/API/webhook) | INT → API → ERR → TXN (idempotency) → OBS → SEC |
 | Batch job / scheduler | JOB → TXN → TIME (cutoff) → OBS → ERR |
 | Schema change / migration | **data-migration** (six-step plan) → Impact Map (focus on DATA + HISTORY) → DATA → SHIP-05..07 → SSOT-13 → TEST |
@@ -221,6 +248,8 @@ prefixes in `nohell/HELL-CATALOG.md`.
 | Reports / exports | **document-craft** (if people read or print the output) → FILE → TIME → PERF → SEC-14 (masking) → business-rules (numbers come from the same source as the screen) |
 | Take over a repo or someone else's work · unfinished work · buggy work · messy structure | **takeover** (make it run → inventory → safety net → decide part by part → merge duplicates → restructure) → archaeology → SSOT (cycle C) → LEG → repo-blueprint |
 | Start a new project or system | **kickoff** (interview → business rules → options → walking skeleton → repo layout → hand-over) |
+| Plan or design still fuzzy · the user says "grill me" | **grill-with-docs** (runs `grilling` + `domain-modeling`) |
+| Domain terms unclear or used two ways | **domain-modeling** (glossary, ADRs) → conventions (term → code name) |
 | A feature with no known user · write user stories · order a backlog · plan or review a sprint | **product-context** (source labels on user data → persona → acceptance criteria → iterations) → business-rules (if money, stock, permissions or status) |
 | Lay out or restructure a repo · agents get lost or ask the same thing again · instruction file too long | **repo-blueprint** → conventions → architecture (inside the code folders) |
 | Set up CI/CD · deploy · release · write a runbook | **delivery** → SHIP → CFG → OBS → data-migration (if there is a migration) |
@@ -229,8 +258,9 @@ prefixes in `nohell/HELL-CATALOG.md`.
 | "Why does the system work like this?" | archaeology only; by default no code edits in that round |
 | Health check of the whole repo | `/nohell-dig` (dig history) → `detect-sqlserver.sql` (SQL Server shops only) |
 
-**Lenses on every non-trivial task, without choosing:** ponytail (does it need writing at all) · the
-12 nohell core rules · Ask Gate · Impact Map or the fast-lane mini map · proof (before saying done).
+**Lenses on every non-trivial task, without choosing:** the lane's search · ponytail (does it need
+writing at all) · the 12 nohell core rules · Ask Gate · Impact Map or the fast-lane mini map · proof
+(before saying done).
 
 **Before opening the catalog for the first time in a project, answer these four and write them
 down.** Every catalog entry has an `Applies to` column; filtering once up front is cheaper than
@@ -255,10 +285,8 @@ When you hit one of these, the default is to involve the owner. What you choose 
 **The default is draft, then ask.** If this round only edits files in the working tree and nothing
 has run against real data, build a draft on the answer you believe is right and ask at the end of
 the same reply. A wrong draft is deleted with one command; a round-trip the owner spends answering
-before seeing anything cannot be given back.
-
-If the user has explicitly told you to proceed on a point in this table, do so (see
-[Overrides](#overrides)).
+before seeing anything cannot be given back. An explicit instruction to proceed on any point below
+wins ([Overrides](#overrides)).
 
 | # | What you find | What to do by default |
 |---|---|---|
@@ -280,7 +308,7 @@ If the user has explicitly told you to proceed on a point in this table, do so (
 - you cannot yet answer the Impact Map's WHAT field, i.e. you do not know what to draft
 
 If the user explicitly told you to take that action ("deploy it", "run the migration", "push"),
-take it. For a P1-class action, state the risk once in one sentence, then proceed.
+take it, with at most one risk line ([Overrides](#overrides)).
 
 **A draft you send has all four of these.** Missing one means you guessed and shipped:
 
@@ -291,9 +319,6 @@ take it. For a P1-class action, state the risk once in one sentence, then procee
 3. The questions are at the end, in the Ask Gate format, and say which part of the draft changes if
    the answer is "no".
 4. The close-out report follows the template below, and its "Assumed" line is not empty.
-
-One question is cheaper than two hours in the wrong direction, and a fully marked draft gives the
-owner both the question and the work in one round.
 
 ---
 
@@ -321,6 +346,7 @@ Proof:         <commands run and real results seen, not "tests pass">
 Breakage shows in: <which log/metric>
 Rollback:      <command/steps>
 Not done:      <what is left + which ledger line>
+Searched:      <full lane only: what was searched, one line>
 Skipped:       <defaults skipped and who decided, or "none">
 ```
 

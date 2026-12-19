@@ -4,8 +4,9 @@ description: >
   How to lay out a repo so people and agents can work in it without asking each other: a clear
   folder structure, an AGENTS.md that is a short map, layers of context docs loaded per task to
   save tokens (index, glossary, ARCHITECTURE, specs, ADRs, runbooks), checks that stop docs from
-  rotting, one scaffold so every module of a kind has the same shape, and the human seams (README,
-  CODEOWNERS, PR template). Load it when starting a new repo, when an agent working in an existing
+  rotting, one scaffold so every module of a kind has the same shape, and the human seams sized to a
+  solo developer or a team (README, handoff note, CODEOWNERS, PR template). Load it when starting a
+  new repo, when a second person joins a solo repo, when an agent working in an existing
   repo gets lost or asks the same questions again, or when AGENTS.md/CLAUDE.md has grown too long
   for anyone to read.
 license: MIT
@@ -14,6 +15,7 @@ license: MIT
 # repo-blueprint — a repo a new session can pick up and work in
 
 See principal-engineer § Overrides.
+See principal-engineer § Solo or team.
 
 An agent has no memory across sessions. Each round it knows only what the repo tells it. Knowledge
 in a chat, in someone's head or in documents outside the repo does not exist for it, and it guesses
@@ -44,7 +46,7 @@ needs is loaded into context.**
 | Kind | Answers | Rule | Examples |
 |---|---|---|---|
 | **Register** | What is it like now? | Always true; edited in the same commit as the code that changes it | `AGENTS.md` / `ARCHITECTURE.md` / glossary / context / runbook |
-| **Record** | What was decided then, and why? | Dated; never edited later to match the present; a change of mind is a new record that names the one it supersedes | ADR / Impact Map / kickoff output / archaeology output |
+| **Record** | What was decided then, and why? | Dated; never edited later to match the present; a change of mind is a new record that names the one it supersedes (ADRs: as `domain-modeling` says) | ADR / Impact Map / kickoff output / archaeology output |
 
 An agent must know which kind it is reading. A register can be trusted as current; a record only
 as true on the day it was written. Folders keep the two kinds apart.
@@ -57,9 +59,10 @@ README.md              ← register / for people: what this is, how to run it wi
 ARCHITECTURE.md        ← register / one page: domains, layers, who may call whom
 CONSOLIDATIONS.yaml    ← register / open C cycles (nohell)
 CHANGELOG.md           ← record / what changed in each release
+GLOSSARY.md            ← register / domain terms, no implementation details (domain-modeling)
+HANDOFF.md             ← register / where unfinished work stands; deleted when it lands (step 6)
 docs/
 ├── index.md           ← register / table of contents, one line per file (step 4)
-├── glossary.md        ← register / business terms and names in code (conventions)
 ├── context/           ← register / long-lived knowledge, one file per topic
 │                         system overview / business rules / data model / connected systems
 ├── product/           ← register / problem, users, journeys, metrics, backlog (product-context)
@@ -68,7 +71,7 @@ docs/
 ├── runbooks/          ← register / deploy, roll back, handle incidents (delivery)
 ├── references/        ← register / condensed docs of external libraries an agent can read
 ├── generated/         ← produced from the real thing by a script, never hand-edited: schema / endpoint list
-├── adr/               ← record / hard-to-reverse decisions, numbered
+├── adr/               ← record / hard-to-reverse decisions; when and how per domain-modeling
 ├── impact/            ← record / Impact Map per task (principal-engineer)
 ├── kickoff/           ← record / output of phases 0-2 (kickoff)
 └── archaeology/       ← record / findings about existing code (archaeology)
@@ -101,6 +104,7 @@ lines, and stay under two hundred.
 □ A routing table: "for this kind of work, read this file first"
 □ Rules that had to be repeated more than twice, and business rules not visible from the code
 □ How to prove the work is done (point to proof)
+□ Where unfinished work is recorded (HANDOFF.md, or the team's tracker), read before starting
 □ What needs human approval (production deploy / migration / new dependency)
 □ Folders not worth reading (build output / vendored code / generated files)
 ```
@@ -179,25 +183,40 @@ register that nothing compares against reality drifts from reality without anyon
 | Module shape | The one-shape check per `architecture` § One shape for the whole project |
 | context / glossary / runbook | Edited in the same commit as the code, with an owner named in the file |
 
-- The PR template asks one question: which register does this change make untrue?
+- The PR template (team) or your pre-commit check (solo) asks one question: which register does
+  this change make untrue?
 - Schedule a periodic doc sweep (every release or every month): an agent compares registers with the
   real code and opens a PR fixing only what differs.
 - A register nobody can keep true should be deleted; let the agent read the code instead.
 
-### 6. The human seams
+### 6. The human seams, sized to solo or team
 
-A repo where agents work well must still be one where people can review work quickly.
+A repo where agents work well must still be one where people can review work quickly. Add a team
+seam when there is a second person to serve it, not before.
+
+| Seam | Solo | Team |
+|---|---|---|
+| `AGENTS.md` | Commands, folder map, routing table; nothing about process | Adds who owns which area and what needs whose approval |
+| Decisions | `docs/adr/` starts with the first hard-to-reverse decision, not as an empty folder; bar and format in `domain-modeling` | Same bar; an ADR in an owned area is accepted by that area's owner |
+| Resuming work | `HANDOFF.md`: one file, rewritten (not appended) at the end of each session, deleted when the work lands | The handoff goes on the PR or issue that tracks the work, where the next person looks; no shared root file for several people to overwrite |
+| Ownership | Not needed | `CODEOWNERS` or equivalent says who owns which part (`TEAM-16`) |
+| Getting a change in | `scripts/check` green before push, CI on every push; no PR template or branch protection needed | PR template: what / Impact Map link / proof evidence block / registers edited. Main protected: PRs only, green CI, an owner's approval |
+| Definition of done | `proof`'s evidence block | One written definition of done that reviewers and CI check, in `CONTRIBUTING.md` or `AGENTS.md` (`TEAM-04`) |
+| Newcomers | README | README plus `CONTRIBUTING.md`: setup, branch and commit naming, how work is claimed, what a reviewer expects |
+
+The handoff's content (state, verified versus assumed, open questions, how to run, risks) is in
+`takeover` § Handoffs. When an iteration file exists (`product-context`), its latest log entry is the
+handoff; do not keep a second copy.
+
+Both modes:
 
 ```
 □ README gets a newcomer to "it runs and I changed something" on day one          TEAM-09
-□ CODEOWNERS or equivalent says who owns which part                                TEAM-16
-□ PR template has: what / Impact Map link / proof evidence block / registers edited
-□ PRs small enough to read in one sitting, one topic each; restructuring separate
-  from new behaviour                                                               SHIP-09 LEG-06
-□ Main branch protected: only via PRs with green CI
+□ Changes small enough to read in one sitting, one topic each; restructuring
+  separate from new behaviour                                                      SHIP-09 LEG-06
 □ What needs human approval is enforced by permissions, not by text in AGENTS.md   AI-02
 □ Agent work is labelled in commits                                                AI-11
-□ Several agents at once: separate worktrees and separate file scopes              AI-15
+□ Several agents at once, solo included: separate worktrees and file scopes        AI-15
 ```
 
 ### 7. Apply this to an existing repo
@@ -208,12 +227,13 @@ inherited repo goes through `takeover` first; this step is item 8 there.
 1. `AGENTS.md` with commands that actually run and a folder map.
 2. `scripts/` wrapping build, test and lint, called by CI.
 3. A one-page `ARCHITECTURE.md` from `architecture` step 1.
-4. `docs/glossary.md`, starting with the terms that have been misread before.
+4. `GLOSSARY.md` (`domain-modeling`), starting with the terms that have been misread before.
 5. `docs/index.md` and the first `context/` file, when the same question is asked a second time
    (`TEAM-02`).
 6. The step 5 guards, one at a time, for the registers that exist.
 7. One module shape per kind, when modules of one kind have drifted apart (`architecture` § One
    shape for the whole project).
+8. Step 6's team column, when a second regular contributor arrives.
 
 For scattered existing docs, decide file by file: still true → move into the structure and list in
 the index / no longer true → delete / unknown → run `archaeology` before trusting it.
@@ -228,6 +248,7 @@ the index / no longer true → delete / unknown → run `archaeology` before tru
 3. **A `docs/index.md`** covering every register.
 4. **The rot guards** added to CI, and the list of registers that still have none.
 5. **The line count of `AGENTS.md`** as a baseline.
+6. **The step 6 seams** for the mode in use, solo or team.
 
 Test it for real: open a new session without this conversation, give it one small task, and see
 what it has to ask. Every question is a hole in the map.
@@ -240,7 +261,9 @@ what it has to ask. Every question is a hole in the map.
 |---|---|
 | How to split inside `src/`; one module shape and its scaffold | `architecture` |
 | Starting a new project end to end | `kickoff` (this skill is phase 4) |
-| Terms and naming | `conventions` |
+| The glossary and ADRs: when to write, format | `domain-modeling` |
+| Names in code taken from glossary terms | `conventions` |
+| Writing and receiving a handoff | `takeover` § Handoffs |
 | User data, backlog and per-iteration files | `product-context` |
 | Runbooks and pipeline | `delivery` |
 | Sources for this approach (a ~100-line map / the repo as primary source / doc sweeps) | `docs/industry-practices.md` in the source repo |

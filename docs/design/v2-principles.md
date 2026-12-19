@@ -185,7 +185,7 @@ identifiers without redefining the terms).
 
 ### 7.4 New: code review
 
-A new process skill `skills/code-review/`: reviewing someone else's change, preparing your own change
+A new process skill `skills/peer-review/`: reviewing someone else's change, preparing your own change
 for review, and receiving review — in team mode; and the solo equivalent (a fresh-context second
-review). `proof` keeps checking your own work; `code-review` owns reviewing others' work and the PR
+review). `proof` keeps checking your own work; `peer-review` owns reviewing others' work and the PR
 itself. Neither restates the other.

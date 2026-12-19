@@ -15,20 +15,30 @@ human could. This pack is not another wall of rules. It is an **order of thinkin
 ```
 work arrives
    ↓
-principal-engineer   pick a lane: trivial / fast / full — small work stays small
+principal-engineer   pick a lane: trivial / fast / full — small work stays small; solo or team?
    ↓
-impact map + ask gate  what does this touch, and what do I still not know?
+search-first         does this already exist — in the repo, the deps, the docs, open source?
+   ↓
+impact map + ask gate  what does this touch, and what do I still not know?  (grill-with-docs when the plan is fuzzy)
    ↓
 router               which lenses this kind of work needs (performance, data, security, UI…)
    ↓
 nohell               will writing it this way turn into hell later?
    ↓
 proof                run it for real, read your own diff, delete what was replaced
+   ↓
+peer-review          a reviewer-ready PR (team) or a fresh-context second review (solo)
 ```
 
 **You stay in charge.** Every step is a default. Say "skip the impact map", "just do it" or "I know the risk" and the agent
 complies. If the shortcut risks data loss, money or security, it says so in one sentence, once, and carries on. Details in
 [`principal-engineer` § Overrides](skills/principal-engineer/SKILL.md).
+
+**Solo or team, it adapts.** The quality bar is the same; the coordination is not. Working alone, future-you is the
+teammate: decisions get written down only when they are hard to reverse, risky changes get a fresh-context second
+review, and there is no PR ceremony unless you want it. In a team it sizes changes for review, checks open PRs before
+starting, respects `CODEOWNERS` and writes handoffs for someone with none of your context. It reads the mode from the
+repo, or from you. Details in [`principal-engineer` § Solo or team](skills/principal-engineer/SKILL.md).
 
 ## Quick start
 
@@ -42,13 +52,13 @@ For teams, **pin a release** so the rules don't change under you mid-sprint (see
 
 ```sh
 # npx skills — pinned to a tag, writes skills-lock.json with a content hash
-npx skills add "https://github.com/fonewspyy/senior-engineer-skills.git#v2.0.0" --skill '*'
+npx skills add "https://github.com/fonewspyy/senior-engineer-skills.git#v2.1.0" --skill '*'
 
 # GitHub CLI v2.90.0+ (run `gh auth login` first — one API call per skill)
-gh skill install fonewspyy/senior-engineer-skills --all --pin v2.0.0
+gh skill install fonewspyy/senior-engineer-skills --all --pin v2.1.0
 
 # or clone and copy
-git clone --branch v2.0.0 --depth 1 https://github.com/fonewspyy/senior-engineer-skills.git
+git clone --branch v2.1.0 --depth 1 https://github.com/fonewspyy/senior-engineer-skills.git
 cp -r senior-engineer-skills/skills/* ~/.claude/skills/     # every project
 cp -r senior-engineer-skills/skills/* .claude/skills/       # this project only
 ```
@@ -62,6 +72,9 @@ of the [Agent Skills](https://agentskills.io) spec, so other agents that read th
 |---|---|---|
 | **principal-engineer** | What will this touch, and what do I still not know? Which lenses apply? | Every task — the entry point |
 | **nohell** | Will writing it this way turn into hell? | Every task (~4k tokens) |
+| **search-first** | Does this already exist — in the repo, its history, the installed deps, the official docs for this exact version, open source, or another skill? | Before writing something new, adding a dependency, or trusting memory of an API |
+| **peer-review** | Is this change right, and is it ready for someone else to review? | Reviewing a PR, preparing one, answering review comments, a solo second review |
+| **grill-with-docs** | Is the plan really clear? Interviews you round by round and writes the glossary and ADRs as decisions land | A fuzzy plan or design, or "grill me" — runs `grilling` + `domain-modeling` |
 | **performance** | How big is `n`, what is the Big-O budget of each operation a user waits on, and which data structure meets it? | Hot paths, large data, loops over data, query design |
 | **architecture** | Where does this code belong, who may call whom — and does every module of one kind have the same shape? | New modules, splitting something overgrown, project structure |
 | **system-design** | What shape should the whole system have at its real size, and is there evidence for this complexity? | New systems, a proposal to add a cache, queue, service or layer |
@@ -82,6 +95,7 @@ of the [Agent Skills](https://agentskills.io) spec, so other agents that read th
 | **product-context** | Who is this for, and how will we know it worked? | Unclear users, user stories, sprint planning |
 | **takeover** | What state is inherited work in, and what do we keep, repair or replace? | Inheriting a repo or someone's unfinished work |
 | **nohell-dig** | Which hells actually hurt this repo before? (`/nohell-dig`) | On demand: mines git history |
+| **grilling** · **domain-modeling** | The interview engine, and the owner of `GLOSSARY.md` and the ADR format | Called by `grill-with-docs`, or directly — vendored from [mattpocock/skills](https://github.com/mattpocock/skills) (MIT) |
 | **humanizer** | Does this text sound like a person wrote it? | Editing prose — vendored from [blader/humanizer](https://github.com/blader/humanizer) (MIT) |
 
 ## The catalog
@@ -146,7 +160,7 @@ certification claim) and [`tooling-2026.md`](docs/tooling-2026.md).
 | ponytail | reduces what the agent *builds* — nohell governs shape, ponytail governs volume |
 | caveman | reduces what the agent *says* |
 | impeccable | UI look and taste — `ui-composition` covers structure and states |
-| interview-me | one-question-at-a-time interviews — `kickoff` calls it when installed |
+| interview-me | one-question-at-a-time interviews — an alternative to the bundled `grilling` in `kickoff` |
 
 ## Contributing
 
@@ -164,4 +178,5 @@ If this pack saved you from a bad merge, a ⭐ helps other engineers find it.
 
 ## License
 
-[MIT](LICENSE). `skills/humanizer/` is © Siqi Chen, MIT — see [its upstream note](skills/humanizer/UPSTREAM.md).
+[MIT](LICENSE). Vendored, unchanged except where their `UPSTREAM.md` says so: `skills/humanizer/` © Siqi Chen (MIT);
+`skills/grill-with-docs/`, `skills/grilling/`, `skills/domain-modeling/` © Matt Pocock (MIT).

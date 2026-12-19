@@ -2,9 +2,9 @@
 name: kickoff
 description: >
   Load when starting a new project, a large feature, or a system from nothing. The agent leads step
-  by step and asks before building: interview (/interview-me if installed), find the business
-  rules, propose options including open-source to reuse, then lay out the repo and the delivery
-  path. Covers what a solo builder forgets to ask.
+  by step and asks before building: interview (grill-with-docs), find the business rules, search
+  what exists and propose options including open source, then lay out the repo and the delivery
+  path. Covers what a builder forgets to ask.
 license: MIT
 ---
 
@@ -27,12 +27,21 @@ See principal-engineer § Overrides.
 2. **No code in the first two phases** by default. Phases 0–1 are fact-finding only.
 3. **Ask in batches, not one at a time** — at most 7 per round — and every question **proposes the
    answer you believe is right**, so the reply can be "yes/no".
-4. **Always say which phase you are in and how many are left.** A solo builder then feels in control.
+4. **Always say which phase you are in and how many are left.** The person then feels in control.
 5. **Every phase ends in a file**, not a chat message. Chat disappears; files stay.
 6. **Pause when an important answer is missing.** By default do not guess on money, stock,
    permissions or historical data.
 
 The user can skip any of these; see [When the user skips steps](#when-the-user-skips-steps).
+
+## Solo or team
+
+See principal-engineer § Solo or team. What differs in this mode:
+
+| | Solo | Team |
+|---|---|---|
+| Who settles scope and options | The user, in the same round. Record the decision in `docs/kickoff/` (an ADR if hard to reverse) and move on; no sign-off step | Name who signs off scope (phase 0) and the chosen option (phase 2), and get both before phase 3 |
+| Who is interviewed | The user | The requester and the people who run the process today; label each answer with who gave it |
 
 ## Where this sits in the whole lifecycle
 
@@ -41,10 +50,10 @@ has its own skills. This table says where you are and what to open next.
 
 | SDLC stage | Where | What you need before moving on |
 |---|---|---|
-| Requirements | Phases 0–1 of this file · `product-context` · `business-rules` | `docs/kickoff/00-understanding.md` · `01-business-rules.md` · `docs/product/brief.md` |
-| Design | Phase 2 of this file · `system-design` · `architecture` · `repo-blueprint` · `performance` (for hot paths) | Chosen option + ADR · repo layout |
+| Requirements | Phases 0–1 of this file · `grill-with-docs` · `product-context` · `business-rules` | `docs/kickoff/00-understanding.md` · `01-business-rules.md` · `docs/product/brief.md` |
+| Design | Phase 2 of this file · `search-first` · `system-design` · `architecture` · `repo-blueprint` · `performance` (for hot paths) | Chosen option + ADR · repo layout |
 | Build | Phase 3 of this file, then every task through `principal-engineer` | A thin slice that runs end to end |
-| Verify | `test-integrity` · `proof` | Evidence at the level the work needs |
+| Verify | `test-integrity` · `proof` · `peer-review` | Evidence at the level the work needs |
 | Deploy | `delivery` | Pipeline · rollback steps · deployment record |
 | Maintain | `archaeology` · `/nohell-dig` · cycle C in `nohell` | Old code deleted · bugs with regression tests |
 
@@ -62,12 +71,16 @@ What people ask for and what they need often differ. They ask for a "dashboard" 
 word people use to ask. If the request cannot yet answer **for whom, why, and why now**, interview
 before sending any batch of questions.
 
-- The `interview-me` skill is installed → call it (`/interview-me`) and use its result to fill the
-  table below.
-- It is not → do the same yourself: ask **one question at a time**, letting each answer shape the
-  next, and stop when you can write a one-page spec without guessing.
+- By default run [grill-with-docs](../grill-with-docs/SKILL.md), which ships in this pack: `grilling`
+  works the plan as a design tree, one round of questions at a time, each with a recommended answer;
+  `domain-modeling` writes the glossary and ADRs as terms and decisions settle. Use the result to
+  fill the table below. If only `grilling` is installed, run that.
+- Alternative: if the user prefers `interview-me` and it is installed, call it (`/interview-me`).
+- Neither is available → do the same yourself: ask **one question at a time**, letting each answer
+  shape the next, and stop when you can write a one-page spec without guessing.
 
-The two ways of asking suit different things and do not contradict default 3.
+The two ways of asking suit different things and do not contradict default 3. `grilling`'s rounds
+follow the table by construction: a round holds only questions whose prerequisites are settled.
 
 | Asking about | How | Because |
 |---|---|---|
@@ -162,42 +175,24 @@ the evidence table in `system-design` before it is proposed.
 
 ### What already exists, before what you write yourself
 
-For every piece that is not this system's own business rules, look for something ready-made first,
-in this order:
+For every piece that is not this system's own business rules, run
+[search-first](../search-first/SKILL.md) before proposing to build it. Its `Searched:` line, its
+outcome (reuse, extend, wrap, depend, build) and, for a package, its rung 5 table go in the options
+file. Writing it yourself is kept for the business rules (`CODE-22`).
 
-```
-1. Built-in features of the chosen language, framework or database      (CODE-22)
-2. What the organisation already has and uses (central login, mail sender, report store)
-3. Widely used open-source
-4. Paid ready-made services
-5. Write it yourself                                                     ← keep this for the business rules
-```
+What a new project adds to that search:
 
-Things that usually exist already and should not be hand-written: authentication and authorisation ·
-job queues and schedulers · PDF/spreadsheet generation · on-screen data tables and forms · data
-shape validation · migrations · logs and metrics · text search.
+- **Search for each of these the system needs**; they usually exist and should not be hand-written:
+  authentication and authorisation · job queues and schedulers · PDF/spreadsheet generation ·
+  on-screen data tables and forms · data shape validation · migrations · logs and metrics · text
+  search.
+- **Two more options to weigh**: what the organisation already runs (central login, mail sender,
+  report store) and paid ready-made services.
+- **One more check for a core package**: our data stays in a form we can move out.
 
-Every open-source package you propose goes through this table, and the result goes in the options
-file.
-
-| Check | Passes when | Where to look |
-|---|---|---|
-| Licence | Commercial use allowed and it does not force our source open; if unsure → ask a person | LICENSE file |
-| Maintained | Releases and issue responses within the last year | Releases page · issues |
-| Vulnerabilities | No open serious vulnerabilities | The project's advisories · dependency scanner |
-| Fit | Does what we need without forking or patching its internals | Try one real case before choosing |
-| Exit | Replaceable, because it is called through one adapter | `ARCH-17` |
-| Data | Our data stays in a form we can move out | Project docs |
-
-- Versions are pinned (`SHIP-15`), and every new dependency needs a person's approval (`AI-17`).
-- Something small you can write in a few dozen lines and fully understand does not need a
-  dependency. Every dependency is code the agent cannot see inside and the team has to keep updated.
-- Do not propose a library name from memory alone. Check the real thing first: it still exists, is
-  maintained, and does what you claim (`AI-19`).
-
-**Every decision made that is hard to reverse → a one-page ADR in `docs/adr/`** (what was decided,
-the options rejected, the reasons, and the condition for revisiting). Choosing or rejecting a core
-open-source package always counts as hard to reverse.
+**Every decision that is hard to reverse → an ADR**, in the format `domain-modeling` owns; keep its
+Considered Options, because this phase produced them. Choosing or rejecting a core open-source
+package always counts as hard to reverse.
 
 **Deliverable:** `docs/kickoff/02-options.md` + ADRs for what was chosen
 
@@ -248,7 +243,7 @@ tests, and finds the docs for the next task without asking anyone.
 
 ## When the user skips steps
 
-They will say "just start, fewer questions" — understandable; they are busy and working alone.
+They will say "just start, fewer questions" — understandable; they are busy.
 
 **Do not argue. Do this instead:**
 

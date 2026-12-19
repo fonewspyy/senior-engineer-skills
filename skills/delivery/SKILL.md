@@ -3,24 +3,26 @@ name: delivery
 description: >
   How to take work from merge to real users with a way back at every step: environments, a
   pipeline running the same commands as dev, pre-release checks, staged rollout, smoke tests and
-  watching, rollback criteria agreed in advance, post-release cleanup, and what an agent does
-  alone versus with approval. Load when setting up CI/CD, deploying or releasing, writing a
-  runbook, or letting an agent run from code to deployment.
+  watching, rollback criteria agreed in advance, post-release cleanup, what an agent does alone
+  versus with approval, and who approves and watches when you work solo or in a team. Load when
+  setting up CI/CD, deploying or releasing, writing a runbook, or letting an agent run from code to
+  deployment.
 license: MIT
 ---
 
 # delivery — from merge to users, with a way back at every step
 
 Work that is merged but not yet used has delivered no value, and work that has shipped and cannot
-be rolled back is the biggest risk in the whole cycle. This file covers the last stretch of the
-SDLC: from code landing on the main branch to confirming that users can actually use it, and
-clearing what is left over.
+be rolled back is the biggest risk in the whole cycle. This file covers the last stretch: from code
+landing on the main branch to confirming that users can actually use it, and clearing what is left
+over.
 
 An agent can do almost all of this stretch: write the pipeline, prepare the runbook, run the
 checks, deploy to staging, read the logs after release. What it does not do on its own is set by
 one rule.
 
 See principal-engineer § Overrides.
+See principal-engineer § Solo or team.
 
 ---
 
@@ -36,6 +38,16 @@ See principal-engineer § Overrides.
   Clicking through without reading is not a review (`docs/llm-reality.md` item G4).
 - If the user explicitly tells the agent to perform the action itself, the agent states the risk
   once and proceeds.
+
+### Who approves and who watches, solo or team
+
+| | Solo | Team |
+|---|---|---|
+| Approver | You. Asking for the feature is not approval to deploy it. Approve from the step 3 checklist ticked in writing, not from memory of what you built | Named per environment in the runbook; for a migration or a money, stock or permission change, someone other than the author |
+| The pause | Between staging green and production: step away, then re-read the checklist and the rollback commands before pressing. Longer (a fresh session) when a migration cannot be reversed | The approver's reading is the pause |
+| When | Only when you can watch for the whole period the runbook names; not just before you stop for the day (`SHIP-12`) | Inside the team's release window; announce start, finish and any rollback where the team will see it |
+| Rollback | You are on call, possibly tired: the runbook's commands must run without thinking | A named rollback owner for the watch period, and an escalation order (`TEAM-12`) |
+| What changed | CHANGELOG | CHANGELOG plus release notes for the people affected (support, operations, users): what changed, what to watch for |
 
 ---
 
@@ -206,8 +218,8 @@ Defaults; the user can change them (see principal-engineer § Overrides).
 | turn a flag off or switch back when a runbook criterion grants it | a rollback that touches data | report a successful release without a smoke test result |
 | prepare the version number and CHANGELOG | add a dependency or external service (`AI-17`) | move rollback criteria after release |
 
-Teams may adjust this table to their system's risk, but write the version in use into `AGENTS.md`
-and enforce it with permissions.
+Adjust this table to the system's risk, but write the version in use into `AGENTS.md` and enforce
+it with permissions.
 
 ---
 
@@ -230,7 +242,7 @@ Other steps can wait until that is green.
 environment:   <where it went> · artifact <commit>
 pre-release:   <N of M items> · failed items: <list + who accepts the risk>
 rollback:      <command> · rehearsed on staging on <date> → <result>
-approved by:   <who, when>   or   awaiting approval
+approved by:   <who, when · solo: self, after the pause>   or   awaiting approval
 after release: smoke <pass/fail> · signals watched: <list + before → after>
 leftovers:     <flags to remove + date · schema contract step · runbooks to update>
 ```
