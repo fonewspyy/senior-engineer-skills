@@ -39,8 +39,9 @@ data.
 
 ### 1. Start from the business vocabulary and events
 
-- Open `docs/glossary.md` first. Entities are the nouns the business uses; table names come from
-  there (`conventions`).
+- Open `GLOSSARY.md` first; `domain-modeling` owns it. Entities are its terms. A noun the business
+  uses that is not there yet is resolved through `domain-modeling` before it becomes a table, and
+  its table name goes in `conventions`' naming map (`NAMING.md`).
 - Walk through the real events in order: who does what, to what, when, and what changes. The
   documents and forms in actual use are the best source.
 - Separate three kinds from the start, because their rules differ:
@@ -51,8 +52,8 @@ data.
 | Transactions | Things that happened: receipts, issues, payments | Content not edited once it happened; cancelled by a new transaction |
 | Reference values | Selectable value lists: statuses, types, units | A table owns the values (`DATA-23`) |
 
-- One word that two departments use with different meanings is two entities. Name them
-  differently.
+- One word that two departments use with different meanings is two entities: two glossary terms
+  (`domain-modeling`), so two table names (`conventions`).
 
 ### 2. Name the owner of each fact
 
@@ -145,8 +146,8 @@ Ask these four questions of every table. History added later only starts on the 
 
 ### 8. Naming
 
-Follow `conventions`, both your database's naming pattern and the glossary. Three mistakes are
-common at design time:
+Follow `conventions`: your database's naming pattern, and its naming map from glossary terms to
+table names. Three mistakes are common at design time:
 
 - A column name states its unit and role: document date, delivery date and recorded date are three
   columns with three names. Never a column called just "date".
@@ -166,9 +167,9 @@ common at design time:
 □ The migration is re-runnable, and runs on an empty database up to the latest version  SHIP-05
 ```
 
-A new schema is hard to reverse. Write a one-page ADR for each decision with alternatives (key
-type, how history is kept, intentional duplication), and have someone read the migration before it
-runs outside a dev machine (`AI-18`).
+A new schema is hard to reverse. Schema decisions with real alternatives (key type, how history is
+kept, intentional duplication) usually pass `domain-modeling`'s ADR test; record them in its
+`ADR-FORMAT.md`. Have someone read the migration before it runs outside a dev machine (`AI-18`).
 
 ---
 
@@ -197,7 +198,8 @@ DB-enforced rules: <constraints> / rules the DB cannot enforce: <list + who enfo
 Real-data trial:   <how many documents / cases walked / what changed after the trial>
 ```
 
-And files: migration / relationship diagram / new terms in `docs/glossary.md` / ADR.
+And files: migration / relationship diagram / new terms in `GLOSSARY.md` (`domain-modeling`) and
+their table names in `NAMING.md` (`conventions`) / ADR.
 
 ---
 
@@ -205,7 +207,8 @@ And files: migration / relationship diagram / new terms in `docs/glossary.md` / 
 
 | Topic | Go to |
 |---|---|
-| Naming patterns for tables, columns, indexes, and the glossary | `conventions` |
+| Business terms (`GLOSSARY.md`); whether to write an ADR, and its format | `domain-modeling` |
+| Naming patterns for tables, columns and indexes; the naming map from terms to tables | `conventions` |
 | Changing the schema of a table with real data | `data-migration` |
 | Money, rounding, effective dates, status and workflow | `business-rules` |
 | Which database, how many, who can access it | `system-design` |

@@ -12,6 +12,7 @@ license: MIT
 # product-context — building what was asked is not the same as building something people use
 
 See principal-engineer § Overrides.
+See principal-engineer § Solo or team.
 
 A one-paragraph request carries only a small part of what the requester knows. The rest is in their
 head: who uses it, where, what hurts today, what counts as good enough. An agent without this fills
@@ -79,7 +80,7 @@ the register has a gap (`TEAM-02`).
 
 - For topic 8, use the nine characteristics of ISO/IEC 25010 as a checklist, per the table in
   `proof`. Pick only those this work needs numbers for.
-- Topic 9 feeds `docs/glossary.md` per `conventions`.
+- Topic 9 feeds `GLOSSARY.md` (`domain-modeling`); `conventions` gives those terms their code names.
 - Rules about money, stock, permissions and status are not in this table; follow `business-rules`.
 - Ask only where the answer would change what gets built. A bug fix does not need all ten (see
   scaling below).
@@ -155,6 +156,8 @@ Unknown: how many hours the queue may wait before the lead is alerted  (ASSUMED:
 □ real sample data is available to try
 □ dependencies on other systems or people are known
 □ small enough to finish and prove within one iteration; otherwise slice it
+□ someone who was not in the conversation could build it from the item alone: data and specs
+  linked, no "as discussed" (team: a teammate; solo: a later session)
 ```
 
 A ready item big enough to need detail is written as `docs/specs/<name>.md` per `repo-blueprint`.
@@ -186,8 +189,15 @@ not report "90% done".
 
 - An agent's time estimate is an estimate. Give a range with the unknowns, and do not let it become a
   promise on the requester's behalf (`TEAM-10`).
-- A single person working with an agent can use the same rhythm: the requester owns the order, the
-  agent builds, and the iteration file replaces the daily stand-up.
+
+The rhythm scales to who is in it:
+
+| | Solo | Team |
+|---|---|---|
+| Backlog | `docs/product/backlog.md`, one file, top is next | The team's board; `backlog.md` only points to it (see "Where to keep it") |
+| Who sets the order | You, as requester; the agent proposes with reasons | One named person (`TEAM-11`). A request from anyone else goes onto the board, not straight into the iteration |
+| Cadence | A weekly review of about fifteen minutes: what shipped, what the metric did, re-rank the top five. The iteration file replaces the stand-up | The team's planning, review and retrospective, plus refinement: items made ready (step 5) with the people who will build them, before planning |
+| Review | The requester is often the user: try it yourself on real work, not on demo data | The person who owns the order attends, so what users do reaches the order directly |
 
 ### 7. Measure after release, then update the register
 

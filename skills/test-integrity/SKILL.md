@@ -3,7 +3,8 @@ name: test-integrity
 description: >
   Makes tests trustworthy judges and says what to do when one goes red: expected values from outside
   the code, cases from named techniques, red before green, and when to fix code versus the test; by
-  default never edit a test just to go green. Load when writing or editing tests, or on red tests/CI.
+  default never edit a test just to go green. Load when writing or editing tests, on red or flaky
+  tests/CI, or when setting a flaky-test or shared-fixture policy, solo or team.
 license: MIT
 ---
 
@@ -20,6 +21,8 @@ trust**.
 See principal-engineer § Overrides. The default below holds unless the user explicitly tells you to
 change a test anyway; then do it, say once which guard you are removing if it covers a P1-class
 risk, and list the test in the report.
+
+See principal-engineer § Solo or team.
 
 ---
 
@@ -65,7 +68,7 @@ Red test
  │
  └─ 4  Passes sometimes, fails sometimes
        → a bug in the test or the code; find the cause: time · run order · shared state · network
-         do not retry until it passes (TEST-03)
+         do not retry until it passes (TEST-03); cannot fix it now → "Solo or team" below
 ```
 
 ### Conditions for changing a test
@@ -193,6 +196,28 @@ Rules that affect money, stock or permissions always get tests, regardless of th
 
 ---
 
+## Solo or team
+
+| | Solo | Team |
+|---|---|---|
+| The suite you run | A fast local suite (the unit layer) that you actually run before every commit; slower layers run in CI. A suite too slow to run gets skipped, which is the same as having none | Same, and the full suite in CI gates every merge |
+| Second reviewer | CI on a clean machine. For a test guarding money, stock or permissions, the fresh-context review checks where each expected value came from, not only the code (`TEST-13`) | The reviewer checks the source of expected values and every test file the report lists as touched |
+| A flaky test you cannot fix now | Propose deleting it, naming the rule it guarded so a deterministic test can replace it (`TEST-03`). A quarantine with nobody else to pick it up is a skip that lasts forever (`TEST-15`) | Quarantine, below |
+| Shared fixtures and builders | Yours; change them, then run the whole suite | Owned like code (`CODEOWNERS` on test-support files). Editing a shared fixture to turn your test green moves other people's goalposts: add a builder option, or change it with the owner (`TEST-10`) |
+
+**Quarantine (team).** A flaky test nobody can fix today is quarantined, never retried:
+
+- It keeps running and reporting (a tag and a separate CI job that does not block merges).
+- It carries a named person as owner, a tracking issue and a deadline (`TEST-15`). At the deadline
+  it is fixed, or deleted with the owner's agreement. The quarantine list does not grow from one
+  release to the next.
+- No automatic retries in CI: a retry hides the run in which a real race in the code showed itself.
+- A test that went red in your own work is not flaky until tree step 2 shows it also fails,
+  intermittently, on the untouched base. The agent proposes a quarantine and lists it in the output; it does not
+  quarantine a test on its own to get green.
+
+---
+
 ## Output
 
 Goes in the close-out report, after the `proof` block.
@@ -201,7 +226,7 @@ Goes in the close-out report, after the `proof` block.
 New tests:            <n> · source of expected values: <source>
 Must-reject cases:    <n>
 Existing tests touched: none   or   <file> — <requirement changed + source>
-Tests skipped/deleted:  none   or   <test> — <reason · owner · expiry date · user instruction if any>
+Tests skipped/quarantined/deleted:  none   or   <test> — <reason · owner · expiry date · user instruction if any>
 Already red:          none   or   <test> — proven on base, not touched
 ```
 

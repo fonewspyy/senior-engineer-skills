@@ -12,6 +12,9 @@ license: MIT
 
 See principal-engineer § Overrides.
 
+`search-first` comes before this skill: it is the broad, shallow pass (does it exist, was it decided,
+what is installed). This skill is the deep dig into one rule.
+
 The code you are reading only tells you **what the repo thinks the system is**, not what production
 really does. This is especially true of systems that have had hotfixes applied directly on the
 server, SPs that never went into git, and copied-and-renamed code.
@@ -53,7 +56,8 @@ on July 15 use, and if the rate changes today, does the old document change too?
 
 ### 2. Find the owner of the truth, then find every copy
 
-This is the heart of the work, and the step most often missed.
+This is the heart of the work, and the step most often missed. Find the copies by shape, not by
+name (see Rule-drift archaeology below).
 
 ### 3. Build a complete caller inventory before touching anything (SSOT-04)
 

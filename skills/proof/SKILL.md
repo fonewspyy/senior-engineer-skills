@@ -18,7 +18,8 @@ This file moves that burden back to whoever did the work: **check it yourself fi
 evidence with the work.**
 
 `principal-engineer` defines the shape of the close-out report. This file is the procedure that
-produces its "Proof" line.
+produces its "Proof" line. Reviewing someone else's change and the PR itself belong to
+`peer-review`.
 
 See principal-engineer § Overrides.
 
@@ -47,7 +48,7 @@ changes logic should reach at least `TESTED`.
 
 These levels pair with the evidence levels for *system behaviour* in `archaeology`
 (`PROD > DB > TEST > …`). That set answers "what does the existing system do"; this set answers "how
-far has the work I just did been checked".
+far has my own work been checked".
 
 ---
 
@@ -75,7 +76,7 @@ see.
 In order: build → lint/typecheck → **the whole test suite** → the changed path through the way users
 reach it.
 
-- Run the whole suite, not just the test file you just wrote. Your work may break something else.
+- Not just the test file you just wrote: your work may break something else.
 - Record three numbers **before and after**: passed · failed · skipped. A rise in "skipped" is a
   failure, not a detail (`TEST-15`).
 - New warnings this work caused are fixed or reported.
@@ -204,7 +205,7 @@ eyes.
 **Text people will read** (errors, labels, buttons, empty states, logs, commits)
 - Says what happened and what the reader can do next. "An error occurred" alone does not pass.
 - One language and one register per screen, the same word for the same thing, per
-  `docs/glossary.md` (`conventions`).
+  `GLOSSARY.md` (`domain-modeling`).
 - Spelling and spacing right; no placeholder text left (`Lorem ipsum` `test` `asdf`).
 
 **Edge values** — try them all before shipping
@@ -254,8 +255,6 @@ repo.
 | Typo fix, docs fix | 2 (build/lint only, if any) · 4 |
 | Bug fix, new feature | all six |
 | Replacing old code, refactoring | all six; step 5 is the heaviest |
-
-Step 4 (review your own diff) applies to every task.
 
 ---
 

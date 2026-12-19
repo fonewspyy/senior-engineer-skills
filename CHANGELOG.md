@@ -7,10 +7,39 @@ Entries before 2.0.0 are kept as written, in Thai; they are records, not instruc
 > changes behaviour mid-sprint with no record of why.
 >
 > ```sh
-> git clone --branch v2.0.0 --depth 1 https://github.com/fonewspyy/senior-engineer-skills.git
+> git clone --branch v2.1.0 --depth 1 https://github.com/fonewspyy/senior-engineer-skills.git
 > ```
 
 ## [Unreleased]
+
+## [2.1.0] — 2026-12-19
+
+> Better for both a solo developer and a team, and the agent searches before it builds.
+> No catalog entry, rule pattern or existing skill name changes.
+
+### Added
+
+- `principal-engineer` § **Solo or team** — how the mode is detected (your word, else repo signals such as
+  `CODEOWNERS`, several committers, a PR template, branch protection) and what changes in each; still overridable.
+  Each lane now starts with the matching amount of search, and the full-lane report gains a `Searched:` line.
+- `skills/search-first/` — search before writing or depending: the repo by name and by shape, the project's own
+  memory (docs, ADRs, glossary, issues, PRs, history), what is already installed, the official docs for the exact
+  version in the lockfile, open source judged on licence, maintenance, advisories and size, then existing skills.
+  Time-boxed, and it leaves a record. `archaeology` stays the deep dig into one rule.
+- `skills/peer-review/` — reviewing someone else's change, preparing yours for review, answering review comments,
+  agent-as-reviewer rules, and the solo equivalent (a fresh-context second review). `proof` keeps your own self-check.
+- `skills/grill-with-docs/`, `skills/grilling/`, `skills/domain-modeling/` — vendored from
+  [mattpocock/skills](https://github.com/mattpocock/skills) (MIT). `grill-with-docs` only calls the other two, so all
+  three ship together; installing it alone with `--skill grill-with-docs` leaves it without them. The only change is
+  dropping the `disable-model-invocation` frontmatter field, which is outside the Agent Skills spec.
+
+### Changed
+
+- One owner for the domain glossary (`GLOSSARY.md`) and the ADR format: `domain-modeling`. `conventions`,
+  `architecture` and `data-modeling` point there and keep only what is theirs.
+- `kickoff` interviews with `grill-with-docs` (or `interview-me`) and runs `search-first` for reuse-vs-build.
+- Solo/team differences where the decision happens in `repo-blueprint`, `delivery`, `product-context`, `takeover`
+  (writing and receiving a handoff) and `test-integrity` (flaky-test policy).
 
 ## [2.0.0] — 2026-12-19
 

@@ -26,6 +26,11 @@ proof                รันของจริง อ่าน diff ตัว�
 ถ้าทางลัดนั้นเสี่ยงต่อข้อมูล เงิน หรือความปลอดภัย จะเตือนแค่ประโยคเดียวครั้งเดียวแล้วทำต่อ
 รายละเอียดอยู่ที่ [`principal-engineer` § Overrides](skills/principal-engineer/SKILL.md)
 
+**ทำคนเดียวหรือทำเป็นทีม ปรับตามให้** มาตรฐานคุณภาพเท่ากัน ต่างกันที่การประสานงาน ทำคนเดียว: ตัวคุณในอนาคตคือเพื่อนร่วมทีม
+จดการตัดสินใจเฉพาะเรื่องที่ย้อนกลับยาก งานเสี่ยงได้การรีวิวรอบสองจาก agent ที่ไม่เห็นบริบทเดิม และไม่มีพิธี PR ถ้าไม่ต้องการ
+ทำเป็นทีม: ซอยงานให้รีวิวได้ เช็ก PR ที่เปิดอยู่ก่อนเริ่ม เคารพ `CODEOWNERS` และเขียน handoff ให้คนที่ไม่รู้บริบทอ่านเข้าใจ
+ระบบอ่านโหมดจาก repo หรือจากที่คุณบอก — [`principal-engineer` § Solo or team](skills/principal-engineer/SKILL.md)
+
 ## เริ่มใช้
 
 ```sh
@@ -38,13 +43,13 @@ npx skills add fonewspyy/senior-engineer-skills
 
 ```sh
 # npx skills — ปักที่ tag และเขียน skills-lock.json พร้อม hash
-npx skills add "https://github.com/fonewspyy/senior-engineer-skills.git#v2.0.0" --skill '*'
+npx skills add "https://github.com/fonewspyy/senior-engineer-skills.git#v2.1.0" --skill '*'
 
 # GitHub CLI v2.90.0+ (รัน `gh auth login` ก่อน — ยิง API หนึ่งครั้งต่อหนึ่ง skill)
-gh skill install fonewspyy/senior-engineer-skills --all --pin v2.0.0
+gh skill install fonewspyy/senior-engineer-skills --all --pin v2.1.0
 
 # หรือ clone แล้วคัดลอก
-git clone --branch v2.0.0 --depth 1 https://github.com/fonewspyy/senior-engineer-skills.git
+git clone --branch v2.1.0 --depth 1 https://github.com/fonewspyy/senior-engineer-skills.git
 cp -r senior-engineer-skills/skills/* ~/.claude/skills/     # ใช้ได้ทุกโปรเจกต์
 cp -r senior-engineer-skills/skills/* .claude/skills/       # เฉพาะโปรเจกต์นี้
 ```
@@ -54,7 +59,11 @@ cp -r senior-engineer-skills/skills/* .claude/skills/       # เฉพาะโ
 ตารางเต็มพร้อมคำถามที่แต่ละ skill ตอบอยู่ใน [README.md](README.md#whats-inside) ที่เด่นในรุ่นนี้:
 
 - **principal-engineer** — จุดเข้าของทุกงาน: เลือกเลน, Impact Map, Ask Gate, router และนโยบาย Overrides
-- **performance** (ใหม่) — วาง Big-O ตั้งแต่ออกแบบ: `n` เท่าไหร่ตอนนี้และอีกสองปี งบความซับซ้อนของแต่ละงานที่ผู้ใช้รอ
+- **search-first** (ใหม่ 2.1) — ค้นก่อนเขียน: ใน repo ประวัติ ของที่ติดตั้งอยู่ เอกสารทางการของเวอร์ชันที่ใช้จริง open source และสกิลที่มีอยู่แล้ว
+- **peer-review** (ใหม่ 2.1) — รีวิวงานคนอื่น เตรียม PR ให้รีวิวง่าย ตอบคอมเมนต์ และการรีวิวรอบสองสำหรับคนทำคนเดียว
+- **grill-with-docs** (ใหม่ 2.1) — สัมภาษณ์ทีละรอบจนแผนชัด แล้วเขียน glossary และ ADR ไปพร้อมกัน (ใช้ `grilling` + `domain-modeling`
+  จาก [mattpocock/skills](https://github.com/mattpocock/skills), MIT — มาในชุดครบ ไม่ต้องติดตั้งแยก)
+- **performance** — วาง Big-O ตั้งแต่ออกแบบ: `n` เท่าไหร่ตอนนี้และอีกสองปี งบความซับซ้อนของแต่ละงานที่ผู้ใช้รอ
   และโครงสร้างข้อมูลที่ทำให้ได้ตามงบ (O(1) ด้วย hash/ดัชนี, pagination, batch แทน N+1) วัดก่อนค่อย optimise
 - **architecture** — ของอยู่ตรงไหน ใครเรียกใครได้ และ**โครงเดียวกันทั้งโปรเจกต์**: โมดูลชนิดเดียวกันมี layout ชื่อ และชั้นเหมือนกัน
   สร้างจาก scaffold เดียว และมีตัวตรวจที่ fail เมื่อโมดูลใหม่ไม่เข้ารูป
@@ -79,4 +88,4 @@ reads 420 of 498 entries and skips the other 78 (อ่าน 420 ข้อ ข�
 
 ## License
 
-[MIT](LICENSE) · `skills/humanizer/` เป็นของ Siqi Chen สัญญาอนุญาต MIT
+[MIT](LICENSE) · `skills/humanizer/` เป็นของ Siqi Chen · `skills/grill-with-docs/`, `skills/grilling/`, `skills/domain-modeling/` เป็นของ Matt Pocock — ทั้งหมด MIT

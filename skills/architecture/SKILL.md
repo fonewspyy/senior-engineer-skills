@@ -126,10 +126,11 @@ Run them as a ratchet: never worse than today.
 
 ### 7. Record what is hard to reverse
 
-For a decision that would take many file edits to undo, write a one-page ADR in `docs/adr/`: what
-was decided, the options rejected, why, and the conditions for revisiting it (`LEG-08`). Include
-decisions *not* to split or *not* to merge, so that six months later nobody redoes it for a reason
-that was already rejected (`SSOT-14`).
+Whether a placement decision earns an ADR is decided by `domain-modeling`'s three-part test, and
+the ADR is written in its `ADR-FORMAT.md`, in `docs/adr/` (`LEG-08`). Two points are this skill's
+own: decisions *not* to split or *not* to merge count too, so that six months later nobody redoes
+one for a reason that was already rejected (`SSOT-14`); and an ADR only records why a boundary
+exists, while step 6 is what keeps it.
 
 ---
 
@@ -159,9 +160,10 @@ read-only module) are declared as a named variant of the kind, not improvised.
 
 1. **Name the kinds.** List the module kinds the project has. Usually two to five. If you cannot
    say which kind a folder is, that folder is the first divergence.
-2. **Write the shape down once.** One short file per kind (for example `docs/context/module-shape.md`
-   or an ADR) with the layout tree, the naming pattern, the allowed layer calls and the named
-   variants. `ARCHITECTURE.md` links to it; nothing else restates it.
+2. **Write the shape down once.** One short file per kind (for example `docs/context/module-shape.md`)
+   with the layout tree, the naming pattern, the allowed layer calls and the named variants.
+   `ARCHITECTURE.md` links to it; nothing else restates it. Why this shape won goes in an ADR when it
+   passes step 7; the shape itself lives only in this file.
 3. **Build one scaffold.** A generator (`npm run module:new <name>`, `plop`, `hygen`, `dotnet new`,
    `cookiecutter`, a small script in `scripts/`) that emits a new module in that shape, with a
    passing placeholder test. New modules come from the scaffold by default, not from copying a
@@ -181,7 +183,7 @@ every step.
 
 1. **Inventory.** For each kind, list every module and which shape it follows. Count the shapes.
 2. **Pick the target.** Usually the shape most modules already have, or the one that best follows
-   step 3. Record the choice in an ADR with the rejected shapes and why.
+   step 3. Record the choice in an ADR whose Considered Options name the rejected shapes (step 7).
 3. **Write the check in report mode.** It prints every divergent module and fails nothing yet.
    Commit its output as the baseline list.
 4. **Turn it into a ratchet.** CI fails on any *new* divergence and on any module that leaves the
@@ -233,7 +235,7 @@ questions of a design.
    (or the scaffold that generated it).
 3. **The contract of each new seam**, five lines per seam (step 4).
 4. **The CI checks** added, or already covering the new boundary and the module shape.
-5. **An ADR** when a decision is hard to reverse.
+5. **An ADR** when a decision passes `domain-modeling`'s ADR test (step 7).
 
 ---
 
@@ -249,6 +251,7 @@ questions of a design.
 | An inherited repo whose structure is a mess | `takeover` |
 | Not knowing how the existing parts connect | `archaeology` |
 | Splitting a screen into components | `ui-composition` |
-| Names of pieces, files and terms | `conventions` |
+| Names of pieces and files; a glossary term's name in code | `conventions` |
+| What a business term means (`GLOSSARY.md`); whether to write an ADR, and its format | `domain-modeling` |
 | Who owns this rule | `business-rules` |
 | All structural anti-patterns | categories `ARCH` `CODE` `API` in `nohell/HELL-CATALOG.md` |
