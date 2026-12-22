@@ -45,13 +45,13 @@ npx skills add fonewspyy/senior-engineer-skills
 
 ```sh
 # npx skills — ปักที่ tag และเขียน skills-lock.json พร้อม hash
-npx skills add "https://github.com/fonewspyy/senior-engineer-skills.git#v2.1.0" --skill '*'
+npx skills add "https://github.com/fonewspyy/senior-engineer-skills.git#v2.1.1" --skill '*'
 
 # GitHub CLI v2.90.0+ (รัน `gh auth login` ก่อน — ยิง API หนึ่งครั้งต่อหนึ่ง skill)
-gh skill install fonewspyy/senior-engineer-skills --all --pin v2.1.0
+gh skill install fonewspyy/senior-engineer-skills --all --pin v2.1.1
 
 # หรือ clone แล้วคัดลอก
-git clone --branch v2.1.0 --depth 1 https://github.com/fonewspyy/senior-engineer-skills.git
+git clone --branch v2.1.1 --depth 1 https://github.com/fonewspyy/senior-engineer-skills.git
 cp -r senior-engineer-skills/skills/* ~/.claude/skills/     # ใช้ได้ทุกโปรเจกต์
 cp -r senior-engineer-skills/skills/* .claude/skills/       # เฉพาะโปรเจกต์นี้
 ```

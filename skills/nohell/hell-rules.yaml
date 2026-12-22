@@ -335,7 +335,10 @@ rules:
     severity: P1
     tested: no
     title: secret in the repo
-    detect: { kind: cmd, run: "gitleaks detect --no-banner" }
+    detect: { kind: cmd, run: "gitleaks detect --no-banner --redact" }
+    note: >
+      Keep --redact: whatever the scan prints ends up in the agent's context or the CI log, which would leak
+      the secret a second time. Report the file and line, never the value.
 
   - id: SEC-04
     severity: P1
