@@ -123,8 +123,8 @@ That is what works: measured on a real codebase, the catalog as a lens recalled 
 ## The automated layer — `nohell-check`
 
 68 machine-checkable rules live in [`skills/nohell/hell-rules.yaml`](skills/nohell/hell-rules.yaml).
-`scripts/nohell-check.py` runs them against the lines you **added** in `git diff`, so it never asks you to fix the past
-before you turn it on.
+`scripts/nohell-check.py` runs the regex ones against the lines you **added** in `git diff`, so it never asks you to fix
+the past before you turn it on. The rest need a database, an outside tool or a person; every report counts them as not run.
 
 ```sh
 pip install pyyaml                     # plus ripgrep with PCRE2

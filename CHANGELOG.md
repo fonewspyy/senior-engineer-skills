@@ -12,6 +12,11 @@ Entries before 2.0.0 are kept as written, in Thai; they are records, not instruc
 
 ## [Unreleased]
 
+### Fixed
+
+- Both READMEs said `nohell-check` runs every rule in `hell-rules.yaml`. It runs the regex rules and reports the rest
+  (`cmd`, `sql`, `manual-checklist`) as not run.
+
 ## [2.1.1] — 2026-12-22
 
 > Wording and one rule command change after a security audit. No skill, catalog entry or ID is added or removed.

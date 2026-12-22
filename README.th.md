@@ -80,7 +80,8 @@ cp -r senior-engineer-skills/skills/* .claude/skills/       # เฉพาะโ
 ทุกข้อบอกว่าใช้กับ stack ไหน 369 entries (74%) ใช้ได้ทุกที่ ร้าน Python + PostgreSQL ที่ไม่มีแอปมือถือ
 reads 420 of 498 entries and skips the other 78 (อ่าน 420 ข้อ ข้ามที่เหลือได้)
 
-ตัวตรวจอัตโนมัติ `scripts/nohell-check.py` มี 68 machine-checkable rules รันกับบรรทัดที่**เพิ่ม**ใน `git diff` เท่านั้น
+`hell-rules.yaml` มี 68 machine-checkable rules ตัวตรวจ `scripts/nohell-check.py` รันเฉพาะกฎแบบ regex กับบรรทัดที่**เพิ่ม**ใน `git diff`
+กฎที่เหลือต้องใช้ฐานข้อมูล เครื่องมือภายนอก หรือคนอ่าน และรายงานจะนับให้เห็นทุกครั้งว่าไม่ได้รัน
 ใช้คัดว่าไฟล์ไหนควรอ่านก่อน ไม่ใช่ใช้ block — บั๊กจริงส่วนใหญ่เป็นเชิงความหมาย ซึ่ง skill เป็นตัวจับ
 
 ## ร่วมพัฒนา
