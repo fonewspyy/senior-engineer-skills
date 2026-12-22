@@ -68,7 +68,8 @@ The user of this pack is usually an experienced developer. The skills set **defa
 - `description` is English, one paragraph, says what the skill does and **when to load it**, and
   stays under the cap `scripts/validate-skills.py` enforces.
 - Do not rename existing skill directories. Commands such as `/nohell-dig` come from directory names.
-- `skills/humanizer/` is vendored from blader/humanizer. Do not edit it.
+- `skills/humanizer/` is vendored from blader/humanizer. Do not edit it beyond the one change recorded
+  in its `UPSTREAM.md`.
 - Do not commit. Do not push. Do not touch files you were not assigned.
 
 ## 5. Catalog contract (English)
@@ -176,12 +177,13 @@ grep; full: `search-first`).
 
 `grill-with-docs`, `grilling` and `domain-modeling` are vendored from
 [mattpocock/skills](https://github.com/mattpocock/skills) (MIT). `grill-with-docs` only calls the other
-two, so all three ship together. They are not edited, except that `grill-with-docs` drops the
-`disable-model-invocation` field, which is outside the Agent Skills spec (recorded in its
-`UPSTREAM.md`). One owner per fact: the domain glossary (`GLOSSARY.md`, no implementation details) and
-the ADR format and "when to write one" belong to `domain-modeling`; our skills point there instead of
-keeping their own copy, and keep only what is theirs (e.g. `conventions` maps glossary terms to code
-identifiers without redefining the terms).
+two, so all three ship together. They are not edited, with two exceptions, each recorded in the
+skill's `UPSTREAM.md`: `grill-with-docs` drops the `disable-model-invocation` field, which is outside
+the Agent Skills spec, and `domain-modeling` asks the user before deleting an ADR. One owner per
+fact: the domain glossary (`GLOSSARY.md`, no implementation details) and the ADR format and "when to
+write one" belong to `domain-modeling`; our skills point there instead of keeping their own copy, and
+keep only what is theirs (e.g. `conventions` maps glossary terms to code identifiers without
+redefining the terms).
 
 ### 7.4 New: code review
 
