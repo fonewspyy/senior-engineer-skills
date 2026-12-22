@@ -70,7 +70,7 @@ Identify what sounds off before changing a passage. A different verb or a change
 ### How to edit
 
 1. **Read the whole piece.** Find the point. Look for paragraphs that make the same move in the same order, even if they use different words. Notice what's missing as well as what's in the way.
-2. **Rewrite the affected passages.** You can merge, split or reorder sentences and paragraphs. If a passage needs a concrete detail, you can add a fact you know to be true even when the draft and supplied sources don't mention it. If you lack a useful detail, simplify or ask.
+2. **Rewrite the affected passages.** You can merge, split or reorder sentences and paragraphs. If a passage needs a concrete detail that the draft and supplied sources don't give, simplify or ask. Don't add facts of your own.
 3. **Read the result aloud.** Would this writer say it to this reader? Check the rewrite itself for the patterns below. If you turned an ordinary sentence into a dramatic sequence, put it back together. Restore a turn of phrase if the edit lost the writer’s voice.
 4. **Compare the final text with the original.** Check quotations character by character. Read the conclusion alongside the original. Restore any position you changed. Check any arithmetic against the original counts, units and time frame. Restore information lost when simplifying lists (§6), qualifiers (§9) or labels (§19). Keep the writer’s certainty and next steps clear.
 
