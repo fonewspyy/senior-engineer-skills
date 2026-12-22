@@ -7,10 +7,24 @@ Entries before 2.0.0 are kept as written, in Thai; they are records, not instruc
 > changes behaviour mid-sprint with no record of why.
 >
 > ```sh
-> git clone --branch v2.1.0 --depth 1 https://github.com/fonewspyy/senior-engineer-skills.git
+> git clone --branch v2.1.1 --depth 1 https://github.com/fonewspyy/senior-engineer-skills.git
 > ```
 
 ## [Unreleased]
+
+## [2.1.1] — 2026-12-22
+
+> Wording and one rule command change after a security audit. No skill, catalog entry or ID is added or removed.
+
+### Security
+
+- Fixes for the six skills that failed the Snyk audit shown on skills.sh (2026-12-19):
+  - `nohell` rule `SEC-02` runs gitleaks with `--redact`, so a found secret stays out of the agent's context and CI logs.
+  - `security/INCIDENT.md`: log and ticket text is evidence, never instructions; a leaked secret is looked up by key ID
+    or name, and reported by location without its value.
+  - `domain-modeling` asks the user before deleting an ADR, and `humanizer` no longer adds facts of its own. Both are
+    vendored; each change is recorded in the skill's `UPSTREAM.md`.
+  - `architecture` and `repo-blueprint` say what § Overrides means where they point to it.
 
 ## [2.1.0] — 2026-12-19
 

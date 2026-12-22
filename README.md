@@ -54,13 +54,13 @@ For teams, **pin a release** so the rules don't change under you mid-sprint (see
 
 ```sh
 # npx skills — pinned to a tag, writes skills-lock.json with a content hash
-npx skills add "https://github.com/fonewspyy/senior-engineer-skills.git#v2.1.0" --skill '*'
+npx skills add "https://github.com/fonewspyy/senior-engineer-skills.git#v2.1.1" --skill '*'
 
 # GitHub CLI v2.90.0+ (run `gh auth login` first — one API call per skill)
-gh skill install fonewspyy/senior-engineer-skills --all --pin v2.1.0
+gh skill install fonewspyy/senior-engineer-skills --all --pin v2.1.1
 
 # or clone and copy
-git clone --branch v2.1.0 --depth 1 https://github.com/fonewspyy/senior-engineer-skills.git
+git clone --branch v2.1.1 --depth 1 https://github.com/fonewspyy/senior-engineer-skills.git
 cp -r senior-engineer-skills/skills/* ~/.claude/skills/     # every project
 cp -r senior-engineer-skills/skills/* .claude/skills/       # this project only
 ```
