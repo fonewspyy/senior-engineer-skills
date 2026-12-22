@@ -14,7 +14,8 @@ license: MIT
 
 # repo-blueprint — a repo a new session can pick up and work in
 
-See principal-engineer § Overrides.
+The steps here are defaults; an explicit instruction from the user overrides them
+(see principal-engineer § Overrides).
 See principal-engineer § Solo or team.
 
 An agent has no memory across sessions. Each round it knows only what the repo tells it. Knowledge
