@@ -13,12 +13,12 @@ license: MIT
 
 # takeover — inherit someone else's system without making it worse in week one
 
-See principal-engineer § Overrides.
-See principal-engineer § Solo or team.
-
 Almost every inherited system looks bad on day one. Part of it really is bad; the rest only looks bad
 because you do not know its reasons yet. Odd code that has survived three years is often guarding
 against a bug nobody wrote down (`LEG-07`, `LEG-11`).
+
+See principal-engineer § Overrides.
+See principal-engineer § Solo or team.
 
 The two most expensive mistakes go in opposite directions. One is rewriting everything because the
 old code is hard to read (`LEG-01`). The other is building new things alongside without

@@ -9,10 +9,10 @@ license: MIT
 
 # business-rules — who owns the truth about this?
 
-See principal-engineer § Overrides.
-
 Wrong code is fixed and done. **A misunderstood business rule becomes wrong data that stays in the
 database for good**, and it is usually found at the period close, not at deploy.
+
+See principal-engineer § Overrides.
 
 That is why this comes before code structure.
 

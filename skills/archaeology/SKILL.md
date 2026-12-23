@@ -10,16 +10,16 @@ license: MIT
 
 # archaeology — before you change it, find out how it really is today
 
-See principal-engineer § Overrides.
-
-`search-first` comes before this skill: it is the broad, shallow pass (does it exist, was it decided,
-what is installed). This skill is the deep dig into one rule.
-
 The code you are reading only tells you **what the repo thinks the system is**, not what production
 really does. This is especially true of systems that have had hotfixes applied directly on the
 server, SPs that never went into git, and copied-and-renamed code.
 
 The job of this skill is to **stop guessing**, not to make things pretty.
+
+`search-first` comes before this skill: it is the broad, shallow pass (does it exist, was it decided,
+what is installed). This skill is the deep dig into one rule.
+
+See principal-engineer § Overrides.
 
 ---
 

@@ -14,10 +14,6 @@ license: MIT
 
 # repo-blueprint — a repo a new session can pick up and work in
 
-The steps here are defaults; an explicit instruction from the user overrides them
-(see principal-engineer § Overrides).
-See principal-engineer § Solo or team.
-
 An agent has no memory across sessions. Each round it knows only what the repo tells it. Knowledge
 in a chat, in someone's head or in documents outside the repo does not exist for it, and it guesses
 instead (`AI-06`, `TEAM-02`).
@@ -28,6 +24,10 @@ important rules sink into the middle of the pile (`docs/llm-reality.md` item X3)
 
 The structure here solves both at once: **all knowledge lives in the repo, but only the part a task
 needs is loaded into context.**
+
+The steps here are defaults; an explicit instruction from the user overrides them
+(see principal-engineer § Overrides).
+See principal-engineer § Solo or team.
 
 ---
 

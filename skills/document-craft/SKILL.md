@@ -11,12 +11,12 @@ license: MIT
 
 # document-craft — documents the recipient can sign straight away
 
-See principal-engineer § Overrides.
-
 People judge a document with their eyes before they read it. Numbers that are right to the last digit
 but misaligned, or an address cut off mid-word, make the reader doubt every number on the page. And
 the documents a system produces are often the only part of your work people outside the organisation
 ever see.
+
+See principal-engineer § Overrides.
 
 Agents build documents by writing code that produces a PDF, then stop once the code runs, without
 ever opening the file. That is how misplaced diacritics, text overflowing its box, tables split

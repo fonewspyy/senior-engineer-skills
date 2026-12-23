@@ -11,13 +11,13 @@ license: MIT
 
 # product-context — building what was asked is not the same as building something people use
 
-See principal-engineer § Overrides.
-See principal-engineer § Solo or team.
-
 A one-paragraph request carries only a small part of what the requester knows. The rest is in their
 head: who uses it, where, what hurts today, what counts as good enough. An agent without this fills
 the gap with an average user who does not exist, and produces something that works correctly that
 nobody wants to use. Every test is green, and no check in this pack catches it.
+
+See principal-engineer § Overrides.
+See principal-engineer § Solo or team.
 
 This file says what to collect, how to ask, where to keep it so the next session can continue, and
 how to slice the work into iterations.

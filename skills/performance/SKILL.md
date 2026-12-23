@@ -14,13 +14,13 @@ license: MIT
 
 # performance — decide the cost of an operation before you write it
 
-See principal-engineer § Overrides.
-
 Most slow systems were not slow on the day they shipped. The list page ran against forty test rows,
 the report against one month, the import against a sample file. Two years later n is a hundred
 thousand, and an operation that was quietly O(n) per row is now O(n²) on every page load. Fixing it
 then means changing the access path, the data structure and often the schema, under load, with real
 data in the way.
+
+See principal-engineer § Overrides.
 
 This skill makes the cost a design decision: you state how big n gets, how long the user may wait,
 and which structure keeps the operation inside that budget. Then you measure. It is a process; the
