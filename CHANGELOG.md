@@ -12,8 +12,17 @@ Entries before 2.0.0 are kept as written, in Thai; they are records, not instruc
 
 ## [Unreleased]
 
+### Added
+
+- `skills.sh.json` groups the skills into six sections on the skills.sh page.
+- `.claude-plugin/` lets Claude Code install the pack with `/plugin`. The plugin version follows the newest release here.
+- `validate-skills.py` fails when a skill is missing from those groups, sits in two of them, or when the plugin version
+  differs from the newest release.
+
 ### Changed
 
+- Fifteen skills open with the problem they solve. The pointers to `principal-engineer` moved below that opening, and
+  `nohell` no longer assumes the reader knows ponytail. No rule changed.
 - Both READMEs open with the install command and three measured before/after examples, with the limits of that
   measurement next to them. The five everyday skills come first; in the English one the other skills and `nohell-check`
   fold away.
