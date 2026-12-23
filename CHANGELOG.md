@@ -12,6 +12,12 @@ Entries before 2.0.0 are kept as written, in Thai; they are records, not instruc
 
 ## [Unreleased]
 
+### Changed
+
+- Both READMEs open with the install command and three measured before/after examples, with the limits of that
+  measurement next to them. The five everyday skills come first; in the English one the other skills and `nohell-check`
+  fold away.
+
 ### Fixed
 
 - Both READMEs said `nohell-check` runs every rule in `hell-rules.yaml`. It runs the regex rules and reports the rest
