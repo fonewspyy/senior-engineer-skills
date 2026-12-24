@@ -1,6 +1,6 @@
 # senior-engineer-skills
 
-![senior-engineer-skills: principal-engineer → search-first → nohell → proof → peer-review](assets/social-preview.png)
+![senior-engineer-skills: principal-engineer → search-first → anti-pattern-check → proof → peer-review](assets/social-preview.png)
 
 **ชุด Agent Skills ที่ทำให้ coding agent คิดแบบวิศวกรอาวุโสก่อนลงมือ และหลบให้ทันทีเมื่อคุณสั่ง**
 
@@ -51,7 +51,7 @@ impact map + ask gate  งานนี้แตะอะไร และยั�
    ↓
 router                 งานแบบนี้ต้องมองผ่านเลนส์ไหน (performance, ข้อมูล, ความปลอดภัย, UI…)
    ↓
-nohell                 เขียนแบบนี้แล้วจะกลายเป็นนรกไหม
+anti-pattern-check     เขียนแบบนี้แล้วจะกลายเป็นนรกไหม
    ↓
 proof                  รันของจริง อ่าน diff ตัวเอง ลบของที่ถูกแทน
    ↓
@@ -76,14 +76,15 @@ peer-review            PR ที่พร้อมให้รีวิว (ท�
 | Skill | ตอบคำถามอะไร |
 |---|---|
 | **principal-engineer** | งานนี้แตะอะไร ยังไม่รู้อะไร และต้องมองผ่านเลนส์ไหน เป็นจุดเข้าของทุกงาน |
-| **nohell** | เขียนแบบนี้แล้วจะกลายเป็นนรกไหม |
+| **anti-pattern-check** | เขียนแบบนี้แล้วจะกลายเป็นนรกไหม |
 | **search-first** | มีของนี้อยู่แล้วไหม ใน repo ประวัติ ของที่ติดตั้งอยู่ เอกสารทางการของเวอร์ชันที่ใช้จริง open source หรือ skill อื่น |
 | **proof** | มีหลักฐานอะไรว่างานเสร็จ |
 | **peer-review** | งานนี้ถูกไหม และพร้อมให้คนอื่นรีวิวหรือยัง |
 
 ## แคตตาล็อก
 
-แกนของชุดนี้คือ [498-entry anti-pattern catalog](skills/nohell/HELL-CATALOG.md): 498 entries across 31 categories
+แกนของชุดนี้คือ [498-entry anti-pattern catalog](skills/anti-pattern-check/HELL-CATALOG.md): 498 entries across 31 categories
+(อ่านแยกตามหมวดได้[บนเว็บ](https://fonewspyy.github.io/senior-engineer-skills/anti-patterns/) เป็นภาษาอังกฤษ)
 แต่ละแถวบอกชื่อนรก หน้าตาที่เจอในงานจริง และกฎที่ใช้แทน เช่น `TXN-03` คือสองคนแก้ข้อมูลชุดเดียวกัน แล้วคนที่บันทึกทีหลังทับของคนแรกโดยไม่มีใครรู้
 
 - **P1** 164 ข้อมูลผิด หาย หรือซ้ำโดยไม่มีใครรู้ ข้อมูลรั่ว หรือเงินเคลื่อนผิด

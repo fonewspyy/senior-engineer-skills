@@ -12,15 +12,24 @@ Entries before 2.0.0 are kept as written, in Thai; they are records, not instruc
 
 ## [Unreleased]
 
+> `nohell` is now `anti-pattern-check`. If you call `/nohell` or point at `skills/nohell/`, change the name.
+
 ### Added
 
+- A website built from the skills and the catalog, with a page per skill and per anti-pattern category:
+  <https://fonewspyy.github.io/senior-engineer-skills/>. `scripts/build-site.py` fails on a broken internal link.
 - `skills.sh.json` groups the skills into six sections on the skills.sh page.
 - `.claude-plugin/` lets Claude Code install the pack with `/plugin`. The plugin version follows the newest release here.
 - `validate-skills.py` fails when a skill is missing from those groups, sits in two of them, or when the plugin version
-  differs from the newest release.
+  differs from the newest release. It also checks that a redirect points at an existing skill.
 
 ### Changed
 
+- **The skill `nohell` is renamed `anti-pattern-check`**, because nobody searches for "nohell". `skills.sh.json` redirects
+  the old page and moves its install count. `nohell-check`, `nohell-dig`, `nohell-allow`, `nohell-debt`, `.nohellignore`
+  and every catalog ID keep their names, and `nohell-check` still finds rules installed under the old one.
+- The descriptions of 24 skills start with the words people search for. The `Load when` part, which tells an agent when to
+  use a skill, keeps its meaning. The four vendored skills are untouched.
 - Fifteen skills open with the problem they solve. The pointers to `principal-engineer` moved below that opening, and
   `nohell` no longer assumes the reader knows ponytail. No rule changed.
 - Both READMEs open with the install command and three measured before/after examples, with the limits of that

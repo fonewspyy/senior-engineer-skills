@@ -26,3 +26,6 @@ eval/.rounds*.json
 # "prompt caching cuts latency 85%", which docs/research §10 showed cannot be cited.
 # Keep the raw data local; what enters the repo is a summary that states the conditions.
 eval/.timing-*.json
+
+# Built website (scripts/build-site.py)
+_site/

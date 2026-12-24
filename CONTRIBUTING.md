@@ -14,6 +14,7 @@ The rules for writing content are in `docs/design/v2-principles.md`.
 sh scripts/check-no-local-paths.sh      # no machine paths, user names or credentials (the repo is public)
 sh scripts/validate-catalog.sh          # the catalog's shape
 python scripts/validate-skills.py       # every SKILL.md still installs through every channel
+python scripts/build-site.py            # the website builds (also needs: pip install markdown-it-py)
 python scripts/build-summary.py --check # declared numbers match the real data
 sh scripts/test-nohell-check.sh         # tests for the rule runner
 sh scripts/test-build-summary.sh        # tests for the number writer
@@ -94,7 +95,7 @@ which goes red if any of them is off.
 row and write `(retired — see XXX-nn)` in `Hell`. Do not delete the row.
 
 If the new entry is **machine-checkable** (grep, AST or a query can decide right from wrong), add it to
-`skills/nohell/hell-rules.yaml` too, with a real check command that runs. Otherwise it is a rule that
+`skills/anti-pattern-check/hell-rules.yaml` too, with a real check command that runs. Otherwise it is a rule that
 will never be enforced.
 
 ### Rules for regexes in `hell-rules.yaml`
