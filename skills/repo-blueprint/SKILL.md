@@ -1,14 +1,13 @@
 ---
 name: repo-blueprint
 description: >
-  How to lay out a repo so people and agents can work in it without asking each other: a clear
-  folder structure, an AGENTS.md that is a short map, layers of context docs loaded per task to
+  Repository structure and AGENTS.md that let people and coding agents work without asking each
+  other: a clear folder structure, an AGENTS.md that is a short map, context docs loaded per task to
   save tokens (index, glossary, ARCHITECTURE, specs, ADRs, runbooks), checks that stop docs from
-  rotting, one scaffold so every module of a kind has the same shape, and the human seams sized to a
-  solo developer or a team (README, handoff note, CODEOWNERS, PR template). Load it when starting a
-  new repo, when a second person joins a solo repo, when an agent working in an existing
-  repo gets lost or asks the same questions again, or when AGENTS.md/CLAUDE.md has grown too long
-  for anyone to read.
+  rotting, one scaffold per kind of module, and the human seams sized to a solo developer or a team.
+  Load it when starting a new repo, when a second person joins a solo repo, when an agent working in
+  an existing repo gets lost or asks the same questions again, or when AGENTS.md/CLAUDE.md has grown
+  too long for anyone to read.
 license: MIT
 ---
 
@@ -58,7 +57,7 @@ as true on the day it was written. Folders keep the two kinds apart.
 AGENTS.md              ← register / map for agents / loaded every session, so short (step 3)
 README.md              ← register / for people: what this is, how to run it with one command
 ARCHITECTURE.md        ← register / one page: domains, layers, who may call whom
-CONSOLIDATIONS.yaml    ← register / open C cycles (nohell)
+CONSOLIDATIONS.yaml    ← register / open C cycles (anti-pattern-check)
 CHANGELOG.md           ← record / what changed in each release
 GLOSSARY.md            ← register / domain terms, no implementation details (domain-modeling)
 HANDOFF.md             ← register / where unfinished work stands; deleted when it lands (step 6)

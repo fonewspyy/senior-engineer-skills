@@ -1,11 +1,10 @@
 ---
 name: ui-composition
 description: >
-  How to build screens from composable pieces: survey the pieces that already exist before building,
-  split a page into layers (tokens, primitives, composites, page sections), define each piece's
-  contract, implement every state, then open the real thing in every state before handing it over.
-  Load it when creating or changing a screen, an on-screen form, a component or a layout, on web or
-  in an app.
+  Build UI screens from reusable components: survey the pieces that already exist, split a page into
+  layers (tokens, primitives, composites, page sections), define each piece's contract, implement
+  every state, then open the real thing in every state before handing it over. Load it when creating
+  or changing a screen, an on-screen form, a component or a layout, on web or in an app.
 license: MIT
 ---
 
@@ -186,4 +185,4 @@ anything cut off. A screenshot taken and never opened is worth the same as none.
 | Printed documents, PDF forms | `document-craft` |
 | Names of pieces and words on screen | `conventions` (glossary) |
 | Checking before handing over | `proof` |
-| All UI anti-patterns | category `FE` in `nohell/HELL-CATALOG.md` |
+| All UI anti-patterns | category `FE` in `anti-pattern-check/HELL-CATALOG.md` |

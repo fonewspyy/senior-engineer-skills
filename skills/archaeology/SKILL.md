@@ -1,10 +1,10 @@
 ---
 name: archaeology
 description: >
-  Find the truth about a rule or behaviour before changing it: evidence levels, a caller inventory,
-  finding rule copies by shape not name. Load before changing old code, before consolidating, or
-  when unsure how the system really behaves. (/nohell-dig scans all history; this digs one topic
-  deep.)
+  Understand legacy code before you change it: what a rule really does today, who calls it and where
+  its copies hide, with an evidence level for each claim. Load before changing old code, before
+  consolidating, or when unsure how the system really behaves. (/nohell-dig scans all history; this
+  digs one topic deep.)
 license: MIT
 ---
 

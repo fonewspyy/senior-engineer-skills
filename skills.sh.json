@@ -1,11 +1,14 @@
 {
   "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
   "notGrouped": "bottom",
+  "redirects": {
+    "nohell": "anti-pattern-check"
+  },
   "groupings": [
     {
       "title": "Start here",
       "description": "The everyday five. They size the process to the task, look for what already exists, and ask for evidence before anything is called done.",
-      "skills": ["principal-engineer", "nohell", "search-first", "proof", "peer-review"]
+      "skills": ["principal-engineer", "anti-pattern-check", "search-first", "proof", "peer-review"]
     },
     {
       "title": "Planning",

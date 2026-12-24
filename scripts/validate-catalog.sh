@@ -3,7 +3,7 @@
 # This repo forbids SSOT-01 to others, so it must not commit it itself.
 set -u
 
-CATALOG="${1:-skills/nohell/HELL-CATALOG.md}"
+CATALOG="${1:-skills/anti-pattern-check/HELL-CATALOG.md}"
 fail=0
 say() { printf '%s\n' "$*"; }
 bad() { say "FAIL  $*"; fail=1; }

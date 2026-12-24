@@ -1,14 +1,13 @@
 ---
 name: performance
 description: >
-  Performance by design: before writing a path a user waits on, size n now and in two years, name
-  the operations users wait on, set a complexity budget per operation, pick the data structures and
-  access paths that meet it (hash and B-tree indexes, maps, sets, pagination and cursors, streaming,
-  batching instead of N+1, precomputed aggregates with an owner), account for constant factors such
-  as network round trips, measure before optimising, and record the budget so a reviewer can check
-  it. Load it when designing or reviewing a list, search, report, export, import, batch job or any
-  endpoint that reads many rows, when a screen or job is slow, before a peak period, or when someone
-  proposes a cache or an optimisation.
+  Performance by design, so queries, lists and reports stay fast as data grows: size n now and in
+  two years, set a complexity budget per operation, pick the data structures and access paths that
+  meet it (indexes, maps, pagination and cursors, streaming, batching instead of N+1, precomputed
+  aggregates), account for network round trips, measure before optimising, and record the budget so
+  a reviewer can check it. Load it when designing or reviewing a list, search, report, export,
+  import, batch job or any endpoint that reads many rows, when a screen or job is slow, before a
+  peak period, or when someone proposes a cache or an optimisation.
 license: MIT
 ---
 
@@ -231,4 +230,4 @@ Everything beyond that waits for a number.
 | Where the code for an access path lives | `architecture` |
 | Lists, skeletons and long-data states on screen | `ui-composition` |
 | Proving the measured result | `proof` |
-| Individual anti-patterns | category `PERF` (and `CACHE`, `DATA`) in `nohell/HELL-CATALOG.md` |
+| Individual anti-patterns | category `PERF` (and `CACHE`, `DATA`) in `anti-pattern-check/HELL-CATALOG.md` |

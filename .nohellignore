@@ -3,10 +3,10 @@
 # Never add a file to dodge work. To exempt a single hit, use that rule's allow_comment.
 
 # The rules file stores patterns as text, so it always matches itself (measured: CFG-08 at line 309)
-skills/nohell/hell-rules.yaml
+skills/anti-pattern-check/hell-rules.yaml
 
 # The catalog describes what not to do, so it matches what it forbids (measured: CODE-18)
-skills/nohell/HELL-CATALOG.md
+skills/anti-pattern-check/HELL-CATALOG.md
 
 # The templates carry checklists that spell out forbidden things as examples (measured: SQL-05 at line 116)
 skills/conventions/templates/**

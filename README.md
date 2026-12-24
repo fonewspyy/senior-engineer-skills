@@ -1,6 +1,6 @@
 # senior-engineer-skills
 
-![senior-engineer-skills: principal-engineer → search-first → nohell → proof → peer-review](assets/social-preview.png)
+![senior-engineer-skills: principal-engineer → search-first → anti-pattern-check → proof → peer-review](assets/social-preview.png)
 
 **Agent Skills that make your coding agent think like a senior engineer before it types, and get out of your way when you tell it to.**
 
@@ -9,7 +9,7 @@
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-compatible-8A2BE2)](https://agentskills.io)
 [![skills.sh](https://skills.sh/b/fonewspyy/senior-engineer-skills)](https://skills.sh/fonewspyy/senior-engineer-skills)
 
-> [ภาษาไทย](README.th.md)
+> [Website](https://fonewspyy.github.io/senior-engineer-skills/) · [ภาษาไทย](README.th.md)
 
 Coding agents start writing too early: before they know what the change touches, before the business rule is clear,
 before anyone asked how big `n` gets. This pack gives the agent an order of thinking to follow by default, and a catalog
@@ -58,7 +58,7 @@ impact map + ask gate  what does this touch, and what do I still not know?
    ↓
 router                 which lenses this work needs (performance, data, security, UI…)
    ↓
-nohell                 will writing it this way turn into hell later?
+anti-pattern-check     will writing it this way turn into hell later?
    ↓
 proof                  run it for real, read your own diff, delete what was replaced
    ↓
@@ -83,7 +83,7 @@ Start with these. `principal-engineer` loads the rest when the work calls for th
 | Skill | The question it answers | When it loads |
 |---|---|---|
 | **principal-engineer** | What will this touch, and what do I still not know? Which lenses apply? | Every task. This is the entry point |
-| **nohell** | Will writing it this way turn into hell? | Every task (~4k tokens) |
+| **anti-pattern-check** | Will writing it this way turn into hell? | Every task (~4k tokens) |
 | **search-first** | Does this already exist: in the repo, its history, the installed deps, the official docs for this exact version, open source, or another skill? | Before writing something new, adding a dependency, or trusting memory of an API |
 | **proof** | What evidence says this is done? | Before every "done" |
 | **peer-review** | Is this change right, and is it ready for someone else to review? | Reviewing a PR, preparing one, answering review comments, a solo second review |
@@ -120,7 +120,8 @@ Start with these. `principal-engineer` loads the rest when the work calls for th
 
 ## The catalog
 
-At the core is a [498-entry anti-pattern catalog](skills/nohell/HELL-CATALOG.md): 498 entries across 31 categories. Each
+At the core is a [498-entry anti-pattern catalog](skills/anti-pattern-check/HELL-CATALOG.md): 498 entries across 31 categories,
+also [on the web](https://fonewspyy.github.io/senior-engineer-skills/anti-patterns/) with a page per category. Each
 row names the hell, what it looks like in the wild, and the enforceable rule that replaces it. `TXN-03`, for example, is
 two people editing the same record while the second save silently overwrites the first.
 
@@ -138,7 +139,7 @@ counting partial matches).
 <details>
 <summary><b>The automated layer</b>: <code>nohell-check</code></summary>
 
-68 machine-checkable rules live in [`skills/nohell/hell-rules.yaml`](skills/nohell/hell-rules.yaml).
+68 machine-checkable rules live in [`skills/anti-pattern-check/hell-rules.yaml`](skills/anti-pattern-check/hell-rules.yaml).
 `scripts/nohell-check.py` runs the regex ones against the lines you **added** in `git diff`, so it never asks you to fix
 the past before you turn it on. The rest need a database, an outside tool or a person; every report counts them as not run.
 
@@ -158,7 +159,8 @@ none of the 21 bugs directly, because every one of them was semantic. The skills
 ## Install
 
 Works with Claude Code, claude.ai and the Skills API. Every `SKILL.md` stays within the six frontmatter fields of the
-[Agent Skills](https://agentskills.io) spec, so other agents that read the spec can load them too.
+[Agent Skills](https://agentskills.io) spec, so other agents that read the spec can load them too. `npx skills` installs
+them for Cursor, Codex, GitHub Copilot and Gemini CLI as well. The examples above were measured with Claude models only.
 
 In Claude Code you can also install the pack as a plugin:
 

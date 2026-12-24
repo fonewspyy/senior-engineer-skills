@@ -1,11 +1,11 @@
 ---
 name: product-context
 description: >
-  Collect the product context an agent needs before building: problem, personas, journeys, success
-  metrics, scope, constraints and quality, each labelled with its source. Turn it into a backlog
-  with acceptance criteria, run goal-driven sprints, review with real users, measure after release.
-  Load when it is unclear who a product or feature is for, when writing user stories, planning
-  sprints or ordering a backlog, or when built features go unused.
+  Product requirements an agent can build from: problem, personas, journeys, success metrics, scope,
+  constraints and quality, each labelled with its source. Turn them into a backlog with acceptance
+  criteria, run goal-driven sprints, review with real users, measure after release. Load when it is
+  unclear who a product or feature is for, when writing user stories, planning sprints or ordering a
+  backlog, or when built features go unused.
 license: MIT
 ---
 

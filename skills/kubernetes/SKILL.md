@@ -1,12 +1,12 @@
 ---
 name: kubernetes
 description: >
-  How to put workloads on Kubernetes with every required setting. Asks first whether you need it,
-  then: the app contract, manifest basics (requests/limits, three probes, replicas and
-  PodDisruptionBudget, rollout and rollback, labels, image, securityContext), config and Secrets,
-  NetworkPolicy, stateful workloads, cluster guardrails (RBAC, Pod Security Admission,
-  ResourceQuota) and agent permissions. Load when writing or reviewing manifests, Helm or
-  Kustomize, moving a system onto Kubernetes, or when someone proposes it.
+  Kubernetes manifests with every required setting, after asking whether you need Kubernetes at all:
+  the app contract, requests/limits, three probes, replicas and PodDisruptionBudget, rollout and
+  rollback, securityContext, config and Secrets, NetworkPolicy, stateful workloads, cluster
+  guardrails (RBAC, Pod Security Admission, ResourceQuota) and agent permissions. Load when writing
+  or reviewing manifests, Helm or Kustomize, moving a system onto Kubernetes, or when someone
+  proposes it.
 license: MIT
 ---
 

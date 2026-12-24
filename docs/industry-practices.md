@@ -28,7 +28,7 @@ Source: "Harness engineering: leveraging Codex in an agent-first world" by Ryan 
 | Linters and CI check that docs are fresh and cross-links are correct, and an agent sweeps the docs periodically | `repo-blueprint` step 5 |
 | Code layers in each domain are fixed and enforced by custom linters and structural tests | `architecture` step 6 |
 | Linter error messages include how to fix the problem, so the next agent run can fix it alone | `delivery` step 2 |
-| The team's principles are written as rules, with a continuous cleanup cycle for low-quality code the agent produces — replacing the earlier practice of the team spending Fridays, about a fifth of the week, cleaning up by hand | `proof` repo sweep step · `nohell` C cycles |
+| The team's principles are written as rules, with a continuous cleanup cycle for low-quality code the agent produces — replacing the earlier practice of the team spending Fridays, about a fifth of the week, cleaning up by hand | `proof` repo sweep step · `anti-pattern-check` C cycles |
 | Choose plain technology the agent knows well, and sometimes write a small helper instead of pulling in a library whose internals you cannot see | `kickoff` phase 2, the "what already exists" section |
 
 ## Anthropic — Claude Code best practices

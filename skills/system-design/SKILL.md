@@ -1,13 +1,13 @@
 ---
 name: system-design
 description: >
-  How to design a whole system sized to its real scale, covering frontend, backend, API layer and
-  database: measure size first and pick a shape by tier, draw domain boundaries, decide layer by
-  layer where rules live and who talks to whom, agree cross-cutting concerns once, then check
-  against real user journeys. Includes an evidence table required before each kind of added
-  complexity (cache, queue, separate service, abstraction layer and more) to prevent
-  over-engineering. Load it when designing a new system, choosing an architecture, deciding whether
-  to split or merge, or when someone proposes adding a technology or layer.
+  System design sized to your real scale, across frontend, backend, API layer and database: measure
+  size first and pick a shape by tier, draw domain boundaries, decide layer by layer where rules
+  live and who talks to whom, agree cross-cutting concerns once, then check against real user
+  journeys. Requires evidence before each kind of added complexity (cache, queue, separate service,
+  abstraction layer) to prevent over-engineering. Load it when designing a new system, choosing an
+  architecture, deciding whether to split or merge, or when someone proposes adding a technology or
+  layer.
 license: MIT
 ---
 
@@ -254,7 +254,7 @@ row saves.
 
 | Work | Expensive when | Cheap when the system has | How, in |
 |---|---|---|---|
-| Deleting an old feature | The feature is spread across every layer; the whole repo must be searched for callers | One feature in one module with a declared entry point; deleting it makes build and lint report every remaining reference | `architecture` step 6 / `nohell` C cycle (`SSOT-01`) |
+| Deleting an old feature | The feature is spread across every layer; the whole repo must be searched for callers | One feature in one module with a declared entry point; deleting it makes build and lint report every remaining reference | `architecture` step 6 / `anti-pattern-check` C cycle (`SSOT-01`) |
 | Tearing down and rebuilding | Nobody knows the old behaviour; the whole old block must be read | Seam contracts are files, and tests hold to the contract, not the internals | `architecture` step 4 / `test-integrity` |
 | Checking a fix is right | The whole system must run to see the effect of one change | One command checks only the touched modules and reports failures by file and line | `proof` / `repo-blueprint` step 3 |
 | Testing | Tests are slow, tied to a shared database, flaky | Business rules separate from I/O, testable without standing up the system; each case creates its own data | `test-integrity` / `business-rules` |

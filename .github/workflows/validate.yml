@@ -20,8 +20,8 @@ jobs:
 
       # pyyaml is not stdlib. nohell-check states it needs it and fails loudly without it.
       # Installing it here, visibly, beats letting the runner guess.
-      - name: Install pyyaml
-        run: python3 -m pip install --quiet pyyaml
+      - name: Install pyyaml and the Markdown library the website uses
+        run: python3 -m pip install --quiet pyyaml markdown-it-py==4.2.0
 
       # Trap: CI went red on every run from 2026-08-25 because the runner had no rg — not because
       #    tests failed. Every case in test-nohell-check.sh failed with the same line "ripgrep (rg)
@@ -48,6 +48,11 @@ jobs:
       # so without a gate there is no way to find out.
       - name: Every SKILL.md still installs through every channel
         run: python3 scripts/validate-skills.py
+
+      # Only main publishes the website. Building it here too means a page that cannot be built, or a
+      # broken link, stops the PR instead of the release.
+      - name: The website builds and every internal link resolves
+        run: python3 scripts/build-site.py
 
       - name: Tests for nohell-check (diffs with known answers)
         run: sh scripts/test-nohell-check.sh

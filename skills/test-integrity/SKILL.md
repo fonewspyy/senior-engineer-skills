@@ -1,8 +1,8 @@
 ---
 name: test-integrity
 description: >
-  Makes tests trustworthy judges and says what to do when one goes red: expected values from outside
-  the code, cases from named techniques, red before green, and when to fix code versus the test; by
+  Write tests you can trust, and know what to do when one goes red: expected values from outside the
+  code, cases from named techniques, red before green, and when to fix code versus the test; by
   default never edit a test just to go green. Load when writing or editing tests, on red or flaky
   tests/CI, or when setting a flaky-test or shared-fixture policy, solo or team.
 license: MIT
@@ -239,4 +239,4 @@ Already red:          none   or   <test> — proven on base, not touched
 | You do not yet know the correct behaviour | `business-rules` · the Ask Gate in `principal-engineer` |
 | You need to know what the existing code does before touching it | `archaeology` · `TEST-08` |
 | Proving a test can fail, and reporting results | `proof` |
-| Every test anti-pattern | category `TEST` and `AI-08` `AI-13` `AI-14` `AI-21` in `nohell/HELL-CATALOG.md` |
+| Every test anti-pattern | category `TEST` and `AI-08` `AI-13` `AI-14` `AI-21` in `anti-pattern-check/HELL-CATALOG.md` |

@@ -1,9 +1,9 @@
 ---
 name: data-migration
 description: >
-  Move live data with no downtime, every step reversible: expand-contract, dual-write, resumable
-  backfill, count/checksum and shadow-read checks, cutover, closing the old write path, abort
-  criteria. Load when changing the schema of a table with real data, moving data between
+  Zero-downtime database migration with every step reversible: expand-contract, dual-write,
+  resumable backfill, count/checksum and shadow-read checks, cutover, closing the old write path,
+  abort criteria. Load when changing the schema of a table with real data, moving data between
   tables/databases, or merging two tables storing the same thing.
 license: MIT
 ---
@@ -143,4 +143,4 @@ with `SHIP-06` (a migration with no way back) guarding it.
 | Definitions of the fields/statuses being moved | `business-rules` |
 | Designing a target table that does not exist yet | `data-modeling` |
 | Which table is the real one and where copies are | `LEG-16` — search by shape, not name |
-| Consolidating old and new | the C cycle in `nohell` — step 2 of this file = C2 |
+| Consolidating old and new | the C cycle in `anti-pattern-check` — step 2 of this file = C2 |

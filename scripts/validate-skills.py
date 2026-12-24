@@ -88,14 +88,18 @@ def check(path):
 def check_storefront(names):
     """Return the problems of skills.sh.json and .claude-plugin/; empty means they match the repo."""
     out = []
-    groups = json.load(io.open('skills.sh.json', encoding='utf-8'))['groupings']
-    listed = collections.Counter(s for g in groups for s in g['skills'])
+    conf = json.load(io.open('skills.sh.json', encoding='utf-8'))
+    listed = collections.Counter(s for g in conf['groupings'] for s in g['skills'])
     for s in sorted(names - set(listed)):
         out.append('skills.sh.json — %s is in no group' % s)
     for s in sorted(set(listed) - names):
         out.append('skills.sh.json — %s is listed but skills/%s does not exist' % (s, s))
     for s in sorted(s for s, n in listed.items() if n > 1):
         out.append('skills.sh.json — %s is listed %d times; the site keeps only the first' % (s, listed[s]))
+
+    for old, new in sorted(conf.get('redirects', {}).items()):
+        if new not in names or old in names:
+            out.append('skills.sh.json — redirect %s -> %s needs an existing target and a retired source' % (old, new))
 
     plugin = json.load(io.open('.claude-plugin/plugin.json', encoding='utf-8'))['version']
     released = re.search(r'^## \[(\d+\.\d+\.\d+)\]', io.open('CHANGELOG.md', encoding='utf-8').read(), re.M)

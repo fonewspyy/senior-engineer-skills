@@ -1,0 +1,41 @@
+name: site
+
+# Publishes https://fonewspyy.github.io/senior-engineer-skills/ from the skills and the catalog.
+# Needs one setting, once: Settings → Pages → Source → GitHub Actions.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'skills/**'
+      - 'skills.sh.json'
+      - 'README.md'
+      - 'assets/social-preview.png'
+      - 'scripts/build-site.py'
+      - 'scripts/site/**'
+      - '.github/workflows/site.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0        # the sitemap dates come from git history
+      - run: python3 -m pip install --quiet pyyaml markdown-it-py==4.2.0
+      - run: python3 scripts/build-site.py
+      - uses: actions/upload-pages-artifact@v5
+      - id: deploy
+        uses: actions/deploy-pages@v5
