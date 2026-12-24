@@ -18,6 +18,8 @@ Entries before 2.0.0 are kept as written, in Thai; they are records, not instruc
 
 - A website built from the skills and the catalog, with a page per skill and per anti-pattern category:
   <https://fonewspyy.github.io/senior-engineer-skills/>. `scripts/build-site.py` fails on a broken internal link.
+  Page titles use the words people type into a search engine, such as "code review skill for Claude Code".
+- [Do agent skills work?](docs/do-agent-skills-work.md): the behaviour evaluation in English, task by task.
 - `skills.sh.json` groups the skills into six sections on the skills.sh page.
 - `.claude-plugin/` lets Claude Code install the pack with `/plugin`. The plugin version follows the newest release here.
 - `validate-skills.py` fails when a skill is missing from those groups, sits in two of them, or when the plugin version

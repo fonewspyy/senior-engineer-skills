@@ -32,8 +32,9 @@ BASE = '/senior-engineer-skills'
 SLUG = 'fonewspyy/senior-engineer-skills'
 REPO = 'https://github.com/' + SLUG
 CATALOG = 'skills/anti-pattern-check/HELL-CATALOG.md'
-TAGLINE = ('Agent Skills that make a coding agent map the impact, search first and check its work against '
-           'known anti-patterns. For Claude Code, Cursor, Codex, GitHub Copilot and Gemini CLI.')
+TAGLINE = ('Agent Skills for Claude Code, Cursor, Codex, GitHub Copilot and Gemini CLI. They make the agent map the '
+           'impact, search first and check its work against known anti-patterns.')
+REPORT = 'docs/do-agent-skills-work.md'
 
 # The catalog names its categories for people who already read it. These are the words others search for.
 TITLES = {
@@ -51,33 +52,34 @@ TITLES = {
     'MOBILE': 'Offline mobile app', 'ML': 'Machine learning in production',
     'PDPA': 'Personal data and privacy',
 }
-# Page titles of the skills, short enough to survive in a search result. A skill without one uses the
-# start of its description.
+# Page titles of the skills, in the form people type: "code review skill", "claude code skills". Bing counted 4,900
+# impressions for the second in three months, and 40 for "anti pattern". A skill without a title here uses the start
+# of its description.
 SKILL_TITLES = {
-    'anti-pattern-check': 'Check code for anti-patterns with a coding agent',
-    'archaeology': 'Understand legacy code before you change it',
-    'architecture': 'Software architecture for everyday changes',
-    'business-rules': 'Keep business logic correct in code',
-    'conventions': 'Naming conventions a coding agent can follow',
-    'data-migration': 'Zero-downtime database migration, step by step',
-    'data-modeling': 'Database schema design from business vocabulary',
-    'delivery': 'CI/CD and release with a rollback at every step',
-    'document-craft': 'Design PDF forms, invoices and printed reports',
-    'kickoff': 'Start a new software project with a coding agent',
-    'kubernetes': 'Kubernetes manifests with every required setting',
-    'nohell-dig': 'Find recurring bugs in git history',
-    'peer-review': 'Code review for pull requests with a coding agent',
-    'performance': 'Queries, lists and reports that stay fast',
-    'principal-engineer': 'Make a coding agent plan before it edits',
-    'product-context': 'Product requirements an agent can build from',
-    'proof': 'Make a coding agent verify its work',
-    'repo-blueprint': 'Repo structure and AGENTS.md for coding agents',
-    'search-first': 'Make a coding agent reuse before it builds',
-    'security': 'Application security from design to incident',
-    'system-design': 'System design sized to your real scale',
-    'takeover': 'Take over legacy or unfinished code',
-    'test-integrity': 'Write tests you can trust',
-    'ui-composition': 'Build UI screens from reusable components',
+    'anti-pattern-check': 'Anti-pattern check skill for Claude Code',
+    'archaeology': 'Legacy code skill for Claude Code',
+    'architecture': 'Software architecture skill for Claude Code',
+    'business-rules': 'Business rules skill for Claude Code',
+    'conventions': 'Naming conventions skill for Claude Code',
+    'data-migration': 'Database migration skill for Claude Code',
+    'data-modeling': 'Database schema design skill for Claude Code',
+    'delivery': 'CI/CD and release skill for Claude Code',
+    'document-craft': 'PDF form and invoice design skill for Claude Code',
+    'kickoff': 'Skill for starting a new project with Claude Code',
+    'kubernetes': 'Kubernetes manifest skill for Claude Code',
+    'nohell-dig': 'Skill for finding recurring bugs in git history',
+    'peer-review': 'Code review skill for Claude Code',
+    'performance': 'Performance skill for Claude Code',
+    'principal-engineer': 'Planning skill for Claude Code',
+    'product-context': 'Product requirements skill for Claude Code',
+    'proof': 'Skill that makes Claude Code verify its work',
+    'repo-blueprint': 'Skill for writing AGENTS.md and laying out a repo',
+    'search-first': 'Skill that makes Claude Code reuse before building',
+    'security': 'Application security skill for Claude Code',
+    'system-design': 'System design skill for Claude Code',
+    'takeover': 'Skill for taking over unfinished code',
+    'test-integrity': 'Testing skill for Claude Code',
+    'ui-composition': 'UI component skill for Claude Code',
 }
 LEVELS = {'P1': 'P1: wrong data, an outage or a leak', 'P2': 'P2: unmaintainable in the long run',
           'P3': 'P3: makes life worse'}
@@ -160,6 +162,8 @@ class Site:
             m = re.match(r'skills/([^/]+)/SKILL\.md$', path)
             if path == CATALOG:
                 href = BASE + '/anti-patterns/'
+            elif path == REPORT:
+                href = BASE + '/do-agent-skills-work/'
             elif m and m.group(1) in self.skills:
                 href = self.skill_url(m.group(1)) + ('#' + frag if frag else '')
             else:
@@ -195,8 +199,8 @@ class Site:
     def pages(self):
         total = sum(len(rows) for *_, rows in self.catalog)
         proof = re.search(r'\n## See the difference\n.*?(?=\n## )', read('README.md'), re.S).group(0)
-        yield Page('', 'Agent skills that make a coding agent think like a senior engineer', TAGLINE,
-                   '<h1>Make your coding agent think like a senior engineer</h1><p class="lede">%s</p>%s%s'
+        yield Page('', 'Claude Code skills for software engineers: %d agent skills' % len(self.skills), TAGLINE,
+                   '<h1>Agent skills that make Claude Code think like a senior engineer</h1><p class="lede">%s</p>%s%s'
                    '<h2 id="skills">The skills</h2>%s<h2 id="anti-patterns">The anti-pattern catalog</h2>'
                    '<p>%d anti-patterns in %d categories. Each one says what you will see and what to do instead.</p>'
                    '<ul class="names">%s</ul>' % (
@@ -215,12 +219,18 @@ class Site:
             others = [n for n in group['skills'] if n != name]
             body = self.render(s['body'], os.path.dirname(s['path']), name)
             rest = body.partition('</h1>')[2]        # the page has its own h1, in words people search for
-            yield Page('skills/%s/' % name, '%s | %s skill' % (title, name), clip(s['desc']),
+            yield Page('skills/%s/' % name, title, clip(s['desc']),
                        '<p class="crumb"><a href="%s/#skills">Skills</a> / %s</p><h1>%s</h1><p class="lede">%s</p>%s%s'
                        '<hr><h2 id="more-in-this-group">More in %s</h2>%s' % (
                            BASE, name, esc(title), esc(s['desc']),
                            self.install(' --skill ' + name), rest, esc(group['title']), self.skill_list(others)),
                        s['path'])
+
+        report = read(REPORT)
+        yield Page('do-agent-skills-work/', re.match(r'# (.+)', report).group(1),
+                   'Ten coding tasks, run with and without a skill and checked by a script. Haiku went from 20 to 30 passes '
+                   'out of 30, Opus from 24 to 28. One task got worse.',
+                   self.render(report, 'docs') + self.install(), REPORT)
 
         yield Page('anti-patterns/', '%d software anti-patterns and what to do instead' % total,
                    'A catalog of %d anti-patterns in %d categories, from SQL and transactions to AI-generated code. '
@@ -238,9 +248,10 @@ class Site:
         for i, (code, title, slug, intro, rows) in enumerate(self.catalog):
             nxt = self.catalog[(i + 1) % len(self.catalog)]
             names = [self.plain(e['name']) for e in rows]
-            yield Page('anti-patterns/%s/' % slug, '%s: %d mistakes and what to do instead' % (title, len(rows)),
+            label = title if title[:2].isupper() else title[0].lower() + title[1:]
+            yield Page('anti-patterns/%s/' % slug, '%d %s and fixes' % (len(rows), label),
                        clip('%d %s%s with symptoms and fixes: %s' % (
-                           len(rows), title if title[:2].isupper() else title[0].lower() + title[1:], ',', ', '.join(names))),
+                           len(rows), label, ',', ', '.join(names))),
                        '<p class="crumb"><a href="%s/anti-patterns/">Anti-patterns</a> / %s</p><h1>%s</h1>'
                        '<p class="lede">%d mistakes, how to recognise each one, and what to do instead.</p>%s%s'
                        '<hr><h2 id="use">Make your coding agent check for these</h2><p>The '
@@ -275,7 +286,7 @@ def layout(p):
 <link rel="stylesheet" href="%(b)s/style.css">
 </head>
 <body>
-<header><a href="%(b)s/">senior-engineer-skills</a><a href="%(b)s/#skills">Skills</a><a href="%(b)s/anti-patterns/">Anti-patterns</a><a href="%(r)s">GitHub</a></header>
+<header><a href="%(b)s/">senior-engineer-skills</a><a href="%(b)s/#skills">Skills</a><a href="%(b)s/anti-patterns/">Anti-patterns</a><a href="%(b)s/do-agent-skills-work/">Test results</a><a href="%(r)s">GitHub</a></header>
 <main>
 %(body)s
 </main>
@@ -335,7 +346,7 @@ def main():
               SITE, p.path, '<lastmod>%s</lastmod>' % changed(p.source) if changed(p.source) else '') for p in pages))
     write('llms.txt', '# senior-engineer-skills\n\n> %s\n\nInstall: `npx skills add %s`\n\n## Pages\n\n%s' % (
         TAGLINE, SLUG, ''.join('- [%s](%s/%s): %s\n' % (p.title, SITE, p.path, p.desc) for p in pages)))
-    shutil.copytree('scripts/site', out, dirs_exist_ok=True)     # the stylesheet, and the files that prove ownership to Google and Bing
+    shutil.copytree('scripts/site', out, dirs_exist_ok=True)     # the stylesheet, and the files that prove ownership to search engines
     shutil.copy('assets/social-preview.png', out)
     print('OK    %d pages, %d entries, every internal link resolves -> %s' % (
         len(pages), sum(t.count('class="entry"') for t in files.values()), out))
