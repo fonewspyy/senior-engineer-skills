@@ -7,6 +7,7 @@
 [![validate](https://github.com/fonewspyy/senior-engineer-skills/actions/workflows/validate.yml/badge.svg)](https://github.com/fonewspyy/senior-engineer-skills/actions/workflows/validate.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-compatible-8A2BE2)](https://agentskills.io)
+[![skills.sh](https://skills.sh/b/fonewspyy/senior-engineer-skills)](https://skills.sh/fonewspyy/senior-engineer-skills)
 
 > [ภาษาไทย](README.th.md)
 
@@ -158,6 +159,15 @@ none of the 21 bugs directly, because every one of them was semantic. The skills
 
 Works with Claude Code, claude.ai and the Skills API. Every `SKILL.md` stays within the six frontmatter fields of the
 [Agent Skills](https://agentskills.io) spec, so other agents that read the spec can load them too.
+
+In Claude Code you can also install the pack as a plugin:
+
+```
+/plugin marketplace add fonewspyy/senior-engineer-skills
+/plugin install senior-engineer-skills@senior-engineer-skills
+```
+
+To get new releases on their own, turn on auto-update for it in the **Marketplaces** tab of `/plugin`.
 
 For teams, **pin a release** so the rules don't change under you mid-sprint (see [CHANGELOG.md](CHANGELOG.md)):
 

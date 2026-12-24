@@ -13,11 +13,11 @@ license: MIT
 
 # data-modeling — the data structure outlives every line of code that reads it
 
-See principal-engineer § Overrides.
-
 Wrong code can be fixed in an afternoon. A wrongly designed table with real data in it is fixed by
 a six-step data migration. Most systems change framework several times on the same schema, so time
 spent on the schema early pays back more than time spent anywhere else.
+
+See principal-engineer § Overrides.
 
 Agents tend to design tables from the screen they were asked to build, and get tables that fit that
 screen but not the business. This skill starts from the business and ends with a trial against real

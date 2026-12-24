@@ -100,6 +100,15 @@ reads 420 of 498 entries and skips the other 78 (อ่าน 420 ข้อ ข�
 
 ## ติดตั้ง
 
+ใน Claude Code ติดตั้งเป็น plugin ก็ได้:
+
+```
+/plugin marketplace add fonewspyy/senior-engineer-skills
+/plugin install senior-engineer-skills@senior-engineer-skills
+```
+
+ถ้าอยากให้อัปเดตเองเมื่อมีรุ่นใหม่ ให้เปิด auto-update ในแท็บ **Marketplaces** ของ `/plugin`
+
 ใช้ในทีม ให้ **ปักรุ่น** เพื่อไม่ให้กฎเปลี่ยนกลาง sprint (ดู [CHANGELOG.md](CHANGELOG.md)):
 
 ```sh

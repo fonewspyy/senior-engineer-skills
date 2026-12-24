@@ -12,13 +12,13 @@ license: MIT
 
 # architecture — decide where it goes before you write what it does
 
-The steps here are defaults; an explicit instruction from the user overrides them
-(see principal-engineer § Overrides).
-
 An agent puts code where it is standing: the file it has open. Ten sessions later that file knows
 everything about the system (`ARCH-01`), business rules have moved into the screen (`ARCH-07`), and
 the same function exists in three places because each round could not find the earlier one
 (`AI-03`).
+
+The steps here are defaults; an explicit instruction from the user overrides them
+(see principal-engineer § Overrides).
 
 Where code lives is a decision that costs more to change later than the code itself. This skill
 decides placement first.

@@ -1,0 +1,10 @@
+{
+  "name": "senior-engineer-skills",
+  "version": "2.1.1",
+  "description": "Skills that make a coding agent map the impact, search first and check known anti-patterns before it writes code, then prove the work is done.",
+  "author": { "name": "Wassaphas Thongsopa", "url": "https://github.com/fonewspyy" },
+  "homepage": "https://github.com/fonewspyy/senior-engineer-skills",
+  "repository": "https://github.com/fonewspyy/senior-engineer-skills",
+  "license": "MIT",
+  "keywords": ["skills", "code-review", "anti-patterns", "architecture", "testing", "security"]
+}

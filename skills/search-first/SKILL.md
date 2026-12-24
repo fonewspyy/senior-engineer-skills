@@ -14,10 +14,6 @@ license: MIT
 
 # search-first — find what exists before you make something new
 
-See principal-engineer § Overrides.
-
-See principal-engineer § Solo or team.
-
 Agents fail in four familiar ways, and each one is a search that was skipped:
 
 - **They rebuild what exists.** A seventh date helper, a second retry wrapper, a new endpoint that
@@ -30,6 +26,10 @@ Agents fail in four familiar ways, and each one is a search that was skipped:
   update cadence, all to save twenty lines (`AI-17`).
 - **They ask the user for facts they could look up.** "Which ORM do you use?" when the manifest says
   so. Each one spends the user's attention and shows the agent did not look.
+
+See principal-engineer § Overrides.
+
+See principal-engineer § Solo or team.
 
 This skill is the broad, shallow pass before building: does it exist, was it decided, what is
 installed, what does the real API look like? `archaeology` is the deep dig into one rule.

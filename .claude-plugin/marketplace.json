@@ -1,0 +1,12 @@
+{
+  "name": "senior-engineer-skills",
+  "description": "Skills that make a coding agent think like a senior engineer before it types.",
+  "owner": { "name": "Wassaphas Thongsopa", "url": "https://github.com/fonewspyy" },
+  "plugins": [
+    {
+      "name": "senior-engineer-skills",
+      "source": "./",
+      "description": "Map the impact, search first, check known anti-patterns, then prove the work is done."
+    }
+  ]
+}

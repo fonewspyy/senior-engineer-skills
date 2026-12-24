@@ -11,12 +11,12 @@ license: MIT
 
 # ui-composition — build screens from pieces that fit together
 
-See principal-engineer § Overrides.
-
 Agents write screens one page at a time, one file per page. The button is rewritten on every page,
 and colours and spacing are typed in directly everywhere. The tenth page looks like it came from
 another system, and changing the primary button colour means editing two hundred files (`FE-09`,
 `AI-16`).
+
+See principal-engineer § Overrides.
 
 The `FE` category in the catalog says what not to do. This skill gives the order of construction.
 Whether it looks good is the job of a design skill used alongside; this skill covers structure and

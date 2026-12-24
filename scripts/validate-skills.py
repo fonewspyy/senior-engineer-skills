@@ -10,10 +10,16 @@ Skills API and package_skill.py reject *the whole file* with
 "Unexpected key(s) in SKILL.md frontmatter". It breaks when someone else installs, not when we
 edit, so without a gate there is no way to find out.
 
+It also guards the two files a storefront reads. A skill left out of `skills.sh.json` still shows up,
+but under "Other skills" where nobody looks, and a stale plugin version means `/plugin` users never
+get the update. Neither fails anywhere else.
+
     python scripts/validate-skills.py
 """
+import collections
 import glob
 import io
+import json
 import os
 import re
 import sys
@@ -79,6 +85,26 @@ def check(path):
     return out
 
 
+def check_storefront(names):
+    """Return the problems of skills.sh.json and .claude-plugin/; empty means they match the repo."""
+    out = []
+    groups = json.load(io.open('skills.sh.json', encoding='utf-8'))['groupings']
+    listed = collections.Counter(s for g in groups for s in g['skills'])
+    for s in sorted(names - set(listed)):
+        out.append('skills.sh.json — %s is in no group' % s)
+    for s in sorted(set(listed) - names):
+        out.append('skills.sh.json — %s is listed but skills/%s does not exist' % (s, s))
+    for s in sorted(s for s, n in listed.items() if n > 1):
+        out.append('skills.sh.json — %s is listed %d times; the site keeps only the first' % (s, listed[s]))
+
+    plugin = json.load(io.open('.claude-plugin/plugin.json', encoding='utf-8'))['version']
+    released = re.search(r'^## \[(\d+\.\d+\.\d+)\]', io.open('CHANGELOG.md', encoding='utf-8').read(), re.M)
+    if not released or plugin != released.group(1):
+        out.append('.claude-plugin/plugin.json — version is %s, the newest release in CHANGELOG.md is %s'
+                   % (plugin, released and released.group(1)))
+    return out
+
+
 def main():
     paths = sorted(glob.glob('skills/*/SKILL.md'))
     if not paths:
@@ -90,6 +116,9 @@ def main():
         for msg in problems:
             sys.stderr.write('FAIL  %s — %s\n' % (p, msg))
         fail += bool(problems)
+    for msg in check_storefront({os.path.basename(os.path.dirname(p)) for p in paths}):
+        sys.stderr.write('FAIL  %s\n' % msg)
+        fail += 1
     if fail:
         return 1
     print('OK    %d skills · frontmatter within the six standard fields, installable through every channel' % len(paths))

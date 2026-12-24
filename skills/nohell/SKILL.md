@@ -14,11 +14,13 @@ compatibility: >
 
 # nohell — do not build hell for whoever comes next
 
-ponytail asks *does this need writing at all?*
-nohell asks *if it is written, will it turn into hell?*
+Code can pass its tests today and still be the thing the next person dreads: the same rule in five
+places, a retry that charges twice, an error that comes back as an empty list. Before writing, ask one
+question: *will this turn into hell later?* The ladder below answers it for most changes. For the rest,
+open the matching category of the 498-entry anti-pattern catalog.
 
-They do not overlap: ponytail cuts the amount of code, nohell cuts the cost of living with it for
-the next five years.
+Pairs with ponytail if you have it: ponytail cuts the amount of code, nohell cuts the cost of living
+with it for the next five years.
 
 See principal-engineer § Overrides.
 

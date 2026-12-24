@@ -13,12 +13,12 @@ license: MIT
 
 # system-design — the shape of the system, for the size you can measure today
 
-See principal-engineer § Overrides.
-
 The "enterprise standard" a business system needs is consistency, traceability, security and
 maintainability. The number of boxes in the diagram is not on that list. Large companies' systems
 have many layers because they have many teams and high load. A team of three that copies that
 shape gets the large company's costs without the problems the shape solves (`ARCH-11`, `AI-04`).
+
+See principal-engineer § Overrides.
 
 `architecture` answers where one piece of code belongs in the system. This skill answers the
 question before that: what shape should the whole system have?

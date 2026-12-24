@@ -1,0 +1,36 @@
+{
+  "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
+  "notGrouped": "bottom",
+  "groupings": [
+    {
+      "title": "Start here",
+      "description": "The everyday five. They size the process to the task, look for what already exists, and ask for evidence before anything is called done.",
+      "skills": ["principal-engineer", "nohell", "search-first", "proof", "peer-review"]
+    },
+    {
+      "title": "Planning",
+      "description": "Find out what is really being asked before any code is written.",
+      "skills": ["kickoff", "grill-with-docs", "grilling", "product-context", "domain-modeling"]
+    },
+    {
+      "title": "Design",
+      "description": "Choose the shape of the system, the code, the data and the screen at the size you actually have.",
+      "skills": ["system-design", "architecture", "data-modeling", "performance", "ui-composition", "conventions", "repo-blueprint"]
+    },
+    {
+      "title": "Existing systems",
+      "description": "Change old code and live data without breaking what people rely on.",
+      "skills": ["archaeology", "takeover", "business-rules", "data-migration", "nohell-dig"]
+    },
+    {
+      "title": "Test and ship",
+      "description": "Tests you can trust, security at every stage, and a way back from every release.",
+      "skills": ["test-integrity", "security", "delivery", "kubernetes"]
+    },
+    {
+      "title": "Documents and writing",
+      "description": "Forms, reports and prose that read as if someone cared.",
+      "skills": ["document-craft", "humanizer"]
+    }
+  ]
+}

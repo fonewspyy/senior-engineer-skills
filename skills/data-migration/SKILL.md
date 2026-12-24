@@ -10,10 +10,10 @@ license: MIT
 
 # data-migration — move data so every step can be reversed
 
-See principal-engineer § Overrides.
-
 Code rolls back with `git revert`. **Data does not.** Every step in this file is designed so that *the
 old system keeps working* the whole way, not so that *the migration finishes fast*.
+
+See principal-engineer § Overrides.
 
 `archaeology` answers "how is it really today?". This file answers "how do I change it without
 breaking it?".
