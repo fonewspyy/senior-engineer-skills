@@ -25,7 +25,9 @@ Rules this runner does **not** run; they appear in every report (never silently 
 """
 import argparse, json, os, re, subprocess, sys
 
-REL = os.path.join('skills', 'nohell', 'hell-rules.yaml')
+SKILL = 'anti-pattern-check'
+OLD_SKILL = 'nohell'                    # its name up to v2.1.1; installs made before then still use it
+REL = os.path.join('skills', SKILL, 'hell-rules.yaml')
 BASELINE = '.nohell-baseline.json'      # belongs to the repo being checked — cwd-relative is right
 IGNORE = '.nohellignore'                # likewise
 
@@ -35,20 +37,21 @@ def find_rules(explicit):
 
     This runner exists to gate *other people's* repos, so looking for the rules file in cwd alone
     breaks the moment it leaves this repo — measured: run from another repo it said
-    "skills/nohell/hell-rules.yaml not found" while the user stood correctly at their own repo root.
+    "hell-rules.yaml not found" while the user stood correctly at their own repo root.
     """
     here = os.path.dirname(os.path.abspath(__file__))
     home = os.path.expanduser('~')
     for p in ([explicit] if explicit else []) + [
         os.path.join(os.path.dirname(here), REL),        # repo cloned next to the script
         os.path.join(os.getcwd(), REL),                  # run from this repo's root
-        os.path.join(home, '.claude', 'skills', 'nohell', 'hell-rules.yaml'),
-        os.path.join(home, '.config', 'claude', 'skills', 'nohell', 'hell-rules.yaml'),
+    ] + [
+        os.path.join(home, *base, 'skills', name, 'hell-rules.yaml')
+        for name in (SKILL, OLD_SKILL) for base in (['.claude'], ['.config', 'claude'])
     ]:
         if p and os.path.exists(p):
             return p
     die('hell-rules.yaml not found; tried --rules · next to the script · '
-        './skills/nohell/ · ~/.claude/skills/nohell/\n'
+        './skills/anti-pattern-check/ · ~/.claude/skills/anti-pattern-check/\n'
         '  pass it yourself with --rules /path/to/hell-rules.yaml')
 
 

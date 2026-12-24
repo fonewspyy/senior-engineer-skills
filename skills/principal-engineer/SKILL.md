@@ -1,10 +1,10 @@
 ---
 name: principal-engineer
 description: >
-  Steers engineering work before the first edit. A router, not a catalog: picks the lane
-  (trivial, fast lane, full Impact Map) and how much to search, names the lenses, and asks
-  when business behaviour is unclear. Holds the Overrides and Solo-or-team policies. Load for any
-  behaviour change.
+  Makes a coding agent plan like a senior engineer before the first edit. A router, not a catalog:
+  picks the lane (trivial, fast lane, full Impact Map) and how much to search, names the lenses, and
+  asks when business behaviour is unclear. Holds the Overrides and Solo-or-team policies. Load for
+  any behaviour change.
 license: MIT
 ---
 
@@ -124,7 +124,7 @@ object at any time; when they do, do the full Impact Map without negotiating.
 code outside the module you planned to touch. Stop editing, say in the first line which question
 moved you out, and do the full Impact Map before continuing.
 
-The fast lane skips only the Impact Map file. ponytail, the nohell core rules, the `proof` checks and
+The fast lane skips only the Impact Map file. ponytail, the anti-pattern-check core rules, the `proof` checks and
 the one-concern-per-PR rule still apply. The close-out report keeps its full shape except the
 full-lane `Searched:` line; write "none" on lines with nothing to say instead of deleting them.
 
@@ -223,15 +223,15 @@ one test**, so the day you learn the guess was wrong there is exactly one place 
 ## Router — which lenses for which task
 
 Read only the lenses that match the task; do not load the whole catalog. Codes are category
-prefixes in `nohell/HELL-CATALOG.md`.
+prefixes in `anti-pattern-check/HELL-CATALOG.md`.
 
 | Task | Lens order |
 |---|---|
 | Build something new · add a dependency | **search-first** (cheapest source first, stop when found, one-line record) → ponytail → AI-17 (a new dependency needs approval) |
-| Add/change a feature that **writes data** | Impact Map → business-rules → ponytail → nohell core → API → CODE → TXN → DATA → SSOT → OBS → TEST |
+| Add/change a feature that **writes data** | Impact Map → business-rules → ponytail → anti-pattern-check core → API → CODE → TXN → DATA → SSOT → OBS → TEST |
 | Build or change a **screen / component** | **ui-composition** (survey what exists → page layout → piece contracts → state table → look at it for real) → FE → ARCH-21 → business-rules (if the screen calculates or decides anything) |
 | Change a **read-only** screen/report | ponytail → FE → PERF → TIME (if dates/money) → ARCH-21 (buttons use the same rule as the command) |
-| Fix a bug | archaeology → business-rules (bug or intended rule?) → **test-integrity** (a test that is red because of this bug exists before the fix) → nohell core → categories matching the symptom → TEST-14 (leave a regression test) |
+| Fix a bug | archaeology → business-rules (bug or intended rule?) → **test-integrity** (a test that is red because of this bug exists before the fix) → anti-pattern-check core → categories matching the symptom → TEST-14 (leave a regression test) |
 | **Performance-sensitive work**: a hot path, large or growing n, a loop over data, query design, "the SP is slow" | **performance** (size of n now and in two years → complexity budget per user-facing operation → data structure / index / pagination / batching → measure before optimising) → archaeology (if existing code) → SQL → DATA → PERF → TEST → SSOT (if you find duplicates on the way) |
 | Refactor / merge code | archaeology → SSOT (cycle C) → LEG → TEST-08 characterization → ponytail |
 | Design a whole new system · choose an architecture · someone proposes a cache, queue, service or new layer | **system-design** (measure size → shape for the scale → decide layer by layer → evidence table before adding complexity) → architecture → ARCH → API |
@@ -259,7 +259,7 @@ prefixes in `nohell/HELL-CATALOG.md`.
 | Health check of the whole repo | `/nohell-dig` (dig history) → `detect-sqlserver.sql` (SQL Server shops only) |
 
 **Lenses on every non-trivial task, without choosing:** the lane's search · ponytail (does it need
-writing at all) · the 12 nohell core rules · Ask Gate · Impact Map or the fast-lane mini map · proof
+writing at all) · the 12 anti-pattern-check core rules · Ask Gate · Impact Map or the fast-lane mini map · proof
 (before saying done).
 
 **Before opening the catalog for the first time in a project, answer these four and write them

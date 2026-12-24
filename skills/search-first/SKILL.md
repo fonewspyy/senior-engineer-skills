@@ -1,14 +1,13 @@
 ---
 name: search-first
 description: >
-  Search before you build: a ladder of places to look, cheapest first, stopping at the first
-  conclusive answer: this repo by name and by shape; the project's own docs, ADRs, glossary, issues,
-  PRs and history; what is already installed; the official docs for the exact version in the
-  lockfile; open-source packages judged on licence, maintenance, advisories, size and fit; and
-  existing agent skills. Look facts up instead of asking the user, time-box the search, record it in
-  one line, and pick reuse, extend, wrap, depend or build with a reason. Load before writing new
-  code, adding a dependency, designing a solution, answering from memory about an API, or asking the
-  user for a fact.
+  Search before you build, so the agent reuses code, docs and packages that already exist. A ladder,
+  cheapest first: this repo by name and by shape; its docs, ADRs, issues, PRs and history; what is
+  already installed; the official docs for the exact version in the lockfile; open-source packages
+  judged on licence, maintenance, advisories, size and fit; existing agent skills. Time-box it,
+  record it in one line, and pick reuse, extend, wrap, depend or build with a reason. Load before
+  writing new code, adding a dependency, designing a solution, answering from memory about an API,
+  or asking the user for a fact.
 license: MIT
 ---
 
@@ -240,4 +239,4 @@ utilities index if the repo keeps one (`SSOT-18`, `AI-03`).
 | The business behaviour itself is unclear | `principal-engineer` (Ask Gate), `business-rules` |
 | Adding the chosen dependency safely | `security` |
 | Agreeing or recording a term | `domain-modeling` |
-| The anti-patterns themselves | categories `AI`, `SSOT`, `SEC`, `SHIP` in `nohell/HELL-CATALOG.md` |
+| The anti-patterns themselves | categories `AI`, `SSOT`, `SEC`, `SHIP` in `anti-pattern-check/HELL-CATALOG.md` |

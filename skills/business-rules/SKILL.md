@@ -1,9 +1,9 @@
 ---
 name: business-rules
 description: >
-  Keep business rules undistorted: who owns the truth, effective dates, one definition for reads and
-  writes, workflow states, money and rounding, rules as guarding tests. Load whenever work touches
-  money, stock, permissions, document status or historical data.
+  Keep business logic correct: one owner and one definition per rule for reads and writes, effective
+  dates, workflow states, money and rounding, and tests that guard the rule. Load whenever work
+  touches money, stock, permissions, document status or historical data.
 license: MIT
 ---
 

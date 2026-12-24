@@ -1,6 +1,8 @@
 ---
 name: nohell-dig
-description: Mine git history for repeat pain, mapped to HELL-CATALOG IDs with commit evidence. Use to audit a repo.
+description: >
+  Mine git history for bugs and pain that keep coming back, mapped to anti-pattern IDs with commit
+  evidence. Use to audit a repo.
 license: MIT
 compatibility: >
   Must run inside a git repository with enough history (the reference window is 8 months).
@@ -154,7 +156,7 @@ Group the findings into **5-10 recurring-hell themes**. Each theme has all of:
 
 ```
 Theme: <a name the team would all understand the same way>
-  nohell IDs:     SQL-02, SSOT-01
+  catalog IDs:     SQL-02, SSOT-01
   Occurrences:    14 in 8 months
   Most recent:    2026-08-11
   Evidence:       a1b2c3d, e4f5g6h, ... (at least 3 commits)
@@ -173,7 +175,7 @@ Order by **occurrences × recency**, not by how ugly the code is.
 Write these files (files only; no long answer in chat):
 
 1. **`docs/nohell/archaeology.md`** — the main report, ordered, opening with a 10-row table: theme ·
-   occurrences · most recent · nohell IDs · smallest fix.
+   occurrences · most recent · catalog IDs · smallest fix.
 2. **`CONSOLIDATIONS.yaml`** — add the candidates found from co-change and from phase 3 question 3,
    all at status `C0`. **Do not guess** that A ≡ B; leave `equivalence_evidence` empty for a person
    to decide.

@@ -1,12 +1,12 @@
 ---
 name: architecture
 description: >
-  How to decide where a new piece of code belongs and what it may talk to: read the map of the
-  existing structure, split by reason to change, place code along the dependency direction, write
-  the contract at each seam before the inside, keep every module of one kind in one shape built
-  from one scaffold, and let a machine guard the boundaries instead of memory. Load it when adding
-  a module, service, folder or layer, moving code across layers, laying out a project, bringing an
-  inconsistent repo back to one module shape, or when unsure which file some code belongs in.
+  Software architecture for everyday changes: decide where new code belongs and what it may depend
+  on. Read the map of the existing structure, split by reason to change, place code along the
+  dependency direction, write the contract at each seam before the inside, keep every module of one
+  kind in one shape, and let a machine guard the boundaries. Load it when adding a module, service,
+  folder or layer, moving code across layers, laying out a project, bringing an inconsistent repo
+  back to one module shape, or when unsure which file some code belongs in.
 license: MIT
 ---
 
@@ -255,4 +255,4 @@ questions of a design.
 | Names of pieces and files; a glossary term's name in code | `conventions` |
 | What a business term means (`GLOSSARY.md`); whether to write an ADR, and its format | `domain-modeling` |
 | Who owns this rule | `business-rules` |
-| All structural anti-patterns | categories `ARCH` `CODE` `API` in `nohell/HELL-CATALOG.md` |
+| All structural anti-patterns | categories `ARCH` `CODE` `API` in `anti-pattern-check/HELL-CATALOG.md` |

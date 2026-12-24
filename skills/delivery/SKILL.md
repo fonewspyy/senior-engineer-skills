@@ -1,12 +1,11 @@
 ---
 name: delivery
 description: >
-  How to take work from merge to real users with a way back at every step: environments, a
-  pipeline running the same commands as dev, pre-release checks, staged rollout, smoke tests and
-  watching, rollback criteria agreed in advance, post-release cleanup, what an agent does alone
-  versus with approval, and who approves and watches when you work solo or in a team. Load when
-  setting up CI/CD, deploying or releasing, writing a runbook, or letting an agent run from code to
-  deployment.
+  CI/CD, deployment and release with a way back at every step: environments, a pipeline running the
+  same commands as dev, pre-release checks, staged rollout, smoke tests and watching, rollback
+  criteria agreed in advance, cleanup, and what an agent does alone versus with approval, solo or in
+  a team. Load when setting up CI/CD, deploying or releasing, writing a runbook, or letting an agent
+  run from code to deployment.
 license: MIT
 ---
 
@@ -201,7 +200,7 @@ forward while the system is broken.
 ```
 
 When an incident happens a second time, propose it as an entry in the repo's catalog following the
-`nohell` rules.
+`anti-pattern-check` rules.
 
 ---
 

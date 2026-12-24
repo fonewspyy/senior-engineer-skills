@@ -120,7 +120,7 @@ Rules for authors:
 - Do not write other counts in these shapes. "An 18-entry category" is safe; the same count
   followed by "entries across" would be rewritten to the grand total.
 - Each fact has a floor (`least` in `FACTS`): the count of places that must carry it. The floors
-  are set from the copies in `skills/nohell/SKILL.md`, `skills/nohell/HELL-CATALOG.md` and
+  are set from the copies in `skills/anti-pattern-check/SKILL.md`, `skills/anti-pattern-check/HELL-CATALOG.md` and
   `CONTRIBUTING.md`. After the READMEs are written, run `--check`, then raise each floor to the
   measured count so a reworded README phrase goes loud.
 - Never type the figures by hand: write any value, run `python scripts/build-summary.py`, read the diff.
@@ -130,7 +130,7 @@ Rules for authors:
 `--branch vX.Y.Z`, `--pin vX.Y.Z` or `senior-engineer-skills.git#vX.Y.Z`. Both READMEs must carry
 the same number of such lines, all pinned to the newest `## [x.y.z]` heading in `CHANGELOG.md`.
 
-`scripts/validate-catalog.sh` check 10 reads `always loaded, ~N–Mk` in `skills/nohell/SKILL.md`
+`scripts/validate-catalog.sh` check 10 reads `always loaded, ~N–Mk` in `skills/anti-pattern-check/SKILL.md`
 and compares it with the file size at 4 bytes per token.
 
 ## 7. v2.1.0 brief — solo and team, search first, grilling

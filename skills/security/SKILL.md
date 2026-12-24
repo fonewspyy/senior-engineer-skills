@@ -1,12 +1,12 @@
 ---
 name: security
 description: >
-  Security across the work cycle, from before design to after an incident: system level, assets,
-  threat modelling, identity and sessions, data crossing the boundary, secrets, data at rest and in
-  transit, dependencies and CI/CD, pre-release checks, deployment settings, monitoring and incident
-  response, and agent/LLM risks. Load when starting a system; adding an endpoint, login,
-  permissions, upload, integration or dependency; reviewing before release; configuring a repo or
-  pipeline; granting an agent tools; or suspecting a breach or leaked secret.
+  Application security from threat modelling to incident response: assets, identity and sessions,
+  data crossing the boundary, secrets, data at rest and in transit, dependencies and CI/CD,
+  pre-release checks, deployment settings, monitoring, and agent/LLM risks. Load when starting a
+  system; adding an endpoint, login, permissions, upload, integration or dependency; reviewing
+  before release; configuring a repo or pipeline; granting an agent tools; or suspecting a breach or
+  leaked secret.
 license: MIT
 ---
 
@@ -484,7 +484,7 @@ Any line not checked with a real command says "not yet checked", per `proof`'s r
 
 | Topic | See |
 |---|---|
-| individual security and personal-data anti-patterns | `SEC` and `PDPA` categories in `nohell` |
+| individual security and personal-data anti-patterns | `SEC` and `PDPA` categories in `anti-pattern-check` |
 | values to set per area | [`CONTROLS.md`](CONTROLS.md) |
 | order of response to an incident | [`INCIDENT.md`](INCIDENT.md) |
 | system shape, domain boundaries and the API layer | `system-design` |

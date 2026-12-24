@@ -1,9 +1,9 @@
 ---
 name: proof
 description: >
-  Checks your own work before you say "done": run the real thing and keep the evidence, prove tests
-  can fail, review your own diff, walk the shortcut list, sweep replaced code and stray files, and
-  do a final polish pass. Load before reporting work done, before a commit, before a PR.
+  Verify work before you say "done": run the real thing and keep the evidence, prove tests can fail,
+  review your own diff, walk the shortcut list, sweep replaced code and stray files, and do a final
+  polish pass. Load before reporting work done, before a commit, before a PR.
 license: MIT
 ---
 
@@ -163,7 +163,7 @@ Search by **name** first, then again by **shape** (the same constants, status se
 a copy that was renamed will not turn up by name (`LEG-16`).
 
 Cannot delete it this round (callers not yet migrated) → add a line to `CONSOLIDATIONS.yaml` naming
-the old, the new, the owner and the deletion date, per cycle C in `nohell`.
+the old, the new, the owner and the deletion date, per cycle C in `anti-pattern-check`.
 
 ⚠️ **The scope of deletion is only what this work replaces.** Code that "looks unused" but that this
 work did not replace is not yours to delete by default. It may run once a month at period close
@@ -289,7 +289,7 @@ Not checked:    <what could not be checked + why>
 | Topic | Go to |
 |---|---|
 | A red test and you do not know whether to fix the code or the test | `test-integrity` |
-| Old code cannot be deleted this round | cycle C in `nohell` |
+| Old code cannot be deleted this round | cycle C in `anti-pattern-check` |
 | Not sure whether anyone still uses the old code | `archaeology` (caller inventory) |
 | The full close-out report template | `principal-engineer` |
 | Screens · documents | `ui-composition` · `document-craft` |

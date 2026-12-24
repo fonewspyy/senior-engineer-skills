@@ -15,15 +15,15 @@ set -u
 ROOT=${ROOT:-$(cd "$(dirname "$0")/.." && pwd)}
 SELF=$(cd "$(dirname "$0")" && pwd)
 PY=${PY:-python}
-SKILL=skills/nohell/SKILL.md
+SKILL=skills/anti-pattern-check/SKILL.md
 pass=0; fail=0
 
 setup() {
   T=$(mktemp -d); SNAP=$(mktemp -d)
-  mkdir -p "$T/scripts" "$T/skills/nohell"
+  mkdir -p "$T/scripts" "$T/skills/anti-pattern-check"
   cp "$SELF/build-summary.py" "$T/scripts/"
   for f in HELL-CATALOG.md hell-rules.yaml SKILL.md; do
-    cp "$ROOT/skills/nohell/$f" "$T/skills/nohell/"
+    cp "$ROOT/skills/anti-pattern-check/$f" "$T/skills/anti-pattern-check/"
   done
   # The READMEs carry declarations too, but the cases below do not depend on them.
   for f in README.md README.th.md CONTRIBUTING.md BACKLOG.md; do

@@ -10,14 +10,14 @@ set -u
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 CHECK="$ROOT/scripts/nohell-check.py"
-YAML="$ROOT/skills/nohell/hell-rules.yaml"
+YAML="$ROOT/skills/anti-pattern-check/hell-rules.yaml"
 PY=${PY:-python}
 pass=0; fail=0
 
 setup() {                       # build a temp repo with one initial commit
   T=$(mktemp -d)
-  mkdir -p "$T/skills/nohell" "$T/scripts"
-  cp "$YAML" "$T/skills/nohell/"
+  mkdir -p "$T/skills/anti-pattern-check" "$T/scripts"
+  cp "$YAML" "$T/skills/anti-pattern-check/"
   cp "$CHECK" "$T/scripts/"
   ( cd "$T" && git init -q && git config user.email t@t && git config user.name t && git config core.autocrlf false \
     && printf 'SELECT 1;\n' > base.sql && git add -A && git commit -qm base )
@@ -94,7 +94,7 @@ check 'multiline SQL-26 matches across lines (P2 -> warn)' 0 'WARN   SQL-26' '-'
 
 # 7 — a pattern that does not compile must exit 2, never be swallowed as 0
 setup
-$PY - "$T/skills/nohell/hell-rules.yaml" <<'PY'
+$PY - "$T/skills/anti-pattern-check/hell-rules.yaml" <<'PY'
 import io, sys
 p = sys.argv[1]
 s = io.open(p, encoding='utf-8').read()

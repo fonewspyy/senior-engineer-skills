@@ -1,10 +1,11 @@
 ---
-name: nohell
+name: anti-pattern-check
 description: >
-  Enterprise anti-pattern catalog (498 entries across 31 categories) plus enforceable rules. Load it when writing,
-  reviewing or refactoring code or stored procedures in a production system, to keep out spaghetti,
-  duplicated logic, God SPs and silent data corruption. Pairs with ponytail: ponytail asks "do not
-  write more than needed", nohell asks "do not write what will turn into hell".
+  Check code for anti-patterns as you write, review or refactor it: spaghetti code, duplicated
+  logic, God stored procedures, silent data corruption.
+  A catalog of 498 entries across 31 categories, each with its symptom and what to do instead, plus
+  enforceable rules. Load it when writing, reviewing or refactoring code or stored procedures in a
+  production system. Formerly named nohell.
 license: MIT
 compatibility: >
   The automatic rule layer is scripts/nohell-check.py in the repo, not under skills/, so it is not
@@ -12,14 +13,14 @@ compatibility: >
   catalog and the rules in this file work without any of that.
 ---
 
-# nohell — do not build hell for whoever comes next
+# anti-pattern-check — do not build hell for whoever comes next
 
 Code can pass its tests today and still be the thing the next person dreads: the same rule in five
 places, a retry that charges twice, an error that comes back as an empty list. Before writing, ask one
 question: *will this turn into hell later?* The ladder below answers it for most changes. For the rest,
 open the matching category of the 498-entry anti-pattern catalog.
 
-Pairs with ponytail if you have it: ponytail cuts the amount of code, nohell cuts the cost of living
+Pairs with ponytail if you have it: ponytail cuts the amount of code, anti-pattern-check cuts the cost of living
 with it for the next five years.
 
 See principal-engineer § Overrides.
@@ -119,7 +120,7 @@ each A and B.
 ## Files
 
 ```
-nohell/
+anti-pattern-check/
 ├── SKILL.md              ← this file (always loaded, ~2–3k tokens)
 ├── HELL-CATALOG.md       ← 498 entries across 31 categories (load by category during an audit)
 ├── hell-rules.yaml       ← the machine-checkable set + check commands

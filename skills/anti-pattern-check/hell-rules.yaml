@@ -1,4 +1,4 @@
-# nohell — the machine-checkable rules
+# anti-pattern-check — the machine-checkable rules
 # For a CI gate: severity P1 = block, P2 = warn, P3 = report
 # An entry that is not in this file needs a person or an agent to read it (see HELL-CATALOG.md)
 #

@@ -1,12 +1,12 @@
 ---
 name: peer-review
 description: >
-  Reviews a change someone else wrote and gets your own change through review: read the intent
-  first, check in order of what a miss costs (data and money first, nits last), one labelled issue
-  per comment with the reason and a fix, verify every finding before posting; write a PR a reviewer
-  can read in one sitting; answer every comment. Includes the solo equivalent, a fresh-context
-  second review. Load when reviewing a PR or diff someone else wrote, acting as an agent reviewer,
-  preparing your change for review, or responding to review comments.
+  Code review for pull requests, from both sides: review a change someone else wrote, or get your
+  own through review. Read the intent first, check in order of what a miss costs (data and money
+  first, nits last), one labelled issue per comment with the reason and a fix, verify every finding
+  before posting; write a PR a reviewer can read in one sitting. Includes the solo equivalent, a
+  fresh-context second review. Load when reviewing a PR or diff someone else wrote, acting as an
+  agent reviewer, preparing your change for review, or responding to review comments.
 license: MIT
 ---
 
@@ -248,7 +248,7 @@ Working alone removes the second reader, not the need for one.
   point. Verify each finding it returns before acting on it; section 2 applies to its output too.
 - **A cooling-off re-read before merging risky work**: after a break (the next session, or at least
   after other work), read the whole diff again from the top, in section 1's order.
-- **CI is the second reviewer for everything a machine can check**: lint, types, tests, the `nohell`
+- **CI is the second reviewer for everything a machine can check**: lint, types, tests, the `anti-pattern-check`
   rules. Your review time goes to what a machine cannot see (`TEAM-07`, `TEAM-15`).
 - **A solo PR, when the user wants one,** is a record and a CI trigger; the section 3 template is
   optional there, the `proof` block is not.
@@ -276,4 +276,4 @@ Working alone removes the second reader, not the need for one.
 | Threats and the security checklist | `security` |
 | The PR template file, `CODEOWNERS`, branch protection | `repo-blueprint` |
 | Overrides; solo or team | `principal-engineer` |
-| Review anti-patterns | `TEAM-06` `TEAM-07` `SHIP-09` `LEG-06` `AI-05` in `nohell/HELL-CATALOG.md` |
+| Review anti-patterns | `TEAM-06` `TEAM-07` `SHIP-09` `LEG-06` `AI-05` in `anti-pattern-check/HELL-CATALOG.md` |

@@ -1,11 +1,10 @@
 ---
 name: document-craft
 description: >
-  Make documents people read, fill in, print or sign look cared for: PDF forms, invoices,
-  certificates, reports, exports. Start from users and real documents, lay out pages, handle
-  non-Latin scripts, design fields and tables, add document control, render and inspect every page
-  with edge cases. Load when making or changing a form, document template, print report or formal
-  document.
+  Design PDF forms, invoices, certificates and printed reports that look cared for. Start from users
+  and real documents, lay out pages, handle non-Latin scripts, design fields and tables, add
+  document control, render and inspect every page with edge cases. Load when making or changing a
+  form, document template, export, print report or formal document.
 license: MIT
 ---
 

@@ -1,10 +1,10 @@
 ---
 name: conventions
 description: >
-  Agreed patterns: naming rules, the naming map from glossary terms to code identifiers, the
-  standard stored procedure shape, variable names and commit messages. Load whenever you create a new
-  SP, table, file, function or endpoint, or give a business term its name in code. Holds only what a
-  machine cannot enforce; the rest belongs in the linter.
+  Naming conventions and agreed code patterns: names for variables, tables and endpoints, the map
+  from glossary terms to code identifiers, the standard stored procedure shape, and commit messages.
+  Load whenever you create a new SP, table, file, function or endpoint, or give a business term its
+  name in code. Holds only what a machine cannot enforce; the rest belongs in the linter.
 license: MIT
 ---
 

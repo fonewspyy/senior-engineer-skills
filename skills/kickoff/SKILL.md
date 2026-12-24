@@ -1,10 +1,10 @@
 ---
 name: kickoff
 description: >
-  Load when starting a new project, a large feature, or a system from nothing. The agent leads step
-  by step and asks before building: interview (grill-with-docs), find the business rules, search
-  what exists and propose options including open source, then lay out the repo and the delivery
-  path. Covers what a builder forgets to ask.
+  Start a new software project without missing what nobody mentioned: the agent leads step by step
+  and asks before building. Interview (grill-with-docs), find the business rules, search what exists
+  and propose options including open source, then lay out the repo and the delivery path. Load when
+  starting a new project, a large feature, or a system from nothing.
 license: MIT
 ---
 
@@ -55,7 +55,7 @@ has its own skills. This table says where you are and what to open next.
 | Build | Phase 3 of this file, then every task through `principal-engineer` | A thin slice that runs end to end |
 | Verify | `test-integrity` · `proof` · `peer-review` | Evidence at the level the work needs |
 | Deploy | `delivery` | Pipeline · rollback steps · deployment record |
-| Maintain | `archaeology` · `/nohell-dig` · cycle C in `nohell` | Old code deleted · bugs with regression tests |
+| Maintain | `archaeology` · `/nohell-dig` · cycle C in `anti-pattern-check` | Old code deleted · bugs with regression tests |
 
 **Why ask first:** the ClarifyGPT study measured that having the model ask clarifying questions
 before writing code raised GPT-4's pass@1 on MBPP-sanitized from 70.96% to 80.80%. Asking is not

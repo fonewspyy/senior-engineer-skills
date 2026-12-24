@@ -1,13 +1,12 @@
 ---
 name: data-modeling
 description: >
-  How to design a new data structure from business vocabulary to tables ready for use: find the
-  entities and the owner of each fact, choose keys, lay out relationships, let the database enforce
-  rules with constraints, pick types for money, time and status, keep history and time-effective
-  data, place indexes from the questions the system really asks, and test against real data before
-  use. Load it when creating a table or group of tables, adding an entity, designing a feature's
-  schema, or reviewing a schema someone else proposed. For changing tables that already hold real
-  data, use data-migration.
+  Database schema design from business vocabulary to tables ready for use: find the entities and the
+  owner of each fact, choose keys, lay out relationships, let constraints enforce the rules, pick
+  types for money, time and status, keep history, place indexes from the questions the system really
+  asks, and test against real data. Load it when creating a table or group of tables, adding an
+  entity, designing a feature's schema, or reviewing a schema someone else proposed. For changing
+  tables that already hold real data, use data-migration.
 license: MIT
 ---
 

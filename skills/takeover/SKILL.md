@@ -1,13 +1,12 @@
 ---
 name: takeover
 description: >
-  Take over someone else's (or an earlier agent's) unfinished, buggy or tangled work. Make it run
+  Take over legacy, unfinished or tangled code from someone else or an earlier agent. Make it run
   and recoverable first, inventory it, capture the previous owner's knowledge, add a safety net,
-  decide per part to keep, fix, wrap, replace or delete, then merge duplicates into one source and
-  restructure step by step while it keeps working. Also how to write a handoff for a teammate or the
-  next agent session, and how to receive one. Load when inheriting a repo or system, when its owner
-  leaves, when resuming stalled work, when ending a session with work unfinished, or when a rewrite
-  feels needed.
+  decide per part to keep, fix, wrap, replace or delete, then restructure step by step while it
+  keeps working. Also how to write and receive a handoff. Load when inheriting a repo or system,
+  when its owner leaves, when resuming stalled work, when ending a session with work unfinished, or
+  when a rewrite feels needed.
 license: MIT
 ---
 
@@ -160,7 +159,7 @@ Inherited systems often hold the same rule in several places, each giving slight
 3. Open one C-cycle line in `CONSOLIDATIONS.yaml` per consolidation: what the old copies are, the
    owner, the deletion date.
 4. Move callers group by group, compare results, then close the old path and delete it, following the
-   C cycle in `nohell`.
+   C cycle in `anti-pattern-check`.
 
 - Keep only a few cycles open at once. A cycle opened and never closed is one more duplicate
   (`SSOT-10`).
@@ -270,7 +269,7 @@ after-the-fact ADRs · `CONSOLIDATIONS.yaml`
 |---|---|
 | Investigating one behaviour in depth, and evidence levels | `archaeology` |
 | Digging git history for recurring pain | `/nohell-dig` |
-| C cycles and `CONSOLIDATIONS.yaml` | `nohell` |
+| C cycles and `CONSOLIDATIONS.yaml` | `anti-pattern-check` |
 | Adding repo structure and `AGENTS.md` to an existing system | `repo-blueprint` step 7 |
 | Where a handoff lives, solo or team | `repo-blueprint` step 6 |
 | Moving or merging data that is in use | `data-migration` |

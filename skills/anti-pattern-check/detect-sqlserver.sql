@@ -1,5 +1,5 @@
 /* =============================================================================
-   nohell — SQL Server scan script
+   anti-pattern-check — SQL Server scan script
    Read-only. Run it on a replica or outside business hours.
    Each block carries the query name that hell-rules.yaml refers to.
    Adjust the search words (Amount/Date/DocNo) to your system's naming convention before use.
