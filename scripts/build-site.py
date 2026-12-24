@@ -335,7 +335,7 @@ def main():
               SITE, p.path, '<lastmod>%s</lastmod>' % changed(p.source) if changed(p.source) else '') for p in pages))
     write('llms.txt', '# senior-engineer-skills\n\n> %s\n\nInstall: `npx skills add %s`\n\n## Pages\n\n%s' % (
         TAGLINE, SLUG, ''.join('- [%s](%s/%s): %s\n' % (p.title, SITE, p.path, p.desc) for p in pages)))
-    shutil.copytree('scripts/site', out, dirs_exist_ok=True)     # the stylesheet and Google's ownership file
+    shutil.copytree('scripts/site', out, dirs_exist_ok=True)     # the stylesheet, and the files that prove ownership to Google and Bing
     shutil.copy('assets/social-preview.png', out)
     print('OK    %d pages, %d entries, every internal link resolves -> %s' % (
         len(pages), sum(t.count('class="entry"') for t in files.values()), out))
