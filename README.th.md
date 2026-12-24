@@ -37,6 +37,7 @@ npx skills add fonewspyy/senior-engineer-skills
 - การอ่าน skill ใช้ token เพิ่มราว 24,000 ถึง 31,000 ต่อรอบ
 
 เคสและตัวตรวจอยู่ใน [`eval/behaviour/`](eval/behaviour/) ผลทุกรอบอยู่ใน[รายงานการวัด](docs/proposals/2026-12-08-behaviour-eval.md)
+และมี[ฉบับย่อภาษาอังกฤษ](docs/do-agent-skills-work.md)
 
 ## ทำงานอย่างไร
 

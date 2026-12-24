@@ -9,6 +9,7 @@ on:
       - 'skills/**'
       - 'skills.sh.json'
       - 'README.md'
+      - 'docs/do-agent-skills-work.md'
       - 'assets/social-preview.png'
       - 'scripts/build-site.py'
       - 'scripts/site/**'

@@ -42,8 +42,9 @@ before the runs, Haiku counts as a trend and Opus as no clear effect. Before you
   case then passed 3 of 3.
 - Reading a skill cost roughly 24,000 to 31,000 extra tokens per run.
 
-The cases and the checker are in [`eval/behaviour/`](eval/behaviour/), and every result is in the
-[evaluation report](docs/proposals/2026-12-08-behaviour-eval.md) (in Thai).
+[Do agent skills work?](docs/do-agent-skills-work.md) has the result of every task, including the one that got worse. The
+cases and the checker are in [`eval/behaviour/`](eval/behaviour/), and the
+[full report](docs/proposals/2026-12-08-behaviour-eval.md) is in Thai.
 
 ## How it works
 
