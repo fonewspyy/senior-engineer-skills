@@ -10,6 +10,7 @@ on:
       - 'skills.sh.json'
       - 'README.md'
       - 'docs/do-agent-skills-work.md'
+      - 'docs/guides/**'
       - 'assets/social-preview.png'
       - 'scripts/build-site.py'
       - 'scripts/site/**'
@@ -40,3 +41,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
       - id: deploy
         uses: actions/deploy-pages@v5
+      # Bing and others hear about changed pages at once. Google has no such door; it comes by itself.
+      - if: github.event_name == 'push'
+        continue-on-error: true
+        run: python3 scripts/notify-indexnow.py "${{ github.event.before }}"

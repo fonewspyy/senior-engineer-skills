@@ -20,6 +20,10 @@ Entries before 2.0.0 are kept as written, in Thai; they are records, not instruc
   <https://fonewspyy.github.io/senior-engineer-skills/>. `scripts/build-site.py` fails on a broken internal link.
   Page titles use the words people type into a search engine, such as "code review skill for Claude Code".
 - [Do agent skills work?](docs/do-agent-skills-work.md): the behaviour evaluation in English, task by task.
+- Two guides: [How to write AGENTS.md](docs/guides/how-to-write-agents-md.md) and
+  [How to stop AI coding agents from hardcoding API keys](docs/guides/stop-ai-agents-hardcoding-api-keys.md).
+- The website carries structured data and an icon, and its build fails on a title over 65 or a description over 160
+  characters. After each deploy `scripts/notify-indexnow.py` tells Bing which pages changed.
 - `skills.sh.json` groups the skills into six sections on the skills.sh page.
 - `.claude-plugin/` lets Claude Code install the pack with `/plugin`. The plugin version follows the newest release here.
 - `validate-skills.py` fails when a skill is missing from those groups, sits in two of them, or when the plugin version
