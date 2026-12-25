@@ -32,9 +32,25 @@ BASE = '/senior-engineer-skills'
 SLUG = 'fonewspyy/senior-engineer-skills'
 REPO = 'https://github.com/' + SLUG
 CATALOG = 'skills/anti-pattern-check/HELL-CATALOG.md'
-TAGLINE = ('Agent Skills for Claude Code, Cursor, Codex, GitHub Copilot and Gemini CLI. They make the agent map the '
-           'impact, search first and check its work against known anti-patterns.')
-REPORT = 'docs/do-agent-skills-work.md'
+TAGLINE = ('Agent Skills for Claude Code, Cursor, Codex, GitHub Copilot and Gemini CLI: map the impact, search first '
+           'and check the work against known anti-patterns.')
+AUTHOR = {'@type': 'Person', 'name': 'Wassaphas Thongsopa', 'url': 'https://github.com/fonewspyy'}
+
+# Pages written by hand, in the order the home page lists them: source, (path, description, the skill whose page links to it).
+ARTICLES = {
+    'docs/guides/how-to-write-agents-md.md': (
+        'guides/how-to-write-agents-md/',
+        'A template to copy, what belongs in AGENTS.md, what to leave out, how long it should be, and when Claude Code '
+        'reads it instead of CLAUDE.md.', 'repo-blueprint'),
+    'docs/guides/stop-ai-agents-hardcoding-api-keys.md': (
+        'guides/stop-ai-agents-hardcoding-api-keys/',
+        'In our test the key ended up in the code in 6 of 6 runs without instructions. A prompt, a rule, a commit hook and '
+        'a deny rule that keep it out.', 'security'),
+    'docs/do-agent-skills-work.md': (
+        'do-agent-skills-work/',
+        'Ten coding tasks, run with and without a skill and checked by a script. Haiku went from 20 to 30 passes '
+        'out of 30, Opus from 24 to 28. One task got worse.', None),
+}
 
 # The catalog names its categories for people who already read it. These are the words others search for.
 TITLES = {
@@ -84,7 +100,7 @@ SKILL_TITLES = {
 LEVELS = {'P1': 'P1: wrong data, an outage or a leak', 'P2': 'P2: unmaintainable in the long run',
           'P3': 'P3: makes life worse'}
 
-Page = collections.namedtuple('Page', 'path title desc body source')
+Page = collections.namedtuple('Page', 'path title desc body source crumbs', defaults=((),))
 esc = html.escape
 
 
@@ -162,8 +178,8 @@ class Site:
             m = re.match(r'skills/([^/]+)/SKILL\.md$', path)
             if path == CATALOG:
                 href = BASE + '/anti-patterns/'
-            elif path == REPORT:
-                href = BASE + '/do-agent-skills-work/'
+            elif path in ARTICLES:
+                href = '%s/%s' % (BASE, ARTICLES[path][0]) + ('#' + frag if frag else '')
             elif m and m.group(1) in self.skills:
                 href = self.skill_url(m.group(1)) + ('#' + frag if frag else '')
             else:
@@ -196,15 +212,20 @@ class Site:
                 self.skill_url(n), n, esc(re.split(r'\.(?:\s|$)', self.skills[n]['desc'])[0] + '.'))
             for n in names)
 
+    def article_list(self, skill=None):
+        return ''.join('<li><a href="%s/%s">%s</a><span>%s</span></li>' % (BASE, path, esc(heading(src)), esc(desc))
+                       for src, (path, desc, owner) in ARTICLES.items() if skill in (None, owner))
+
     def pages(self):
         total = sum(len(rows) for *_, rows in self.catalog)
         proof = re.search(r'\n## See the difference\n.*?(?=\n## )', read('README.md'), re.S).group(0)
         yield Page('', 'Claude Code skills for software engineers: %d agent skills' % len(self.skills), TAGLINE,
                    '<h1>Agent skills that make Claude Code think like a senior engineer</h1><p class="lede">%s</p>%s%s'
+                   '<h2 id="guides">Guides and test results</h2><ul class="list">%s</ul>'
                    '<h2 id="skills">The skills</h2>%s<h2 id="anti-patterns">The anti-pattern catalog</h2>'
                    '<p>%d anti-patterns in %d categories. Each one says what you will see and what to do instead.</p>'
                    '<ul class="names">%s</ul>' % (
-                       TAGLINE, self.install(), self.render(proof),
+                       TAGLINE, self.install(), self.render(proof), self.article_list(),
                        ''.join('<h3>%s</h3><p>%s</p>%s' % (g['title'], esc(g['description']), self.skill_list(g['skills']))
                                for g in self.groups),
                        total, len(self.catalog),
@@ -219,18 +240,21 @@ class Site:
             others = [n for n in group['skills'] if n != name]
             body = self.render(s['body'], os.path.dirname(s['path']), name)
             rest = body.partition('</h1>')[2]        # the page has its own h1, in words people search for
+            guide = self.article_list(name)
+            guide = guide and '<h2 id="guide">Guide</h2><ul class="list">%s</ul>' % guide
             yield Page('skills/%s/' % name, title, clip(s['desc']),
                        '<p class="crumb"><a href="%s/#skills">Skills</a> / %s</p><h1>%s</h1><p class="lede">%s</p>%s%s'
-                       '<hr><h2 id="more-in-this-group">More in %s</h2>%s' % (
+                       '<hr>%s<h2 id="more-in-this-group">More in %s</h2>%s' % (
                            BASE, name, esc(title), esc(s['desc']),
-                           self.install(' --skill ' + name), rest, esc(group['title']), self.skill_list(others)),
-                       s['path'])
+                           self.install(' --skill ' + name), rest, guide, esc(group['title']), self.skill_list(others)),
+                       s['path'], (('Skills', '#skills'),))
 
-        report = read(REPORT)
-        yield Page('do-agent-skills-work/', re.match(r'# (.+)', report).group(1),
-                   'Ten coding tasks, run with and without a skill and checked by a script. Haiku went from 20 to 30 passes '
-                   'out of 30, Opus from 24 to 28. One task got worse.',
-                   self.render(report, 'docs') + self.install(), REPORT)
+        for src, (path, desc, skill) in ARTICLES.items():
+            byline = '</h1>\n<p class="crumb">By <a href="%s" rel="author">%s</a>%s</p>' % (
+                AUTHOR['url'], AUTHOR['name'], ', updated <time>%s</time>' % changed(src) if changed(src) else '')
+            yield Page(path, heading(src), desc,
+                       self.render(read(src), os.path.dirname(src)).replace('</h1>', byline, 1)
+                       + self.install(' --skill ' + skill if skill else ''), src, (('Guides', '#guides'),))
 
         yield Page('anti-patterns/', '%d software anti-patterns and what to do instead' % total,
                    'A catalog of %d anti-patterns in %d categories, from SQL and transactions to AI-generated code. '
@@ -264,7 +288,33 @@ class Site:
                                                    esc(e['applies']), self.inline(e['symptom']), self.inline(e['fix']))
                                    for e in rows),
                            self.skill_url('anti-pattern-check'), self.install(' --skill anti-pattern-check'),
-                           BASE, nxt[2], esc(nxt[1])), CATALOG)
+                           BASE, nxt[2], esc(nxt[1])), CATALOG, (('Anti-patterns', 'anti-patterns/'),))
+
+
+def heading(path):
+    return re.match(r'# (.+)', read(path)).group(1)
+
+
+def structured(p):
+    """schema.org data: what the page is, who wrote it, and where it sits. Only facts the page itself shows."""
+    url = '%s/%s' % (SITE, p.path)
+    out = []
+    if not p.path:
+        out.append({'@type': 'WebSite', 'name': 'senior-engineer-skills', 'url': url, 'description': p.desc})
+        out.append({'@type': 'SoftwareSourceCode', 'name': 'senior-engineer-skills', 'codeRepository': REPO,
+                    'license': REPO + '/blob/main/LICENSE', 'author': AUTHOR})
+    if p.source in ARTICLES:
+        d = {'@type': 'TechArticle', 'headline': p.title, 'description': p.desc, 'url': url, 'author': AUTHOR,
+             'image': SITE + '/social-preview.png'}
+        if changed(p.source):
+            d['dateModified'] = changed(p.source)
+        out.append(d)
+    if p.crumbs:
+        trail = [('senior-engineer-skills', '')] + list(p.crumbs) + [(p.title, p.path)]
+        out.append({'@type': 'BreadcrumbList', 'itemListElement': [
+            {'@type': 'ListItem', 'position': i, 'name': n, 'item': '%s/%s' % (SITE, u)} for i, (n, u) in enumerate(trail, 1)]})
+    data = json.dumps({'@context': 'https://schema.org', '@graph': out}, ensure_ascii=False).replace('<', '\\u003c')
+    return '<script type="application/ld+json">%s</script>\n' % data if out else ''
 
 
 def layout(p):
@@ -277,23 +327,25 @@ def layout(p):
 <title>%(t)s</title>
 <meta name="description" content="%(d)s">
 <link rel="canonical" href="%(u)s">
-<meta property="og:type" content="website">
+<meta property="og:type" content="%(k)s">
 <meta property="og:title" content="%(t)s">
 <meta property="og:description" content="%(d)s">
 <meta property="og:url" content="%(u)s">
 <meta property="og:image" content="%(s)s/social-preview.png">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="%(b)s/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="%(b)s/style.css">
-</head>
+%(j)s</head>
 <body>
-<header><a href="%(b)s/">senior-engineer-skills</a><a href="%(b)s/#skills">Skills</a><a href="%(b)s/anti-patterns/">Anti-patterns</a><a href="%(b)s/do-agent-skills-work/">Test results</a><a href="%(r)s">GitHub</a></header>
+<header><a href="%(b)s/">senior-engineer-skills</a><a href="%(b)s/#skills">Skills</a><a href="%(b)s/anti-patterns/">Anti-patterns</a><a href="%(b)s/#guides">Guides</a><a href="%(r)s">GitHub</a></header>
 <main>
 %(body)s
 </main>
 <footer>MIT licensed. Source and issues on <a href="%(r)s">GitHub</a>. This page comes from <a href="%(r)s/blob/main/%(src)s">%(src)s</a>.</footer>
 </body>
 </html>
-''' % dict(t=esc(p.title), d=esc(p.desc), u=url, s=SITE, b=BASE, r=REPO, body=p.body, src=p.source)
+''' % dict(t=esc(p.title), d=esc(p.desc), u=url, s=SITE, b=BASE, r=REPO, body=p.body, src=p.source,
+           j=structured(p), k='article' if p.source in ARTICLES else 'website')
 
 
 def changed(path, cache={}):
@@ -310,6 +362,9 @@ def problems(pages, files):
         for v, n in collections.Counter(getattr(p, field) for p in pages).items():
             if n > 1:
                 yield '%d pages share the %s %r' % (n, field, v)
+    for p in pages:
+        if len(p.desc) > 160 or len(p.title) > 65:       # longer ones are cut off in search results
+            yield '%s: title %d of 65 characters, description %d of 160' % (p.path or '/', len(p.title), len(p.desc))
     ids = {f: re.findall(r' id="([^"]+)"', t) for f, t in files.items()}
     for f, t in files.items():
         for i, n in collections.Counter(ids[f]).items():
@@ -318,7 +373,7 @@ def problems(pages, files):
         for href in re.findall(r'href="((?:%s/|#)[^"]*)"' % BASE, t):
             path, _, frag = html.unescape(href).partition('#')
             target = path[len(BASE) + 1:] if path else f
-            if target != 'style.css' and (target not in files or (frag and frag not in ids[target])):
+            if target not in ('style.css', 'favicon.svg') and (target not in files or (frag and frag not in ids[target])):
                 yield '%s: broken link %s' % (f or '/', href)
 
 

@@ -82,6 +82,10 @@ peer-review            PR ที่พร้อมให้รีวิว (ท�
 | **proof** | มีหลักฐานอะไรว่างานเสร็จ |
 | **peer-review** | งานนี้ถูกไหม และพร้อมให้คนอื่นรีวิวหรือยัง |
 
+มีคู่มือภาษาอังกฤษอีกสองเรื่องที่ใช้ได้โดยไม่ต้องติดตั้งอะไร:
+[วิธีเขียน AGENTS.md](docs/guides/how-to-write-agents-md.md) และ
+[วิธีกันไม่ให้ AI ใส่ API key ลงในโค้ด](docs/guides/stop-ai-agents-hardcoding-api-keys.md)
+
 ## แคตตาล็อก
 
 แกนของชุดนี้คือ [498-entry anti-pattern catalog](skills/anti-pattern-check/HELL-CATALOG.md): 498 entries across 31 categories

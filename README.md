@@ -119,6 +119,10 @@ Start with these. `principal-engineer` loads the rest when the work calls for th
 
 </details>
 
+Two guides stand on their own, without installing anything:
+[How to write AGENTS.md](docs/guides/how-to-write-agents-md.md) and
+[How to stop AI coding agents from hardcoding API keys](docs/guides/stop-ai-agents-hardcoding-api-keys.md).
+
 ## The catalog
 
 At the core is a [498-entry anti-pattern catalog](skills/anti-pattern-check/HELL-CATALOG.md): 498 entries across 31 categories,
